@@ -190,13 +190,38 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      # node_modules is restored by the lock file hash, so `npm ci` (about 50 s) only runs when
+      # package-lock.json or Node changed.
+      - name: Restore dashboard dependencies
+        id: node-modules
+        uses: actions/cache@v4.2.0
+        with:
+          path: frontend/node_modules
+          key: ${{ runner.os }}-node22-modules-${{ hashFiles('frontend/package-lock.json') }}
+
       - name: Install dashboard dependencies (npm ci)
+        if: steps.node-modules.outputs.cache-hit != 'true'
         working-directory: frontend
         run: npm ci
 
+      # The Chromium download is cached (keyed by the lock file, which pins Playwright); the
+      # system libraries it needs are still installed on every run.
+      - name: Restore the Playwright browser
+        id: playwright-browser
+        uses: actions/cache@v4.2.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('frontend/package-lock.json') }}
+
       - name: Install Playwright Chromium with system deps
+        if: steps.playwright-browser.outputs.cache-hit != 'true'
         working-directory: frontend
         run: npx playwright install --with-deps chromium
+
+      - name: Install Playwright system libraries only (browser restored from cache)
+        if: steps.playwright-browser.outputs.cache-hit == 'true'
+        working-directory: frontend
+        run: npx playwright install-deps chromium
 
       # tests/frontend/e2e/run_stack.py starts the API (8000), one worker and the Vite dev
       # server (5173) with random test secrets and a throwaway database, then runs

@@ -19,6 +19,17 @@ logger = logging.getLogger(__name__)
 _TEXT_ERRORS = "replace"
 
 
+class ToolUnavailableError(DomainError):
+    """The tool could not be started (missing or not executable): an infrastructure fault.
+
+    Unlike a tool that ran and exited non-zero (corrupt media), this says nothing about the
+    video. The message is fixed and carries no path.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(FailureCode.INTERNAL_ERROR)
+
+
 @dataclass(frozen=True)
 class ToolOutput:
     """Captured text output of a finished tool."""
@@ -44,8 +55,9 @@ def run_tool(args: list[str], timeout_seconds: float) -> ToolOutput:
             logger.error("media tool timed out", extra={"tool": tool})
             raise DomainError(FailureCode.RENDER_TIMEOUT) from exc
         except OSError as exc:
-            logger.error("media tool could not start", extra={"tool": tool})
-            raise DomainError(FailureCode.INTERNAL_ERROR) from exc
+            # No tool name here: it comes from a configured path and could expose it.
+            logger.error("media tool could not start")
+            raise ToolUnavailableError from exc
         if result.returncode != 0:
             logger.error("media tool failed", extra={"tool": tool, "returncode": result.returncode})
             raise DomainError(FailureCode.INTERNAL_ERROR)

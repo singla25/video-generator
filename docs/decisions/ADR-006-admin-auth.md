@@ -19,3 +19,4 @@ Login checks the password against an **argon2** hash supplied through configurat
 ## Consequences
 - Moving to multiple operators later means adding a `users` table. The cookie format stays the same.
 - Logout is enforced by cookie expiry plus a server-side "session version" setting that can be bumped to invalidate all sessions.
+- Logout deletes the cookie in the browser but does not revoke a copied cookie: the session is a stateless signed token, so a copy stays valid until it expires or until `session_version` is bumped (which logs everybody out). The lifetime default is 120 minutes (`session_ttl_minutes`, was 480; changed 2026-12-03 after the security review, optimizer round 4 finding 3). A server-side session list with a revoke option would need a table and a migration and is not planned while there is one operator.

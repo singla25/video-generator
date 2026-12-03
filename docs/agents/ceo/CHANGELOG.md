@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-03 — BL-14b follow-ups planned (tests first)
+- Added section "Follow-ups after PR 49 (BL-14b)" to `docs/plans/bl14-output-checks.md`: INTERNAL_ERROR for missing ffmpeg/ffprobe, `VIDGEN_OUTPUT_CHECK_MODE` (enforce default, log_only safety valve), `temp_max_age_seconds` 3600 to 86400, silence with no slot regions is not AUDIO_SILENT. No migration, no new dependency. Reviewer: the Optimizer.
+- TASK-LOG row BL-14b added (status: tests first). Not committed.
+
 ## 2026-11-22 — BL-14 PR #49 open (docs only)
 - BL-14 (real output checks AC8/AC9, stale temp cleanup in the worker) is in [PR #49](https://github.com/singla25/video-generator/pull/49), waiting for Admin merge. The QualityChecker port has an additive optional `expected` argument (gate 7, for Admin review). Local: 4165 passed, 5 skipped, 1 environmental failure (root user). CI pending.
 - Updated `docs/plans/CURRENT-PLAN.md` and TASK-LOG row BL-14.

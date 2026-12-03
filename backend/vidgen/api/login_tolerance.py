@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from typing import TypeVar
+from datetime import datetime
+from typing import Any, TypeVar
 
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -29,6 +30,22 @@ def schema_is_empty(app: Container) -> bool:
         return app.schema.status().state is SchemaState.EMPTY
     except SQLAlchemyError:
         return False
+
+
+def guarded(app: Container, step: str, client: str, now: datetime) -> Any:
+    """Run one login-guard step on the shared store; on an empty database use the memory guard.
+
+    ``step`` is ``begin_attempt``, ``record_failure`` or ``record_success``. A failure of the
+    shared store is only absorbed when the schema is empty (BL-8); then the same rules are
+    applied by an in-memory guard, so password guessing is still limited (round 4, finding 4).
+    """
+    try:
+        return getattr(app.guard, step)(client, now)
+    except SQLAlchemyError as exc:
+        if not schema_is_empty(app):
+            raise
+        logger.warning("login guard on memory", extra={"error_type": type(exc).__name__})
+        return getattr(app.memory_guard, step)(client, now)
 
 
 def tolerant(app: Container, action: Callable[[], T], fallback: T) -> T:

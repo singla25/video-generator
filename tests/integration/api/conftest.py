@@ -5,7 +5,7 @@ Contract used by every API test:
   storage=...))``; ``AppDeps`` fields default to the real adapters when left as ``None``.
 - Session cookie ``vidgen_session`` (HttpOnly, SameSite=strict), CSRF cookie ``vidgen_csrf``
   and header ``X-CSRF-Token`` (double submit). Settings gain ``cookie_secure`` (default True),
-  ``session_ttl_minutes`` (480) and ``session_version`` (1).
+  ``session_ttl_minutes`` (120) and ``session_version`` (1).
 - The word to replace is per template: ``original_name`` (the spoken voter name, e.g.
   "Krishan"), a required field of the template upload.
 - Keys in settings are hex strings of 32 bytes.

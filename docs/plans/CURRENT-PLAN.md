@@ -1,4 +1,4 @@
-# Current plan (2026-11-22, updated after the overnight run)
+# Current plan (2026-11-22, updated 2026-12-03 for BL-14 and BL-14b)
 
 Plain-language status. No code changed to write this.
 
@@ -21,7 +21,7 @@ Real voter data never goes to the cloud. The installer and the app enforce this.
 delete template · #11 GitHub Actions CI · #12 and #13 drafts and spelling · #14 spoken suffix, name mid-video ·
 #15, #16 and #17 several name slots · #18 guard update · #19 status report · #20 Docker app and installer ·
 #21 task-log cleanup · #22 M2 docs rescue · #23 cloud mode is demo-only (C5) · #24 render providers, chooser and
-spend cap (phase a). #25 Modal adapters (phase b). **Built overnight, waiting in one PR for your merge:** better name detection (BL-6), startup schema check (BL-8), chooser note about the spend-cap overshoot (BL-5, code part), local AI with the Docker app (BL-4, static checks), Modal mode with no live calls (BL-3). See `docs/reports/MORNING-REPORT.md`. **In [PR #49](https://github.com/singla25/video-generator/pull/49), waiting for your merge (merge commit):** BL-14 real output checks (AC8, AC9) and stale temp cleanup wired into the worker.
+spend cap (phase a). #25 Modal adapters (phase b). **Built overnight, waiting in one PR for your merge:** better name detection (BL-6), startup schema check (BL-8), chooser note about the spend-cap overshoot (BL-5, code part), local AI with the Docker app (BL-4, static checks), Modal mode with no live calls (BL-3). See `docs/reports/MORNING-REPORT.md`. **Merged: [PR #49](https://github.com/singla25/video-generator/pull/49):** BL-14 real output checks (AC8, AC9) and stale temp cleanup wired into the worker. **In [PR #64](https://github.com/singla25/video-generator/pull/64), waiting for your merge (merge commit):** BL-14b follow-ups after PR #49 (missing ffmpeg is an internal error, `VIDGEN_OUTPUT_CHECK_MODE`, temp max age 86400 s, silence rule).
 
 ## 3. What is left
 | # | Item | Why | Needs from you | Effort | Blocked? |
@@ -35,6 +35,7 @@ spend cap (phase a). #25 Modal adapters (phase b). **Built overnight, waiting in
 | 7 | Licence gate for production weights (G8) | Three lip-sync weights are cleared for the pilot only, not commercial use | Approve the plan and pick a replacement | Medium to large | Needs your decision |
 | 8 | Modal spike with real numbers (BL-1) | **Parked (budget, Admin decision 2026-11-22).** The Modal code stays in the project behind its flag; no Modal commands, payments or cloud accounts | Nothing for now | n/a | **Parked** |
 | 9 | Lip sync on Modal (BL-7) | **Parked with Modal** | Licence decision only if Modal is resumed | n/a | **Parked** |
+| 10 | BL-14b follow-ups after PR #49 | Missing ffmpeg/ffprobe shows as an internal error; `VIDGEN_OUTPUT_CHECK_MODE` (enforce / log_only); temp max age 86400 s; silence with no slot regions is not AUDIO_SILENT | **Merge [PR #64](https://github.com/singla25/video-generator/pull/64)** (merge commit) | Small | **In PR 64, waiting for merge** |
 
 ## 4. Recommended order (Mac-local complete first, Modal waits for the card)
 1. Merge PR #25 (you).
@@ -69,6 +70,8 @@ Details and caveats: `docs/kaggle/KAGGLE-T4-TRIAL.md`.
    - Check: `select version_num from alembic_version;` should say `0003`.
    - Undo, if needed: `alembic -c backend/alembic.ini downgrade 0002` (drops exactly the three new columns), or
      restore the backup.
+
+4. **Merge [PR #64](https://github.com/singla25/video-generator/pull/64)** (BL-14b follow-ups, merge commit) once CI is green. CI result is still pending.
 
 Where things stand: `vidgen` (real) is at `0003`, `vidgen_demo` is at `0002`. A backup file
 `vidgen-backup-before-0003.sql` is in the project root. It is not git-ignored and holds data: never commit it;

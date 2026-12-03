@@ -2,6 +2,11 @@
 
 Newest first. One entry per task.
 
+## 2026-12-03 — BL-14 merged, BL-14b in PR #64 (docs only)
+- BL-14 ([PR #49](https://github.com/singla25/video-generator/pull/49)) recorded as merged in `docs/plans/CURRENT-PLAN.md` and TASK-LOG.
+- BL-14b follow-ups are in [PR #64](https://github.com/singla25/video-generator/pull/64), waiting for Admin merge. 4 items done. Local: 4215 passed, 6 skipped, 1 failed (root-only test). CI pending. A tool timeout is still reported as a bad video; it is not one of the 4 items.
+- Updated `docs/plans/CURRENT-PLAN.md` and TASK-LOG rows BL-14 and BL-14b. Not committed.
+
 ## 2026-12-03 — BL-14b follow-ups planned (tests first)
 - Added section "Follow-ups after PR 49 (BL-14b)" to `docs/plans/bl14-output-checks.md`: INTERNAL_ERROR for missing ffmpeg/ffprobe, `VIDGEN_OUTPUT_CHECK_MODE` (enforce default, log_only safety valve), `temp_max_age_seconds` 3600 to 86400, silence with no slot regions is not AUDIO_SILENT. No migration, no new dependency. Reviewer: the Optimizer.
 - TASK-LOG row BL-14b added (status: tests first). Not committed.

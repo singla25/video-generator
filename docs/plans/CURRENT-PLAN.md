@@ -35,7 +35,7 @@ spend cap (phase a). #25 Modal adapters (phase b). **Built overnight, waiting in
 | 7 | Licence gate for production weights (G8) | Three lip-sync weights are cleared for the pilot only, not commercial use | Approve the plan and pick a replacement | Medium to large | Needs your decision |
 | 8 | Modal spike with real numbers (BL-1) | **Parked (budget, Admin decision 2026-11-22).** The Modal code stays in the project behind its flag; no Modal commands, payments or cloud accounts | Nothing for now | n/a | **Parked** |
 | 9 | Lip sync on Modal (BL-7) | **Parked with Modal** | Licence decision only if Modal is resumed | n/a | **Parked** |
-| 10 | BL-14b follow-ups after PR #49 | Missing ffmpeg/ffprobe shows as an internal error; `VIDGEN_OUTPUT_CHECK_MODE` (enforce / log_only); temp max age 86400 s; silence with no slot regions is not AUDIO_SILENT | **Merge [PR #64](https://github.com/singla25/video-generator/pull/64)** (merge commit) | Small | **In PR 64, waiting for merge** |
+| 10 | BL-14b follow-ups after PR #49 | Missing ffmpeg/ffprobe shows as an internal error; `VIDGEN_OUTPUT_CHECK_MODE` (enforce / log_only); temp max age 86400 s; silence with no slot regions is not AUDIO_SILENT | **Merge [PR #64](https://github.com/singla25/video-generator/pull/64)** (merge commit) | Small | **In PR 64, CI green, waiting for merge** |
 
 ## 4. Recommended order (Mac-local complete first, Modal waits for the card)
 1. Merge PR #25 (you).
@@ -71,7 +71,7 @@ Details and caveats: `docs/kaggle/KAGGLE-T4-TRIAL.md`.
    - Undo, if needed: `alembic -c backend/alembic.ini downgrade 0002` (drops exactly the three new columns), or
      restore the backup.
 
-4. **Merge [PR #64](https://github.com/singla25/video-generator/pull/64)** (BL-14b follow-ups, merge commit) once CI is green. CI result is still pending.
+4. **Merge [PR #64](https://github.com/singla25/video-generator/pull/64)** (BL-14b follow-ups, merge commit) CI is green (head e880530, whole run about 4 min 33 s, no flaky test seen).
 
 Where things stand: `vidgen` (real) is at `0003`, `vidgen_demo` is at `0002`. A backup file
 `vidgen-backup-before-0003.sql` is in the project root. It is not git-ignored and holds data: never commit it;

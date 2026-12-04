@@ -82,7 +82,10 @@ class Settings(BaseSettings):
     stuck_after_seconds: int = Field(default=600, gt=0)  # QUEUED this long = message likely lost
     requeue_interval_seconds: float = Field(default=300.0, gt=0)
     temp_cleanup_interval_seconds: float = Field(default=3600.0, gt=0)  # BL-14
-    temp_max_age_seconds: float = Field(default=3600.0, gt=0)  # BL-14: older .tmp-* files go
+    # BL-14: .tmp-* files older than this go; a day, so a long render never loses its temp files
+    temp_max_age_seconds: float = Field(default=86400.0, gt=0)
+    # BL-14: log_only logs output-check issue codes instead of failing the row
+    output_check_mode: Literal["enforce", "log_only"] = "enforce"
     pause_seconds: float = Field(default=0.5, ge=0)  # DD-7: pause after the name, until measured
     # DD-34: extra silence and held frame after the new name
     name_gap_s: float = Field(default=0.25, ge=0, le=1.0)

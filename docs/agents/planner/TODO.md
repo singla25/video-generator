@@ -13,7 +13,7 @@ Status: open · doing · blocked · done.
 | P5 | Doc drift clean-up (CURRENT-PLAN pointer, TASK-LOG, COVERAGE) | CEO | open | |
 | P6 | REQ-001 and ADR-010 wording (bubble label, name gap, Qwen, no Demucs) | Admin yes, then CEO | open | Admin yes |
 | P7 | Design memo for quality gate Q1, Q2, Q4, Q5 (no new dependency) | Opus sub-agent, CEO | open | |
-| P8 | Options memos: G8 licensed lip-sync weights; GPU provider usable from India within budget | Opus research, Admin decides | open | |
+| P8 | Options memos: G8 licensed lip-sync weights; GPU provider usable from India within budget | Opus research, Admin decides | memos written (branch claude/planner-p8-research); Admin decision open | Admin |
 | P9 | Opus re-audit of G1 (C-01 to C-13), update STATE | Opus sub-agent, CEO | open | P3, P4, P5 |
 
 ## Waiting for the Admin (`docs/STATE.md`)

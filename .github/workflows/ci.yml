@@ -61,10 +61,13 @@ jobs:
           python-version: "3.11"
           enable-cache: true
 
+      # apt hung for 11 to 25 minutes on some runs: each try is limited to 100 s and tried up to
+      # 3 times (scripts/ci_retry.sh), and the whole step may not take more than 6 minutes.
       - name: Install system packages for the pipeline
+        timeout-minutes: 6
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg libraqm0 libfribidi0 fonts-noto-core
+          scripts/ci_retry.sh 100 sudo apt-get update
+          scripts/ci_retry.sh 100 sudo apt-get install -y ffmpeg libraqm0 libfribidi0 fonts-noto-core
 
       - name: Install Python dependencies (no local-ai extra)
         run: uv sync --locked
@@ -175,10 +178,13 @@ jobs:
           python-version: "3.11"
           enable-cache: true
 
+      # apt hung for 11 to 25 minutes on some runs: each try is limited to 100 s and tried up to
+      # 3 times (scripts/ci_retry.sh), and the whole step may not take more than 6 minutes.
       - name: Install system packages for the pipeline
+        timeout-minutes: 6
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg libraqm0 libfribidi0 fonts-noto-core
+          scripts/ci_retry.sh 100 sudo apt-get update
+          scripts/ci_retry.sh 100 sudo apt-get install -y ffmpeg libraqm0 libfribidi0 fonts-noto-core
 
       - name: Install Python dependencies (no local-ai extra)
         run: uv sync --locked
@@ -195,8 +201,9 @@ jobs:
         run: npm ci
 
       - name: Install Playwright Chromium with system deps
+        timeout-minutes: 6
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        run: ../scripts/ci_retry.sh 100 npx playwright install --with-deps chromium
 
       # tests/frontend/e2e/run_stack.py starts the API (8000), one worker and the Vite dev
       # server (5173) with random test secrets and a throwaway database, then runs

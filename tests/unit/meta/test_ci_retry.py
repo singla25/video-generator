@@ -1,0 +1,133 @@
+"""The CI retry helper (scripts/ci_retry.sh) and its use around every apt-based CI step.
+
+Background: the "Install system packages" step hung for 11 to 25 minutes on four runs in one
+batch (runner or mirror trouble). Each try now has its own time limit and a failed try is repeated.
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import time
+from pathlib import Path
+
+from tests.unit.meta.conftest import ROOT
+
+HELPER = ROOT / "scripts" / "ci_retry.sh"
+WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
+
+
+def _run(
+    tmp_path: Path, seconds: int, command: list[str], tries: int = 3
+) -> subprocess.CompletedProcess[str]:
+    """Run the helper with no waiting between tries."""
+    env = {"PATH": "/usr/bin:/bin", "CI_RETRY_TRIES": str(tries), "CI_RETRY_DELAY": "0"}
+    return subprocess.run(  # noqa: S603 - fixed argument list, no shell
+        ["bash", str(HELPER), str(seconds), *command],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=False,
+        cwd=tmp_path,
+        env=env,
+        timeout=60,
+    )
+
+
+def _flaky(tmp_path: Path, fail_times: int) -> list[str]:
+    """A command that fails ``fail_times`` times, then succeeds; it counts its calls in a file."""
+    script = tmp_path / "flaky.sh"
+    counter = tmp_path / "calls"
+    script.write_text(
+        f'n=$(cat "{counter}" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "{counter}"\n'
+        f'[ "$n" -gt {fail_times} ]\n'
+    )
+    return ["bash", str(script)]
+
+
+def _calls(tmp_path: Path) -> int:
+    return int((tmp_path / "calls").read_text())
+
+
+def test_a_command_that_works_runs_once(tmp_path: Path) -> None:
+    """No retry when the first try succeeds."""
+    result = _run(tmp_path, 10, _flaky(tmp_path, fail_times=0))
+    assert result.returncode == 0
+    assert _calls(tmp_path) == 1
+
+
+def test_a_failing_command_is_tried_again_until_it_works(tmp_path: Path) -> None:
+    """Two failures then success: three tries, exit code 0."""
+    result = _run(tmp_path, 10, _flaky(tmp_path, fail_times=2))
+    assert result.returncode == 0
+    assert _calls(tmp_path) == 3
+
+
+def test_a_command_that_always_fails_stops_after_three_tries(tmp_path: Path) -> None:
+    """No endless loop: three tries, then the failure is reported."""
+    result = _run(tmp_path, 10, _flaky(tmp_path, fail_times=99))
+    assert result.returncode != 0
+    assert _calls(tmp_path) == 3
+
+
+def test_a_hanging_try_is_stopped_and_the_next_try_runs(tmp_path: Path) -> None:
+    """The first try sleeps far longer than its limit; it is killed and try two succeeds."""
+    counter = tmp_path / "calls"
+    script = tmp_path / "hang_once.sh"
+    script.write_text(
+        f'n=$(cat "{counter}" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "{counter}"\n'
+        '[ "$n" -eq 1 ] && sleep 30\n'
+        "exit 0\n"
+    )
+    started = time.monotonic()
+    result = _run(tmp_path, 1, ["bash", str(script)])
+    assert result.returncode == 0
+    assert _calls(tmp_path) == 2
+    assert time.monotonic() - started < 15  # nowhere near the 30 s sleep
+
+
+def test_the_exit_code_of_the_last_try_is_kept(tmp_path: Path) -> None:
+    """A command that exits with 7 every time makes the helper exit non-zero."""
+    result = _run(tmp_path, 10, ["bash", "-c", "exit 7"])
+    assert result.returncode != 0
+
+
+def test_the_tries_and_the_failure_are_visible_in_the_log(tmp_path: Path) -> None:
+    """The CI log says which try failed, without printing the environment."""
+    result = _run(tmp_path, 10, _flaky(tmp_path, fail_times=1))
+    assert "try 1 of 3" in result.stdout + result.stderr
+    assert "try 2 of 3" in result.stdout + result.stderr
+
+
+def test_a_missing_time_limit_is_a_usage_error(tmp_path: Path) -> None:
+    """The first argument must be a number of seconds."""
+    result = _run(tmp_path, 10, [])
+    assert result.returncode != 0
+    result = subprocess.run(  # noqa: S603 - fixed argument list, no shell
+        ["bash", str(HELPER), "abc", "true"],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=20,
+    )
+    assert result.returncode != 0
+
+
+def _steps(job: str) -> list[str]:
+    """The ``- name:`` blocks of one job, as text."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    match = re.search(rf"^  {job}:\n(.*?)(?=^  [a-z0-9_-]+:\n|\Z)", text, re.M | re.S)
+    assert match, job
+    return re.split(r"(?m)^      - name: ", match.group(1))[1:]
+
+
+def test_every_apt_step_is_limited_and_retried() -> None:
+    """Each step that calls apt (directly or through Playwright --with-deps) uses the helper."""
+    found = 0
+    for job in ("python", "e2e"):
+        for step in _steps(job):
+            if "apt-get" in step or "playwright install" in step:
+                found += 1
+                assert "timeout-minutes: 6" in step, step.splitlines()[0]
+                assert "scripts/ci_retry.sh" in step, step.splitlines()[0]
+                assert not re.search(r"^\s+(sudo )?apt-get", step, re.M), step.splitlines()[0]
+    assert found >= 3  # python apt, e2e apt, e2e playwright

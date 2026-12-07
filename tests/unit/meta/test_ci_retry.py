@@ -18,10 +18,16 @@ WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 
 
 def _run(
-    tmp_path: Path, seconds: int, command: list[str], tries: int = 3
+    tmp_path: Path,
+    seconds: int,
+    command: list[str],
+    tries: int = 3,
+    before: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Run the helper with no waiting between tries."""
     env = {"PATH": "/usr/bin:/bin", "CI_RETRY_TRIES": str(tries), "CI_RETRY_DELAY": "0"}
+    if before is not None:
+        env["CI_RETRY_BEFORE"] = before
     return subprocess.run(  # noqa: S603 - fixed argument list, no shell
         ["bash", str(HELPER), str(seconds), *command],  # noqa: S607
         capture_output=True,
@@ -117,7 +123,8 @@ def _steps(job: str) -> list[str]:
     text = WORKFLOW.read_text(encoding="utf-8")
     match = re.search(rf"^  {job}:\n(.*?)(?=^  [a-z0-9_-]+:\n|\Z)", text, re.M | re.S)
     assert match, job
-    return re.split(r"(?m)^      - name: ", match.group(1))[1:]
+    body = re.sub(r"(?m)^\s*#.*\n", "", match.group(1))  # comments belong to no step
+    return re.split(r"(?m)^      - name: ", body)[1:]
 
 
 def test_every_apt_step_is_limited_and_retried() -> None:
@@ -127,7 +134,62 @@ def test_every_apt_step_is_limited_and_retried() -> None:
         for step in _steps(job):
             if "apt-get" in step or "playwright install" in step:
                 found += 1
-                assert "timeout-minutes: 6" in step, step.splitlines()[0]
+                assert "timeout-minutes: 9" in step, step.splitlines()[0]
                 assert "scripts/ci_retry.sh" in step, step.splitlines()[0]
                 assert not re.search(r"^\s+(sudo )?apt-get", step, re.M), step.splitlines()[0]
     assert found >= 3  # python apt, e2e apt, e2e playwright
+
+
+def test_the_before_hook_runs_before_each_retry_but_not_before_the_first_try(
+    tmp_path: Path,
+) -> None:
+    """A repair command (dpkg --configure -a for apt) runs between failed tries only."""
+    hook_log = tmp_path / "hook_calls"
+    hook = f'echo x >> "{hook_log}"'
+    result = _run(tmp_path, 10, _flaky(tmp_path, fail_times=2), before=hook)
+    assert result.returncode == 0
+    assert _calls(tmp_path) == 3
+    assert len(hook_log.read_text().split()) == 2  # before try 2 and before try 3
+
+
+def test_the_before_hook_does_not_run_when_the_first_try_works(tmp_path: Path) -> None:
+    """No repair work when nothing failed."""
+    hook_log = tmp_path / "hook_calls"
+    result = _run(tmp_path, 10, _flaky(tmp_path, fail_times=0), before=f'echo x >> "{hook_log}"')
+    assert result.returncode == 0
+    assert not hook_log.exists()
+
+
+def test_a_failing_before_hook_does_not_stop_the_retries(tmp_path: Path) -> None:
+    """The repair is best effort: its failure is ignored and the next try still runs."""
+    result = _run(tmp_path, 10, _flaky(tmp_path, fail_times=1), before="exit 9")
+    assert result.returncode == 0
+    assert _calls(tmp_path) == 2
+
+
+def test_the_apt_steps_repair_dpkg_before_a_retry() -> None:
+    """The workflow gives the hook ``dpkg --configure -a`` for every apt call."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    apt_calls = re.findall(r"^\s+(.*scripts/ci_retry\.sh .*)$", text, re.M)
+    assert len(apt_calls) >= 5, apt_calls  # 2 x (update + install) + playwright
+    for call in apt_calls:
+        assert "CI_RETRY_BEFORE=" in call and "dpkg --configure -a" in call, call
+
+
+def _worst_case_seconds(step: str, tries: int = 3, delay: int = 5) -> int:
+    """The longest a step can take: every try runs into its limit, plus the waits between."""
+    limits = [int(m) for m in re.findall(r"scripts/ci_retry\.sh (\d+) ", step)]
+    return sum(limit * tries + delay * (tries - 1) for limit in limits)
+
+
+def test_the_step_limit_covers_all_retries_of_all_its_calls() -> None:
+    """timeout-minutes must not cut the retries short: it is larger than the worst case."""
+    checked = 0
+    for job in ("python", "e2e"):
+        for step in _steps(job):
+            if "scripts/ci_retry.sh" not in step:
+                continue
+            checked += 1
+            limit = int(re.search(r"timeout-minutes: (\d+)", step).group(1)) * 60  # type: ignore[union-attr]
+            assert _worst_case_seconds(step) <= limit, step.splitlines()[0]
+    assert checked >= 3

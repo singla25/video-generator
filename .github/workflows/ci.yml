@@ -61,13 +61,15 @@ jobs:
           python-version: "3.11"
           enable-cache: true
 
-      # apt hung for 11 to 25 minutes on some runs: each try is limited to 100 s and tried up to
-      # 3 times (scripts/ci_retry.sh), and the whole step may not take more than 6 minutes.
+      # apt hung for 11 to 25 minutes on some runs: each try is limited (update 60 s, install
+      # 100 s) and tried up to 3 times (scripts/ci_retry.sh). A killed apt-get can leave dpkg half
+      # configured, so it is repaired before each retry. Worst case of the step: 3x60 + 10 +
+      # 3x100 + 10 = 500 s, so the step limit is 9 minutes.
       - name: Install system packages for the pipeline
-        timeout-minutes: 6
+        timeout-minutes: 9
         run: |
-          scripts/ci_retry.sh 100 sudo apt-get update
-          scripts/ci_retry.sh 100 sudo apt-get install -y ffmpeg libraqm0 libfribidi0 fonts-noto-core
+          CI_RETRY_BEFORE='sudo dpkg --configure -a' scripts/ci_retry.sh 60 sudo apt-get update
+          CI_RETRY_BEFORE='sudo dpkg --configure -a' scripts/ci_retry.sh 100 sudo apt-get install -y ffmpeg libraqm0 libfribidi0 fonts-noto-core
 
       - name: Install Python dependencies (no local-ai extra)
         run: uv sync --locked
@@ -178,13 +180,15 @@ jobs:
           python-version: "3.11"
           enable-cache: true
 
-      # apt hung for 11 to 25 minutes on some runs: each try is limited to 100 s and tried up to
-      # 3 times (scripts/ci_retry.sh), and the whole step may not take more than 6 minutes.
+      # apt hung for 11 to 25 minutes on some runs: each try is limited (update 60 s, install
+      # 100 s) and tried up to 3 times (scripts/ci_retry.sh). A killed apt-get can leave dpkg half
+      # configured, so it is repaired before each retry. Worst case of the step: 3x60 + 10 +
+      # 3x100 + 10 = 500 s, so the step limit is 9 minutes.
       - name: Install system packages for the pipeline
-        timeout-minutes: 6
+        timeout-minutes: 9
         run: |
-          scripts/ci_retry.sh 100 sudo apt-get update
-          scripts/ci_retry.sh 100 sudo apt-get install -y ffmpeg libraqm0 libfribidi0 fonts-noto-core
+          CI_RETRY_BEFORE='sudo dpkg --configure -a' scripts/ci_retry.sh 60 sudo apt-get update
+          CI_RETRY_BEFORE='sudo dpkg --configure -a' scripts/ci_retry.sh 100 sudo apt-get install -y ffmpeg libraqm0 libfribidi0 fonts-noto-core
 
       - name: Install Python dependencies (no local-ai extra)
         run: uv sync --locked
@@ -201,9 +205,9 @@ jobs:
         run: npm ci
 
       - name: Install Playwright Chromium with system deps
-        timeout-minutes: 6
+        timeout-minutes: 9
         working-directory: frontend
-        run: ../scripts/ci_retry.sh 100 npx playwright install --with-deps chromium
+        run: CI_RETRY_BEFORE='sudo dpkg --configure -a' ../scripts/ci_retry.sh 100 npx playwright install --with-deps chromium
 
       # tests/frontend/e2e/run_stack.py starts the API (8000), one worker and the Vite dev
       # server (5173) with random test secrets and a throwaway database, then runs

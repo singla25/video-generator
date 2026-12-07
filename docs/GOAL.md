@@ -13,9 +13,9 @@ renders, and downloads a folder of MP4s with a manifest. Rendering never runs in
 
 | Level | Meaning | Done when |
 |-------|---------|-----------|
-| **G1: Mac pilot** | The Admin can run real batches on the Admin's own Mac (local AI) | Every pilot criterion in `docs/CHECKPOINTS.md` (C-01 to C-12) is PROVEN |
+| **G1: Mac pilot** | The Admin can run real batches on the Admin's own Mac (local AI) | Every pilot criterion in `docs/CHECKPOINTS.md` (C-01 to C-13) is PROVEN |
 | **G2: Cloud render** | The same batches can run on a rented or free GPU, with the demo-data-only rule (C5) | Every cloud criterion (C-20 to C-26) is PROVEN. Today: parked (Modal blocked, Kaggle is a measuring tool only) |
-| **G3: Production** | Real campaign data may be processed | G1 and G2 done, plus the licence gate G8 (no weight without a commercial licence), backups, monitoring, and a legal sign-off by the Admin (C-30 to C-36) |
+| **G3: Production** | Real campaign data may be processed | G1 and G2 done, plus the licence gate G8 (no weight without a commercial licence), backups, monitoring, and a legal sign-off by the Admin (C-30 to C-37) |
 
 ## What must always stay true (never traded for speed)
 - C1 consent gate, C2 AI label (style is the Admin's choice, DD-32/36), C4 audit log, C5 encryption and no personal data in logs or the cloud, C6 only the name slot changes.
@@ -31,5 +31,5 @@ renders, and downloads a folder of MP4s with a manifest. Rendering never runs in
 WhatsApp or SMS delivery, payments, a mobile app, other languages, editing any word other than the name, multi-user roles.
 
 ## How we work (short)
-The Admin decides what the product is and anything that spends money, touches real data, changes the constitution (`CLAUDE.md`) or deletes files.
+The Admin decides what the product is, anything that spends money or touches real data, merges into `main`, migrations, dependency changes, architecture and ADR changes, deleting files, and the constitution (`CLAUDE.md`).
 The CEO decides the rest, using the strongest model for decisions and reviews and Sonnet (medium) for building and testing (DD-58).

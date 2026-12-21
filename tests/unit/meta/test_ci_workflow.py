@@ -60,12 +60,12 @@ def test_e2e_job_caches_the_playwright_browser() -> None:
     assert "path: ~/.cache/ms-playwright" in block
     assert re.search(
         r"if: steps\.playwright-browser\.outputs\.cache-hit != 'true'\n(?:.*\n)*?"
-        r"\s+run: npx playwright install --with-deps chromium",
+        r"\s+run: .*npx playwright install --with-deps chromium",  # may be wrapped by ci_retry.sh
         block,
     )
     assert re.search(
         r"if: steps\.playwright-browser\.outputs\.cache-hit == 'true'\n(?:.*\n)*?"
-        r"\s+run: npx playwright install-deps chromium",
+        r"\s+run: .*npx playwright install-deps chromium",
         block,
     )
 

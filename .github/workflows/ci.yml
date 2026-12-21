@@ -61,15 +61,17 @@ jobs:
           python-version: "3.11"
           enable-cache: true
 
-      # apt hung for 11 to 25 minutes on some runs: each try is limited (update 60 s, install
-      # 100 s) and tried up to 3 times (scripts/ci_retry.sh). A killed apt-get can leave dpkg half
-      # configured, so it is repaired before each retry. Worst case of the step: 3x60 + 10 +
-      # 3x100 + 10 = 500 s, so the step limit is 9 minutes.
+      # apt hung for 11 to 25 minutes on some runs. Each try is limited (update 100 s, install
+      # 130 s) and tried up to 3 times (scripts/ci_retry.sh). The time limit runs as root
+      # (`sudo -n timeout`) because a normal user's timeout cannot kill a root apt-get, which
+      # then keeps the dpkg lock; apt also waits up to 60 s for the lock itself. Before each retry
+      # scripts/ci_apt_repair.sh kills leftover apt processes and runs `dpkg --configure -a`.
+      # Worst case of the step: 3x100 + 2x45 + 3x130 + 2x45 = 870 s, so the limit is 15 minutes.
       - name: Install system packages for the pipeline
-        timeout-minutes: 9
+        timeout-minutes: 15
         run: |
-          CI_RETRY_BEFORE='sudo dpkg --configure -a' scripts/ci_retry.sh 60 sudo apt-get update
-          CI_RETRY_BEFORE='sudo dpkg --configure -a' scripts/ci_retry.sh 100 sudo apt-get install -y ffmpeg libraqm0 libfribidi0 fonts-noto-core
+          CI_RETRY_BEFORE=scripts/ci_apt_repair.sh scripts/ci_retry.sh 100 sudo -n timeout --kill-after=5 95 apt-get -o DPkg::Lock::Timeout=60 update
+          CI_RETRY_BEFORE=scripts/ci_apt_repair.sh scripts/ci_retry.sh 130 sudo -n timeout --kill-after=5 125 apt-get -o DPkg::Lock::Timeout=60 install -y ffmpeg libraqm0 libfribidi0 fonts-noto-core
 
       - name: Install Python dependencies (no local-ai extra)
         run: uv sync --locked
@@ -180,15 +182,17 @@ jobs:
           python-version: "3.11"
           enable-cache: true
 
-      # apt hung for 11 to 25 minutes on some runs: each try is limited (update 60 s, install
-      # 100 s) and tried up to 3 times (scripts/ci_retry.sh). A killed apt-get can leave dpkg half
-      # configured, so it is repaired before each retry. Worst case of the step: 3x60 + 10 +
-      # 3x100 + 10 = 500 s, so the step limit is 9 minutes.
+      # apt hung for 11 to 25 minutes on some runs. Each try is limited (update 100 s, install
+      # 130 s) and tried up to 3 times (scripts/ci_retry.sh). The time limit runs as root
+      # (`sudo -n timeout`) because a normal user's timeout cannot kill a root apt-get, which
+      # then keeps the dpkg lock; apt also waits up to 60 s for the lock itself. Before each retry
+      # scripts/ci_apt_repair.sh kills leftover apt processes and runs `dpkg --configure -a`.
+      # Worst case of the step: 3x100 + 2x45 + 3x130 + 2x45 = 870 s, so the limit is 15 minutes.
       - name: Install system packages for the pipeline
-        timeout-minutes: 9
+        timeout-minutes: 15
         run: |
-          CI_RETRY_BEFORE='sudo dpkg --configure -a' scripts/ci_retry.sh 60 sudo apt-get update
-          CI_RETRY_BEFORE='sudo dpkg --configure -a' scripts/ci_retry.sh 100 sudo apt-get install -y ffmpeg libraqm0 libfribidi0 fonts-noto-core
+          CI_RETRY_BEFORE=scripts/ci_apt_repair.sh scripts/ci_retry.sh 100 sudo -n timeout --kill-after=5 95 apt-get -o DPkg::Lock::Timeout=60 update
+          CI_RETRY_BEFORE=scripts/ci_apt_repair.sh scripts/ci_retry.sh 130 sudo -n timeout --kill-after=5 125 apt-get -o DPkg::Lock::Timeout=60 install -y ffmpeg libraqm0 libfribidi0 fonts-noto-core
 
       - name: Install Python dependencies (no local-ai extra)
         run: uv sync --locked
@@ -207,7 +211,9 @@ jobs:
       - name: Install Playwright Chromium with system deps
         timeout-minutes: 9
         working-directory: frontend
-        run: CI_RETRY_BEFORE='sudo dpkg --configure -a' ../scripts/ci_retry.sh 100 npx playwright install --with-deps chromium
+        # Playwright starts its own sudo apt-get, which no flag of ours can reach: the repair
+        # script (kill leftovers, then dpkg repair) is what keeps the retry from hitting the lock.
+        run: CI_RETRY_BEFORE=../scripts/ci_apt_repair.sh ../scripts/ci_retry.sh 130 npx playwright install --with-deps chromium
 
       # tests/frontend/e2e/run_stack.py starts the API (8000), one worker and the Vite dev
       # server (5173) with random test secrets and a throwaway database, then runs

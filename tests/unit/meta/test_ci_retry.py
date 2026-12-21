@@ -134,7 +134,7 @@ def test_every_apt_step_is_limited_and_retried() -> None:
         for step in _steps(job):
             if "apt-get" in step or "playwright install" in step:
                 found += 1
-                assert "timeout-minutes: 9" in step, step.splitlines()[0]
+                assert re.search(r"timeout-minutes: \d+", step), step.splitlines()[0]
                 assert "scripts/ci_retry.sh" in step, step.splitlines()[0]
                 assert not re.search(r"^\s+(sudo )?apt-get", step, re.M), step.splitlines()[0]
     assert found >= 3  # python apt, e2e apt, e2e playwright
@@ -167,19 +167,43 @@ def test_a_failing_before_hook_does_not_stop_the_retries(tmp_path: Path) -> None
     assert _calls(tmp_path) == 2
 
 
-def test_the_apt_steps_repair_dpkg_before_a_retry() -> None:
-    """The workflow gives the hook ``dpkg --configure -a`` for every apt call."""
+def test_the_apt_steps_repair_apt_before_a_retry() -> None:
+    """Every apt call passes the repair script as the before-hook (kills orphans, dpkg repair)."""
     text = WORKFLOW.read_text(encoding="utf-8")
     apt_calls = re.findall(r"^\s+(.*scripts/ci_retry\.sh .*)$", text, re.M)
     assert len(apt_calls) >= 5, apt_calls  # 2 x (update + install) + playwright
     for call in apt_calls:
-        assert "CI_RETRY_BEFORE=" in call and "dpkg --configure -a" in call, call
+        assert re.search(r"CI_RETRY_BEFORE=(\.\./)?scripts/ci_apt_repair\.sh ", call), call
+
+
+def test_our_own_apt_calls_wait_for_the_dpkg_lock_and_run_the_timeout_as_root() -> None:
+    """apt waits up to 60 s for the lock; the time limit runs as root so it can kill apt."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    ours = [
+        c for c in re.findall(r"^\s+(.*scripts/ci_retry\.sh .*)$", text, re.M) if "apt-get" in c
+    ]
+    assert len(ours) >= 4, ours  # update and install, in two jobs
+    for call in ours:
+        assert "-o DPkg::Lock::Timeout=60" in call, call
+        assert re.search(r"sudo -n timeout --kill-after=\d+ \d+ apt-get", call), call
+
+
+REPAIR_SECONDS_PER_RETRY = 40  # wait up to 20 s for apt to vanish, dpkg --configure up to 20 s
+
+
+def test_the_repair_budget_used_by_the_step_limit_matches_the_script() -> None:
+    """The 40 s per retry assumed below is what the repair script can really take."""
+    script = (ROOT / "scripts" / "ci_apt_repair.sh").read_text(encoding="utf-8")
+    wait = int(re.search(r"CI_REPAIR_WAIT:-(\d+)", script).group(1))  # type: ignore[union-attr]
+    dpkg = int(re.search(r"CI_REPAIR_DPKG_LIMIT:-(\d+)", script).group(1))  # type: ignore[union-attr]
+    assert wait + dpkg <= REPAIR_SECONDS_PER_RETRY
 
 
 def _worst_case_seconds(step: str, tries: int = 3, delay: int = 5) -> int:
-    """The longest a step can take: every try runs into its limit, plus the waits between."""
+    """The longest a step can take: every try hits its limit, plus waits and repairs between."""
     limits = [int(m) for m in re.findall(r"scripts/ci_retry\.sh (\d+) ", step)]
-    return sum(limit * tries + delay * (tries - 1) for limit in limits)
+    between = tries - 1
+    return sum(limit * tries + (delay + REPAIR_SECONDS_PER_RETRY) * between for limit in limits)
 
 
 def test_the_step_limit_covers_all_retries_of_all_its_calls() -> None:

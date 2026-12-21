@@ -30,3 +30,8 @@ def test_sensitive_pattern_is_ignored(ignore_file: str, pattern: str) -> None:
 def test_env_example_stays_trackable() -> None:
     """The placeholder file is still allowed through the .env rules."""
     assert "!.env.example" in _active_lines(".gitignore")
+
+
+def test_agent_worktrees_are_ignored() -> None:
+    """Git worktrees of agents (.worktrees/) never show up as untracked files."""
+    assert ".worktrees/" in _active_lines(".gitignore")

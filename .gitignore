@@ -31,3 +31,6 @@ output_m2_*.log
 *.dump
 *.pem
 *.key
+
+# Git worktrees of the agents.
+.worktrees/

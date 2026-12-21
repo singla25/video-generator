@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import logging
+import shutil
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
@@ -235,8 +236,12 @@ class RowRenderer:
         slots = job.template.slots  # sorted by start; the primary slot is one of them
         assert slots  # noqa: S101 - guaranteed by _ensure_allowed
         template = folder / "template.mp4"
-        with run.stage("fetch"), self._storage.open(job.template.video_key) as source:
-            template.write_bytes(source.read())
+        with (
+            run.stage("fetch"),
+            self._storage.open(job.template.video_key) as source,
+            template.open("wb") as target,
+        ):
+            shutil.copyfileobj(source, target)  # streamed: a template can be up to 500 MB
         speech = folder / "speech.wav"
         with run.stage("tts"):
             spoken = spoken_text(

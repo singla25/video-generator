@@ -45,6 +45,7 @@ from vidgen.services.audit import AuditTrail
 from vidgen.services.batch_support import BatchContext
 from vidgen.services.batches import BatchService
 from vidgen.services.login_guard import LoginGuard, LoginRules
+from vidgen.services.login_memory import InMemoryLoginStateStore
 from vidgen.services.schema_check import SchemaCheck
 from vidgen.services.templates import TemplateService
 from vidgen.settings import Settings
@@ -80,6 +81,7 @@ class Container:
     clock: Clock
     codec: SessionCodec
     guard: LoginGuard
+    memory_guard: LoginGuard  # same rules, in memory: only while the database has no tables
     hasher: PasswordHasher
     trusted_proxies: tuple[Network, ...]
     audit: AuditTrail
@@ -221,6 +223,7 @@ def build_container(settings: Settings, deps: AppDeps) -> Container:
             timedelta(minutes=settings.session_ttl_minutes),
         ),
         guard=LoginGuard(rules, SqlLoginStateStore(factory)),
+        memory_guard=LoginGuard(rules, InMemoryLoginStateStore()),
         hasher=PasswordHasher(),
         trusted_proxies=parse_networks(settings.trusted_proxies),
         audit=AuditTrail(open_uow, clock),

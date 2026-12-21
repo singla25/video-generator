@@ -1,0 +1,26 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>GOAL: VidGen Studio</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#6b6a65;--line:#e4e2dc;--accent:#2f5d8a;--code:#f1efe9}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--fg:#ecebe6;--muted:#a09e97;--line:#2e2d2a;--accent:#8db6e0;--code:#22211f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 64px}
+nav{font-size:14px;margin-bottom:24px}nav a{color:var(--accent)}
+h1{font-size:28px;margin:8px 0 16px}h2{font-size:21px;margin-top:32px;border-bottom:1px solid var(--line);padding-bottom:4px}h3{font-size:17px}
+a{color:var(--accent)}code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto}pre code{padding:0;background:none}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+.meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
+</style></head><body><div class='wrap'><nav><a href='index.html'>← All docs</a></nav><h1>GOAL: VidGen Studio</h1>
+<p>Owner: the Admin. Written by the CEO on 2026-12-07 from <code>docs/requirements/REQ-001-requirement-tree.md</code> (confirmed 2026-10-18). This file says WHAT "finished" means. <code>docs/STATE.md</code> says where we are, <code>docs/ROADMAP.md</code> the order, <code>docs/PLAN.md</code> the next steps, <code>docs/CHECKPOINTS.md</code> the proof for each goal.</p>
+<h2>The product in one paragraph</h2>
+<p>One template video plus a sheet of names becomes one personalised video per row. Only the spoken name changes: the voice is cloned, the lips match, the video carries an "AI-generated" label, and the names are encrypted. An admin uploads, previews one row, approves, renders, and downloads a folder of MP4s with a manifest. Rendering never runs inside a web request.</p>
+<h2>Three finish lines</h2>
+<p>"Complete" is not one thing. We track three, because the answer is different for each.</p>
+<table><tr><th>Level</th><th>Meaning</th><th>Done when</th></tr><tr><td><strong>G1: Mac pilot</strong></td><td>The Admin can run real batches on the Admin's own Mac (local AI)</td><td>Every pilot criterion in <code>docs/CHECKPOINTS.md</code> (C-01 to C-13) is PROVEN</td></tr><tr><td><strong>G2: Cloud render</strong></td><td>The same batches can run on a rented or free GPU, with the demo-data-only rule (C5)</td><td>Every cloud criterion (C-20 to C-26) is PROVEN. Today: parked (Modal blocked, Kaggle is a measuring tool only)</td></tr><tr><td><strong>G3: Production</strong></td><td>Real campaign data may be processed</td><td>G1 and G2 done, plus the licence gate G8 (no weight without a commercial licence), backups, monitoring, and a legal sign-off by the Admin (C-30 to C-37)</td></tr></table>
+<h2>What must always stay true (never traded for speed)</h2>
+<ul><li>C1 consent gate, C2 AI label (style is the Admin's choice, DD-32/36), C4 audit log, C5 encryption and no personal data in logs or the cloud, C6 only the name slot changes.</li><li>Voter data never goes to a third party. Cloud runs use made-up demo data only.</li><li>Models are self-hosted. No weight without a licence line in ADR-012. Pilot-only weights stay on the Admin's Mac (DD-31).</li><li>Nothing is called "done" without a named test or a recorded real run (see <code>docs/CHECKPOINTS.md</code>).</li></ul>
+<h2>Targets that are NOT yet measured (do not claim them)</h2>
+<ul><li>100 or more videos per hour per GPU (REQ NFR). The Mac does about 15 to 17 s per row warm and 45 to 109 s for a preview (FIRST-DASHBOARD-RUN). MuseTalk was never timed on a GPU.</li><li>First preview under 2 minutes on a GPU. Measured only on the Mac (109 s cold, 45 s warm).</li></ul>
+<h2>Out of scope</h2>
+<p>WhatsApp or SMS delivery, payments, a mobile app, other languages, editing any word other than the name, multi-user roles.</p>
+<h2>How we work (short)</h2>
+<p>The Admin decides what the product is, anything that spends money or touches real data, merges into <code>main</code>, migrations, dependency changes, architecture and ADR changes, deleting files, and the constitution (<code>CLAUDE.md</code>). The CEO decides the rest, using the strongest model for decisions and reviews and Sonnet (medium) for building and testing (DD-58).</p></div></body></html>

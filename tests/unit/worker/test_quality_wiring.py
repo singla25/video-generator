@@ -63,7 +63,7 @@ def test_other_modes_get_the_real_checker_with_settings_tolerances(
 def test_temp_settings_defaults(tmp_path: Path) -> None:
     settings = make(tmp_path)
     assert settings.temp_cleanup_interval_seconds == 3600.0
-    assert settings.temp_max_age_seconds == 3600.0
+    assert settings.temp_max_age_seconds == 86400.0  # BL-14 follow-up: was 3600
 
 
 @pytest.mark.parametrize("field", ["temp_cleanup_interval_seconds", "temp_max_age_seconds"])
@@ -92,6 +92,22 @@ def test_job_removes_old_temp_files_and_keeps_fresh_and_normal_files(tmp_path: P
     assert job() == 1
     assert not old.exists()
     assert fresh.exists() and normal.exists() and old_normal.exists()
+
+
+def test_default_max_age_keeps_a_two_hour_old_temp_file_and_removes_a_25_hour_one(
+    tmp_path: Path,
+) -> None:
+    settings = make(tmp_path)
+    settings.storage_root.mkdir(parents=True)
+    two_hours, day_and_hour = settings.storage_root / ".tmp-a", settings.storage_root / ".tmp-b"
+    for path in (two_hours, day_and_hour):
+        path.write_bytes(b"x")
+    age(two_hours, 2 * HOUR)
+    age(day_and_hour, 25 * HOUR)
+
+    assert build_temp_cleanup_job(settings)() == 1
+    assert two_hours.exists()
+    assert not day_and_hour.exists()
 
 
 def test_job_returns_zero_when_nothing_is_stale_and_is_repeatable(tmp_path: Path) -> None:

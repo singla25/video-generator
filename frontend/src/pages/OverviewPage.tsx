@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useBatchList, useBatchStatus } from '../api/queries';
@@ -5,8 +6,13 @@ import type { Batch } from '../api/types';
 import { CurrentBatchPanel } from '../components/CurrentBatchPanel';
 import { KpiCards } from '../components/KpiCards';
 import { RowsTable } from '../components/RowsTable';
-import { VideosChart } from '../components/VideosChart';
 import { EmptyState, ErrorState, Skeleton } from '../components/states';
+
+// The chart library is about a third of the JavaScript, so it loads on demand (the placeholder
+// keeps the card height until it arrives).
+const VideosChart = lazy(() =>
+  import('../components/VideosChart').then((m) => ({ default: m.VideosChart })),
+);
 
 const ACTIVE = new Set(['RUNNING', 'PAUSED']);
 
@@ -60,7 +66,9 @@ export function OverviewPage() {
     <div className="space-y-4">
       <KpiCards counts={status.data.counts} draft={current.status === 'DRAFT'} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <VideosChart />
+        <Suspense fallback={<Skeleton className="h-60" />}>
+          <VideosChart />
+        </Suspense>
         <CurrentBatchPanel batch={current} status={status.data} />
       </div>
       <RowsTable batchId={current.id} batchStatus={current.status} />

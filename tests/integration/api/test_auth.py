@@ -153,8 +153,8 @@ def test_cookie_signed_with_another_secret_is_401(make_env: EnvFactory) -> None:
 
 
 def test_expired_session_is_401_but_a_fresh_one_still_works(env: Env) -> None:
-    """TT-AC16-N3: 480 minute lifetime on the injected clock."""
-    env.clock.advance(minutes=479)
+    """TT-AC16-N3: 120 minute lifetime on the injected clock (was 480; round 4 finding 3)."""
+    env.clock.advance(minutes=119)
     assert env.client.get("/templates").status_code == 200
     env.clock.advance(minutes=2)
     assert env.client.get("/templates").status_code == 401

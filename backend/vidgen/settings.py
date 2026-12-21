@@ -97,7 +97,7 @@ class Settings(BaseSettings):
 
     # Auth and sessions (ADR-006, D-15)
     cookie_secure: bool = True
-    session_ttl_minutes: int = Field(default=480, gt=0)
+    session_ttl_minutes: int = Field(default=120, gt=0)
     session_version: int = Field(default=1, ge=1)
     login_max_failures: int = Field(default=5, gt=0)
     login_max_failures_global: int = Field(default=50, gt=0)

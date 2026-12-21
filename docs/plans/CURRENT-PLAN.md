@@ -1,4 +1,4 @@
-# Current plan (2026-11-22, updated after the overnight run)
+# Current plan (2026-12-03, updated after the optimizer rounds and the output check)
 
 Plain-language status. No code changed to write this.
 
@@ -21,7 +21,7 @@ Real voter data never goes to the cloud. The installer and the app enforce this.
 delete template · #11 GitHub Actions CI · #12 and #13 drafts and spelling · #14 spoken suffix, name mid-video ·
 #15, #16 and #17 several name slots · #18 guard update · #19 status report · #20 Docker app and installer ·
 #21 task-log cleanup · #22 M2 docs rescue · #23 cloud mode is demo-only (C5) · #24 render providers, chooser and
-spend cap (phase a). #25 Modal adapters (phase b). **Built overnight, waiting in one PR for your merge:** better name detection (BL-6), startup schema check (BL-8), chooser note about the spend-cap overshoot (BL-5, code part), local AI with the Docker app (BL-4, static checks), Modal mode with no live calls (BL-3). See `docs/reports/MORNING-REPORT.md`. **In [PR #49](https://github.com/singla25/video-generator/pull/49), waiting for your merge (merge commit):** BL-14 real output checks (AC8, AC9) and stale temp cleanup wired into the worker.
+spend cap (phase a). #25 Modal adapters (phase b). **Built overnight, waiting in one PR for your merge:** better name detection (BL-6), startup schema check (BL-8), chooser note about the spend-cap overshoot (BL-5, code part), local AI with the Docker app (BL-4, static checks), Modal mode with no live calls (BL-3). See `docs/reports/MORNING-REPORT.md`. **Merged since:** #26 to #39 (docs, Modal code behind its flag, name detection, schema check, Whisper size, spoken spelling for every row BL-11/BL-12), #41 parallel tests (pytest-xdist, about 5x faster locally), #42/#44 optimizer reports, #43 README performance block, #45 ignore dumps and key files, #46 nginx upload limit and security headers, #47 opentelemetry-api bump (CVE), #48 tests no longer wait the 10 s retry delay, #49 BL-14 real output checks (AC8, AC9) and stale temp cleanup in the worker, #50 CI baseline, #51 e2e job in parallel (whole CI run 667 s to 273 s). **Open for the Admin:** #52 hardened guard hook (Admin applies), #53/#54/#55 optimizer rounds 3, 5 and 6 (docs only).
 
 ## 3. What is left
 | # | Item | Why | Needs from you | Effort | Blocked? |
@@ -35,6 +35,12 @@ spend cap (phase a). #25 Modal adapters (phase b). **Built overnight, waiting in
 | 7 | Licence gate for production weights (G8) | Three lip-sync weights are cleared for the pilot only, not commercial use | Approve the plan and pick a replacement | Medium to large | Needs your decision |
 | 8 | Modal spike with real numbers (BL-1) | **Parked (budget, Admin decision 2026-11-22).** The Modal code stays in the project behind its flag; no Modal commands, payments or cloud accounts | Nothing for now | n/a | **Parked** |
 | 9 | Lip sync on Modal (BL-7) | **Parked with Modal** | Licence decision only if Modal is resumed | n/a | **Parked** |
+| 10 | BL-14 follow-ups | ffprobe failure must not look like a bad video, log-only mode, 24 h temp age, silent-template case | Developer is on it (one small PR) | small | No |
+| 11 | Real-run check of the output check | 10 to 20 real rows on `vidgen_demo` in local mode, count false OUTPUT_CHECK_FAILED (short slots and variable frame rate are the risks) | **You run it on the Mac** (steps from the CEO) | small | No |
+| 12 | Small optimizer PRs | Stream the template per row, lazy-load the chart, cache e2e installs, `.worktrees/` in `.gitignore`, session lifetime 480 to about 120 min, in-memory login brake before the first migration | Optimizer is on it | small | No |
+| 13 | ADR-014 | Template analysis moves from the web request to the worker queue (also fixes BL-4) | Admin decision, after item 11 | large | Needs your decision |
+| 14 | GitHub hygiene | Branch protection with required checks `python`, `frontend`, `e2e`, auto-delete merged branches, CODEOWNERS, one merge style, delete stale branches, revoke the Modal token pasted in chat | You | small | No |
+| 15 | Backlog | BL-9 per-row download, BL-10 stale Overview numbers, BL-13 spelling review UI, dead-code deletions (evidence in OPTIMIZATION-ROUND-6) | Admin decisions | varies | No |
 
 ## 4. Recommended order (Mac-local complete first, Modal waits for the card)
 1. Merge PR #25 (you).

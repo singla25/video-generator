@@ -35,7 +35,7 @@ spend cap (phase a). #25 Modal adapters (phase b). **Built overnight, waiting in
 | 7 | Licence gate for production weights (G8) | Three lip-sync weights are cleared for the pilot only, not commercial use | Approve the plan and pick a replacement | Medium to large | Needs your decision |
 | 8 | Modal spike with real numbers (BL-1) | **Parked (budget, Admin decision 2026-11-22).** The Modal code stays in the project behind its flag; no Modal commands, payments or cloud accounts | Nothing for now | n/a | **Parked** |
 | 9 | Lip sync on Modal (BL-7) | **Parked with Modal** | Licence decision only if Modal is resumed | n/a | **Parked** |
-| 10 | BL-14 follow-ups | ffprobe failure must not look like a bad video, log-only mode, 24 h temp age, silent-template case | Developer is on it (one small PR) | small | No |
+| 10 | BL-14b follow-ups after PR #49 | Missing ffmpeg/ffprobe shows as an internal error; `VIDGEN_OUTPUT_CHECK_MODE` (enforce / log_only); temp max age 86400 s; silence with no slot regions is not AUDIO_SILENT | Merged in [PR #64](https://github.com/singla25/video-generator/pull/64) | small | No |
 | 11 | Real-run check of the output check | 10 to 20 real rows on `vidgen_demo` in local mode, count false OUTPUT_CHECK_FAILED (short slots and variable frame rate are the risks) | **You run it on the Mac** (steps from the CEO) | small | No |
 | 12 | Small optimizer PRs | Stream the template per row, lazy-load the chart, cache e2e installs, `.worktrees/` in `.gitignore`, session lifetime 480 to about 120 min, in-memory login brake before the first migration | Optimizer is on it | small | No |
 | 13 | ADR-014 | Template analysis moves from the web request to the worker queue (also fixes BL-4) | Admin decision, after item 11 | large | Needs your decision |
@@ -75,6 +75,8 @@ Details and caveats: `docs/kaggle/KAGGLE-T4-TRIAL.md`.
    - Check: `select version_num from alembic_version;` should say `0003`.
    - Undo, if needed: `alembic -c backend/alembic.ini downgrade 0002` (drops exactly the three new columns), or
      restore the backup.
+
+4. **Merge [PR #64](https://github.com/singla25/video-generator/pull/64)** (BL-14b follow-ups, merge commit) CI is green (head e880530, whole run about 4 min 33 s, no flaky test seen).
 
 Where things stand: `vidgen` (real) is at `0003`, `vidgen_demo` is at `0002`. A backup file
 `vidgen-backup-before-0003.sql` is in the project root. It is not git-ignored and holds data: never commit it;

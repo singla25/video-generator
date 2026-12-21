@@ -17,6 +17,7 @@ from vidgen.domain.quality import OutputExpectation, QualityIssue
 from vidgen.domain.timing import duration_within_tolerance
 from vidgen.infrastructure.ffmpeg import loudness
 from vidgen.infrastructure.ffmpeg.facts import probe_json, sibling_ffprobe
+from vidgen.infrastructure.ffmpeg.runner import ToolUnavailableError
 
 logger = logging.getLogger(__name__)
 
@@ -66,13 +67,18 @@ class OutputQualityChecker:
     def check(
         self, template: Path, output: Path, expected: OutputExpectation | None = None
     ) -> list[str]:
-        """Return the issue codes found; an empty list means the output passed. Never raises."""
+        """Return the issue codes found; an empty list means the output passed.
+
+        Bad media gives codes; only an unusable tool (``ToolUnavailableError``) is raised.
+        """
         try:
             if not output.is_file():
                 return [QualityIssue.UNREADABLE_OUTPUT]
             if output.stat().st_size == 0:
                 return [QualityIssue.EMPTY_OUTPUT]
             return self._compare(template, output, expected)
+        except ToolUnavailableError:
+            raise
         except (DomainError, OSError, ValueError, KeyError, TypeError, ZeroDivisionError):
             logger.warning("output could not be checked")
             return [QualityIssue.UNREADABLE_OUTPUT]
@@ -100,7 +106,8 @@ class OutputQualityChecker:
     ) -> list[QualityIssue]:
         """Silence of the output, and loudness of each slot region against the template's."""
         if expected is None or not expected.regions:
-            silent = self._lufs(output, None) is None
+            # A silent template has nothing audible to preserve.
+            silent = self._lufs(output, None) is None and self._lufs(template, None) is not None
             return [QualityIssue.AUDIO_SILENT] if silent else []
         issues: list[QualityIssue] = []
         for region in expected.regions:

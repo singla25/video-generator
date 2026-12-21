@@ -6,6 +6,7 @@ import dataclasses
 import io
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 
 import pytest
 
@@ -28,9 +29,10 @@ from tests.unit.services.test_render_preview_stage import (
     TEMPLATE_KEY,
     FakeRowStore,
 )
-from vidgen.domain.codes import FailureCode
+from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.domain.quality import QualityIssue
 from vidgen.domain.timing import expected_output
+from vidgen.ports.models import OutputExpectation
 from vidgen.ports.rows import RowJob
 from vidgen.services.render_row import RenderConfig, RowRenderer
 
@@ -136,3 +138,24 @@ def test_success_still_logs_no_name(caplog: pytest.LogCaptureFixture) -> None:
     render(h)
     assert h.sink.rendered
     assert LATIN not in caplog.text
+
+
+# ---- infrastructure failure (BL-14 follow-up) --------------------------------------------
+
+
+class _BrokenToolQuality(FakeQuality):
+    """A checker whose tool is missing: it raises instead of reporting issues."""
+
+    def check(
+        self, template: Path, output: Path, expected: OutputExpectation | None = None
+    ) -> list[str]:
+        super().check(template, output, expected)
+        raise DomainError(FailureCode.INTERNAL_ERROR)
+
+
+def test_checker_raising_internal_error_fails_the_preview_with_internal_error() -> None:
+    h = build()
+    h.renderer._quality = _BrokenToolQuality()
+    render(h)
+    assert h.sink.failed == [(BATCH, FailureCode.INTERNAL_ERROR)]
+    assert h.sink.rendered == []

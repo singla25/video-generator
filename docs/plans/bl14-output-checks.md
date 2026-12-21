@@ -85,3 +85,12 @@ None. No migration, no new dependency.
 - [ ] Port change reviewed (gate 7)
 - [ ] Task assignment approved
 - [ ] Merge approved
+
+## Follow-ups after PR 49 (BL-14b)
+
+Asked by the CEO after the Admin said "go and do all the small things". Reviewer: the Optimizer. No migration, no new dependency.
+
+1. **Missing tools are infrastructure errors.** If ffprobe or ffmpeg is missing or cannot run, the check raises `INTERNAL_ERROR` (an infrastructure error) instead of reporting a bad video. Rows are not wrongly failed with `OUTPUT_CHECK_FAILED`.
+2. **New setting `VIDGEN_OUTPUT_CHECK_MODE`**: `enforce` (default) or `log_only`. In `log_only` the checks still run and log issue codes (no names or paths), but the row is not failed. This is the safety valve if the real-model run shows false failures: short slots make ebur128 noisy, and variable-frame-rate phone clips can differ in `r_frame_rate`.
+3. **Longer temp retention**: `temp_max_age_seconds` default changes from 3600 to 86400, so a long write does not lose its `.tmp` file.
+4. **Silence with no slot regions is not an error**: if both the template and the output have silence and no slot regions, it is not `AUDIO_SILENT`.

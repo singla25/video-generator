@@ -1,8 +1,7 @@
-"""BL-14: OutputQualityChecker never raises for bad media or a missing tool."""
+"""BL-14: OutputQualityChecker never raises for bad media (tools: see test_output_quality_tools)."""
 
 from __future__ import annotations
 
-import logging
 import shutil
 from pathlib import Path
 
@@ -10,7 +9,6 @@ import pytest
 
 from tests.fixtures.media import make_audio_only_mp4, truncate_copy
 from tests.fixtures.quality_clips import make_clip
-from vidgen.domain.timing import expected_output
 from vidgen.infrastructure.ffmpeg.quality import OutputQualityChecker
 from vidgen.ports.models import OutputExpectation
 
@@ -85,28 +83,4 @@ def test_unreadable_template_is_reported_not_raised(
     assert result and all(isinstance(code, str) for code in result)
 
 
-def test_missing_ffprobe_binary_gives_unreadable_without_leaking_the_path(
-    template: Path, tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    caplog.set_level(logging.DEBUG)
-    tool = str(tmp_path / "no-such-dir-xyz" / "ffprobe")
-    broken = OutputQualityChecker(ffmpeg_path=FFMPEG, ffprobe_path=tool)
-    out = make_clip(tmp_path / "ok.mp4")
-    assert broken.check(template, out) == ["UNREADABLE_OUTPUT"]
-    assert "no-such-dir-xyz" not in caplog.text
-
-
-def test_missing_ffmpeg_binary_does_not_crash_a_loudness_check(
-    template: Path, tmp_path: Path
-) -> None:
-    broken = OutputQualityChecker(ffmpeg_path=str(tmp_path / "no-ffmpeg"))
-    out = make_clip(tmp_path / "ok.mp4")
-    expected = expected_output([(1.0, 2.0)], [_plan()])
-    result = broken.check(template, out, expected)
-    assert isinstance(result, list)
-
-
-def _plan() -> object:
-    from vidgen.domain.timing import TimingPlan
-
-    return TimingPlan(1.0, 0.0, 0.0, 0.0, 1.0)
+# Missing or unrunnable tools are INTERNAL_ERROR, not a bad video: see test_output_quality_tools.py

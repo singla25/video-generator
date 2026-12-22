@@ -1,0 +1,57 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Plan: move the AI models from the Mac to a cloud GPU (Kaggle or rented)</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#6b6a65;--line:#e4e2dc;--accent:#2f5d8a;--code:#f1efe9}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--fg:#ecebe6;--muted:#a09e97;--line:#2e2d2a;--accent:#8db6e0;--code:#22211f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 64px}
+nav{font-size:14px;margin-bottom:24px}nav a{color:var(--accent)}
+h1{font-size:28px;margin:8px 0 16px}h2{font-size:21px;margin-top:32px;border-bottom:1px solid var(--line);padding-bottom:4px}h3{font-size:17px}
+a{color:var(--accent)}code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto}pre code{padding:0;background:none}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+.meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
+</style></head><body><div class='wrap'><nav><a href='../index.html'>← All docs</a></nav><h1>Plan: move the AI models from the Mac to a cloud GPU (Kaggle or rented)</h1>
+<p><strong>Status:</strong> The Admin chose on 2026-12-22 to ask Kaggle for permission first. The Kaggle work waits for a written yes; steps K1 to K6 are not approved. Nothing is built, bought or run. <strong>Date:</strong> 2026-12-22 <strong>Request (Admin, 2026-12-22):</strong> run the local AI models on Kaggle instead of the Mac, and take the project to a deployment stage. <strong>Checkpoints:</strong> C-20 to C-26 and C-35 in <code>docs/CHECKPOINTS.md</code>.</p>
+<h2>Recommendation</h2>
+<p><strong>Do not build the app on Kaggle. Run the whole app on one rented GPU machine that is switched on only while a batch renders.</strong></p>
+<ol><li><strong>Kaggle's terms do not fit this product.</strong> Three independent pages quote the Terms of Use (effective 2025-06-22): use is</li></ol>
+<p>   for "your own internal, personal, non-commercial use, and not on behalf of or for the benefit of any third party"    (<a href="https://github.com/ayobamy/hackbrief/issues/47">1</a>, <a href="https://www.maborak.com/blog/kaggle-free-gpu-ai-server">2</a>,    <a href="https://agentdeals.dev/vendor/kaggle">3</a>). REQ-001 describes videos for a candidate's election campaign, which looks    like a benefit to a third party. Breaking the terms can end the account. I could not open    <a href="https://www.kaggle.com/terms">Kaggle's own page</a>, so read that clause there. This is a plain reading, not legal advice.</p>
+<ol><li><strong>Kaggle has no server.</strong> A run starts, works for up to 12 hours and ends. It cannot host the dashboard or the database.</li><li><strong>A rented GPU is cheap at this size.</strong> E2E Networks lists a T4 at Rs 30 an hour and an L4 at Rs 49 an hour, before tax</li></ol>
+<p>   (<a href="https://www.e2enetworks.com/pricing">price page</a>, copy of 2026-12-21).</p>
+<ol><li><strong>The GPU code is the same work either way.</strong> The CUDA changes below are needed for any provider, so none are wasted.</li></ol>
+<h2>The options</h2>
+<table><tr><th></th><th>Kaggle</th><th>One rented GPU machine (recommended)</th><th>Mac (today)</th></tr><tr><td>Cost</td><td>Free, about 30 GPU hours a week</td><td>Rs 49 an hour (L4) plus tax while on</td><td>Free</td></tr><tr><td>Allowed for campaign work</td><td>No, on the quoted terms</td><td>Yes, subject to the provider's terms</td><td>Yes</td></tr><tr><td>Dashboard and database on it</td><td>No</td><td>Yes</td><td>Yes</td></tr><tr><td>Real voter data</td><td>No (C5)</td><td>Not until the Admin changes C5</td><td>Yes</td></tr><tr><td>GPU memory</td><td>2 x 15 GB</td><td>24 GB</td><td>24 GB shared with the system</td></tr><tr><td>New code</td><td>GPU support, plus a batch packer and importer</td><td>GPU support, plus setup and backups</td><td>None</td></tr></table>
+<p><strong>Cost example, not a measurement:</strong> at the Mac's warm speed of about 16 s a row, 1,000 rows take about 4.5 hours, or about Rs 220 on an L4 before tax. The real speed is unknown because lip sync has never run on a GPU. An L4 left on all month would cost about Rs 35,000, so the machine must be switched off between batches.</p>
+<h2>Target setup</h2>
+<pre><code>Your browser -- SSH tunnel --&gt; one GPU machine (L4, Ubuntu)
+                                 dashboard + API + worker (native, as scripts/dev_up.sh does)
+                                 Postgres + Redis (Docker, loopback only)
+                                 media and model weights on its disk
+                                 encrypted backup before switch-off</code></pre>
+<p>Why one machine instead of "dashboard on the Mac, worker in the cloud":</p>
+<ul><li><code>Storage</code> has only a local-disk adapter. A split setup needs S3 storage, a private network to Redis and Postgres, and the</li></ul>
+<p>  encryption keys on both sides (ADR-013, amendment A1, item 7).</p>
+<ul><li>Template analysis runs inside the API process (ADR-014), so the API needs the speech model too.</li><li><code>offline_only()</code> blocks every non-loopback connection while a model loads, which would also hit a remote Redis or Postgres.</li></ul>
+<p>Split it later, when one machine is too slow or the dashboard must stay online all day.</p>
+<h2>What must change in the code</h2>
+<table><tr><th>#</th><th>Where</th><th>Today</th><th>Needed</th></tr><tr><td>1</td><td><code>local_ai/loaders.py</code>, <code>pick_device</code></td><td>Apple GPU or CPU</td><td>Also CUDA</td></tr><tr><td>2</td><td><code>local_ai/loaders.py</code>, <code>load_whisper</code></td><td>CPU, int8</td><td>CUDA, float16; medium size</td></tr><tr><td>3</td><td><code>local_ai/loaders.py</code>, <code>_QwenModel</code></td><td>bfloat16</td><td>float16 on a T4, which has no fast bfloat16</td></tr><tr><td>4</td><td><code>local_ai/loaders.py</code>, <code>_MuseTalkModel</code></td><td>float32; 16 to 18 GB peak measured on the Mac</td><td>Half precision, or it may not fit a 15 GB T4</td></tr><tr><td>5</td><td><code>_release_memory</code> and <code>LazyModel.release</code></td><td>Free Apple GPU memory only</td><td>Free CUDA memory too, so the four models can share one card</td></tr><tr><td>6</td><td><code>backend/scripts/musetalk_mac.patch</code></td><td>Face landmarks forced to CPU</td><td>Make the device a setting</td></tr><tr><td>7</td><td>CUDA libraries</td><td>Not installed</td><td>CUDA 12 cuBLAS and cuDNN 9 for Whisper (seen in the Kaggle trial). New dependencies</td></tr><tr><td>8</td><td>Provider registry</td><td>With no providers file, any machine in <code>local</code> mode is "This computer" and <strong>accepts real data</strong></td><td>A providers file with <code>data_rule = "demo_only"</code> on the rented machine</td></tr></table>
+<p>Item 8 is a safety gap: without that file, a rented machine would not enforce rule C5.</p>
+<h2>Steps</h2>
+<table><tr><th>ID</th><th>Step</th><th>Who</th><th>Needs the Admin's yes</th></tr><tr><td>K0</td><td>Choose the provider path and the lip-sync weights route (below)</td><td>Admin</td><td>Yes</td></tr><tr><td>K1</td><td>GPU support, items 1 to 6, tests first with fake models; the Mac path stays unchanged</td><td>tester, then backend-dev (sonnet)</td><td>Plan and assignment</td></tr><tr><td>K2</td><td>Setup script for a fresh GPU machine, with the <code>demo_only</code> providers file and a test that real data is refused</td><td>tester, then backend-dev (sonnet)</td><td>New dependencies (item 7)</td></tr><tr><td>K3</td><td>Two-hour paid test on one L4: made-up names only, 10 rows; record time per row, first preview time and memory</td><td>Admin rents, agent supplies the commands</td><td>Money, about Rs 116 with 18 % GST</td></tr><tr><td>K4</td><td>Compare with the targets: preview under 2 minutes, 100 videos an hour. Pick T4 or L4</td><td>CEO</td><td>No</td></tr><tr><td>K5</td><td>Backup and restore, start and stop routine, HTTPS login if it leaves the SSH tunnel</td><td>tester, then backend-dev (sonnet)</td><td>Plan</td></tr><tr><td>K6</td><td>Real campaign data</td><td>Admin</td><td>C5 change, licence gate G8, legal sign-off</td></tr></table>
+<p><strong>Stop point:</strong> if K3 shows a row is not clearly faster than on the Mac, stop and fix speed before K5.</p>
+<h2>Decisions for the Admin</h2>
+<ol><li><strong>Where the models run.</strong> Recommended: one rented L4. An Indian provider takes UPI and prepaid rupees; the account needs</li></ol>
+<p>   PAN and Aadhaar checks, and the minimum top-up is not stated (<code>docs/research/2026-12-07-gpu-provider-india.md</code>).</p>
+<ol><li><strong>Lip-sync weights.</strong> DD-31 and ADR-012 allow the face-parsing and face-detection weights only on the Admin's Mac. This</li></ol>
+<p>   blocks lip sync on Kaggle and on a rented machine alike.</p>
+<ul><li>(a) Allow them on the Admin's own rented machine for the demo test only. Fast; production stays blocked. Recommended for K3.</li><li>(b) Replace them first (option A in <code>docs/research/2026-12-07-g8-licence-options.md</code>). Needed before K6 in any case.</li><li>The face-parsing weights come from non-commercial research data, so (a) must stay an internal test.</li><li><strong>Rule C5, later.</strong> A rented machine still belongs to someone else. Real voter data there needs a written change to C5.</li></ul>
+<h2>If Kaggle is still wanted</h2>
+<p>Only if Kaggle confirms in writing that this use is allowed, or for the Admin's own learning with made-up data:</p>
+<ul><li>Pack the template and made-up names into a private Kaggle dataset, start a run with <code>kaggle kernels push --accelerator NvidiaTeslaT4</code></li></ul>
+<p>  (<a href="https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md">official CLI docs</a>), then download and import the videos.</p>
+<ul><li>The present worker cannot be used as it is: a run cannot reach the Mac's Redis and Postgres. A file-based batch runner is extra</li></ul>
+<p>  code that a rented machine does not need.</p>
+<ul><li>Kaggle runs Python 3.13 and this project needs 3.11, so the run would create its own 3.11 environment each time.</li></ul>
+<h2>Not checked</h2>
+<ul><li>MuseTalk speed and memory on any NVIDIA card; whether the locked torch 2.14.1 runs our models on an L4 or T4.</li><li>E2E Networks' minimum top-up, L4 stock, charges for a stopped machine, and terms on synthetic voice and election content.</li></ul>
+<h2>Admin approval</h2>
+<ul><li>[x] Provider path chosen: ask Kaggle for written permission first (Admin, 2026-12-22)</li><li>[ ] Lip-sync weights route chosen</li><li>[ ] Task assignment approved</li><li>[ ] Spend for K3 approved</li></ul></div></body></html>

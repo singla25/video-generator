@@ -8,7 +8,7 @@ import type { SheetInspection } from '../../api/types';
 import { useUpload } from '../../api/useUpload';
 import { ErrorState, Skeleton } from '../../components/states';
 import { UploadFeedback } from '../../components/UploadFeedback';
-import { hasDevanagari } from '../../format';
+import { hasDevanagari, templateLabel } from '../../format';
 import { DataClassChoice, dataClassReady, type DataClassState } from './DataClassChoice';
 import { sheetProblem } from './rules';
 
@@ -91,7 +91,7 @@ export function StepUpload({
             <option value="">Choose a template</option>
             {templates.data.templates.map((t) => (
               <option key={t.id} value={t.id} disabled={!t.usable}>
-                {t.usable ? t.original_name : `${t.original_name} (consent missing)`}
+                {t.usable ? templateLabel(t) : `${templateLabel(t)} (consent missing)`}
               </option>
             ))}
           </select>

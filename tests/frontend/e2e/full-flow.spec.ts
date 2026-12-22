@@ -49,6 +49,7 @@ test('TT-UI-E2E-P2a upload a template and its consent on the Templates page', as
     .locator('input[type="file"]')
     .setInputFiles(join(FIXTURES, 'template.mp4'));
   await page.getByLabel('Word to replace').fill('Rahul');
+  await page.getByLabel('Name in the dropdown').fill('Rahul');
   await shot(page, 'dd37-templates-form-filled');
   await page.getByRole('button', { name: 'Upload template' }).click();
   const card = page.getByTestId('template-card').filter({ hasText: 'Rahul' });
@@ -213,6 +214,7 @@ test('TT-UI-E2E-N3 a sheet chosen as a template is refused on the client with a 
     .locator('input[type="file"]')
     .setInputFiles(join(FIXTURES, 'sheet.csv'));
   await page.getByLabel('Word to replace').fill('Zed');
+  await page.getByLabel('Name in the dropdown').fill(`Zed 2 ${Date.now()}`);
   await expect(page.getByText('Choose a video file.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Upload template' })).toBeDisabled();
 });
@@ -230,6 +232,7 @@ test('TT-UI-E2E-N4 a corrupt .mp4 is refused by the server and no template card 
     .locator('input[type="file"]')
     .setInputFiles(join(FIXTURES, 'corrupt.mp4'));
   await page.getByLabel('Word to replace').fill('Zed');
+  await page.getByLabel('Name in the dropdown').fill(`Zed 3 ${Date.now()}`);
   await page.getByRole('button', { name: 'Upload template' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   expect(await page.getByTestId('template-card').count()).toBe(before);

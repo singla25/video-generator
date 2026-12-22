@@ -7,6 +7,7 @@ import type { AnalyseResult, Template } from '../../api/types';
 import { useUpload } from '../../api/useUpload';
 import { UploadFeedback } from '../../components/UploadFeedback';
 import { VideoDropZone } from './VideoDropZone';
+import { DisplayNameField, useNameCheck } from './DisplayNameField';
 import { templateVideoProblem } from './videoRules';
 
 const FIELD =
@@ -20,6 +21,9 @@ export function NewTemplateForm({ onDone }: { onDone: () => void }) {
   const client = useQueryClient();
   const [video, setVideo] = useState<File | null>(null);
   const [word, setWord] = useState('');
+  const [shown, setShown] = useState('');
+  const nameTaken = useNameCheck(shown).taken;
+  const ready = Boolean(video && word.trim() && shown.trim()) && !nameTaken;
   const [problem, setProblem] = useState<string | null>(null);
 
   const create = useUpload<Template>(async () => {
@@ -31,6 +35,7 @@ export function NewTemplateForm({ onDone }: { onDone: () => void }) {
     const form = new FormData();
     form.append('video', video as File);
     form.append('original_name', word.trim());
+    form.append('display_name', shown.trim());
     void create.start(async (options: UploadOptions) => {
       const created = await apiUpload<Template>('/templates', form, options);
       // Best effort: finding the slot automatically; if it fails the user sets it by hand.
@@ -55,7 +60,7 @@ export function NewTemplateForm({ onDone }: { onDone: () => void }) {
       className="mb-6 space-y-5 rounded-card border bg-card p-6"
       onSubmit={(e) => {
         e.preventDefault();
-        if (video && word.trim()) submit();
+        if (ready) submit();
       }}
     >
       <h2 className="text-lg font-bold">New template</h2>
@@ -92,6 +97,7 @@ export function NewTemplateForm({ onDone }: { onDone: () => void }) {
           {WORD_HELP}
         </p>
       </div>
+      <DisplayNameField value={shown} onChange={setShown} />
       <UploadFeedback
         pending={create.pending}
         percent={create.percent}
@@ -115,7 +121,7 @@ export function NewTemplateForm({ onDone }: { onDone: () => void }) {
         </button>
         <button
           type="submit"
-          disabled={!video || !word.trim() || create.pending}
+          disabled={!ready || create.pending}
           className={`${BUTTON_BASE} bg-lime font-semibold disabled:opacity-50`}
         >
           Upload template

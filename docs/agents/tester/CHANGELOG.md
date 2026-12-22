@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-22 - EDIT-NAMES
+- Test tree: `docs/test-tree/edit-names-and-rows.md`.
+- Changed: the 0002 and 0003 migration tests, which assumed 0003 is the newest revision.
+
 ## 2026-11-17 — Modal adapters (RED, phase b)
 - Added tests/unit/modal_ai/ (test_modal_stt, test_modal_tts, test_cloud_extra_and_import_safety, conftest), tests/fixtures/modal_fake.py, docs/test-tree/modal-adapters.md. Contract: vidgen.infrastructure.modal_ai.{client,errors,stt,tts}; pyproject extra cloud = modal==X.Y.Z. Fails on missing modules and missing extra. No wiring or lip sync tests.
 

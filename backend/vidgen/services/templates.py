@@ -27,6 +27,13 @@ from vidgen.services.errors import (
     TemplateNotFoundError,
 )
 from vidgen.services.storage_cleanup import delete_stored
+from vidgen.services.template_names import (
+    NameCheck,
+    check_name,
+    checked_display_name,
+    rename_template,
+    require_free,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -62,8 +69,7 @@ class TemplateService:
         self._name_match_threshold = name_match_threshold
         self._sniff_consent = sniff_consent
 
-    # ---- reads -------------------------------------------------------------------------
-
+    # reads
     def get(self, template_id: UUID) -> TemplateRecord:
         """Return a template or raise TemplateNotFoundError."""
         with self._uow() as uow:
@@ -74,8 +80,7 @@ class TemplateService:
         with self._uow() as uow:
             return uow.templates.list()
 
-    # ---- commands ----------------------------------------------------------------------
-
+    # commands
     def delete(self, template_id: UUID) -> None:
         """Delete an unused template with its consent records and stored files (DD-37).
 
@@ -93,11 +98,25 @@ class TemplateService:
             uow.commit()
         delete_stored(self._storage, file_keys)
 
-    def upload_template(self, video: Path, original_name: str) -> TemplateRecord:
+    def check_display_name(self, raw: str, own_id: UUID | None = None) -> NameCheck:
+        """Whether a dropdown name is free."""
+        return check_name(checked_display_name(raw), self.list_templates(), own_id)
+
+    def rename(self, template_id: UUID, raw: str) -> TemplateRecord:
+        """Change the dropdown name; the word to replace stays."""
+        return rename_template(self._uow, self._clock, template_id, raw)
+
+    def upload_template(
+        self, video: Path, original_name: str, display_name: str | None = None
+    ) -> TemplateRecord:
         """Check, store and register a template video (AC1, D-13)."""
         name = original_name.strip()
         if not name:
             raise InvalidInputError("original_name is required")
+        shown = None
+        if display_name is not None:
+            shown = checked_display_name(display_name)
+            require_free(shown, self.list_templates())  # before the video is stored
         info = self._probe.probe(video)  # DomainError for unsupported / corrupt files
         template_id = uuid4()
         key = VIDEO_KEY.format(id=template_id)
@@ -108,6 +127,7 @@ class TemplateService:
                 id=template_id,
                 video_key=stored_key,
                 original_name=name,
+                display_name=shown,
                 duration_s=info.duration_s,
                 width=info.width,
                 height=info.height,
@@ -233,8 +253,7 @@ class TemplateService:
             uow.commit()
             return template
 
-    # ---- helpers -----------------------------------------------------------------------
-
+    # helpers
     @staticmethod
     def _ensure_slot_editable(uow: UnitOfWork, template_id: UUID) -> None:
         """A batch that can still render uses the previewed slot, so it must not move (A5, C6)."""

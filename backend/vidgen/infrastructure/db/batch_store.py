@@ -26,6 +26,7 @@ from vidgen.infrastructure.db.batch_list_filter import view_condition
 from vidgen.infrastructure.db.batch_stats_store import BatchStatsMixin
 from vidgen.infrastructure.db.models import Batch, BatchRow
 from vidgen.infrastructure.db.provider_queries import BatchProviderMixin
+from vidgen.infrastructure.db.row_edit_store import RowEditMixin
 from vidgen.ports.batches import (
     BatchRecord,
     NewBatchRow,
@@ -41,7 +42,7 @@ FINISHED_STATUSES = ("COMPLETED", "CANCELLED")
 FALLBACK_FAILURE_CODE = FailureCode.INTERNAL_ERROR.value
 
 
-class SqlBatchStore(BatchStatsMixin, BatchLimitMixin, BatchProviderMixin):
+class SqlBatchStore(BatchStatsMixin, BatchLimitMixin, BatchProviderMixin, RowEditMixin):
     """Batches and rows in Postgres."""
 
     def __init__(self, session: Session, cipher: AesGcmCipher) -> None:

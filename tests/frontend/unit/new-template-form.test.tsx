@@ -118,6 +118,7 @@ describe('choosing a file', () => {
     await openForm();
     expect(uploadButton()).toBeDisabled();
     await userEvent.type(screen.getByLabelText('Word to replace'), 'Rahul');
+    await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
     expect(uploadButton()).toBeDisabled();
     await chooseVideo(videoFile());
     expect(uploadButton()).toBeEnabled();
@@ -138,6 +139,7 @@ describe('choosing a file', () => {
     await openForm();
     await chooseVideo(videoFile());
     await userEvent.type(screen.getByLabelText('Word to replace'), '  Rahul  ');
+    await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
     await userEvent.click(uploadButton());
     await waitFor(() => expect(seen).toEqual({ word: 'Rahul', video: 'file' }));
   });
@@ -147,6 +149,7 @@ describe('negative', () => {
   it('TT-DD37-D-N1 a non-video file is refused with Choose a video file. and not accepted', async () => {
     await openForm();
     await userEvent.type(screen.getByLabelText('Word to replace'), 'Zed');
+    await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
     await chooseVideo(new File(['a,b'], 'sheet.csv', { type: 'text/csv' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(NOT_VIDEO);
     expect(dropZone()).not.toHaveTextContent('sheet.csv');
@@ -156,6 +159,7 @@ describe('negative', () => {
   it('TT-DD37-D-N2 a dropped non-video file is refused the same way', async () => {
     await openForm();
     await userEvent.type(screen.getByLabelText('Word to replace'), 'Zed');
+    await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
     drop(new File(['a,b'], 'sheet.csv', { type: 'text/csv' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(NOT_VIDEO);
     expect(dropZone()).not.toHaveTextContent('sheet.csv');
@@ -165,6 +169,7 @@ describe('negative', () => {
   it('TT-DD37-D-N3 a text/plain file named clip.mp4 is refused: a non-empty non-video type wins', async () => {
     await openForm();
     await userEvent.type(screen.getByLabelText('Word to replace'), 'Zed');
+    await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
     await chooseVideo(videoFile('clip.mp4', SMALL_BYTES, 'text/plain'));
     expect(await screen.findByRole('alert')).toHaveTextContent(NOT_VIDEO);
     expect(uploadButton()).toBeDisabled();
@@ -173,6 +178,7 @@ describe('negative', () => {
   it('TT-DD37-D-N4 a dropped text/plain file named clip.mp4 is refused the same way', async () => {
     await openForm();
     await userEvent.type(screen.getByLabelText('Word to replace'), 'Zed');
+    await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
     drop(videoFile('clip.mp4', SMALL_BYTES, 'text/plain'));
     expect(await screen.findByRole('alert')).toHaveTextContent(NOT_VIDEO);
     expect(uploadButton()).toBeDisabled();
@@ -183,6 +189,7 @@ describe('negative', () => {
     async (name) => {
       await openForm();
       await userEvent.type(screen.getByLabelText('Word to replace'), 'Zed');
+      await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
       await chooseVideo(videoFile(name, SMALL_BYTES, ''));
       expect(await screen.findByRole('alert')).toHaveTextContent(NOT_VIDEO);
       expect(uploadButton()).toBeDisabled();
@@ -195,6 +202,7 @@ describe('edge', () => {
     await openForm();
     await chooseVideo(videoFile());
     await userEvent.type(screen.getByLabelText('Word to replace'), '   ');
+    await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
     expect(uploadButton()).toBeDisabled();
   });
 
@@ -219,6 +227,7 @@ describe('extension fallback when the browser gives no file type', () => {
     async (name) => {
       await openForm();
       await userEvent.type(screen.getByLabelText('Word to replace'), 'Zed');
+      await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
       await chooseVideo(videoFile(name, SMALL_BYTES, ''));
       expect(dropZone()).toHaveTextContent(`${name} · 0.1 MB`);
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -229,6 +238,7 @@ describe('extension fallback when the browser gives no file type', () => {
   it('TT-DD37-D-P11 a dropped file with an empty type and clip.MKV is accepted the same way', async () => {
     await openForm();
     await userEvent.type(screen.getByLabelText('Word to replace'), 'Zed');
+    await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
     drop(videoFile('clip.MKV', SMALL_BYTES, ''));
     expect(await screen.findByText(/clip\.MKV · 0\.1 MB/)).toBeInTheDocument();
     expect(uploadButton()).toBeEnabled();

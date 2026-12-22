@@ -125,6 +125,7 @@ const SURFACES: Surface[] = [
         applyAccept: false,
       });
       await userEvent.type(screen.getByLabelText("Word to replace"), "Rahul");
+      await userEvent.type(screen.getByLabelText("Name in the dropdown"), "My template");
       return () =>
         userEvent.click(
           screen.getByRole("button", { name: "Upload template" }),

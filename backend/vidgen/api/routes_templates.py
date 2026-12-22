@@ -5,19 +5,20 @@ from __future__ import annotations
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 
 from vidgen.api.deps import container, require_csrf
 from vidgen.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
-from vidgen.api.schemas import SlotRequest, candidates_json, template_json
+from vidgen.api.schemas import DisplayNameBody, SlotRequest, candidates_json, template_json
 from vidgen.api.uploads import PAYLOAD_TOO_LARGE, UploadTooLargeError, read_upload
 from vidgen.api.video_response import video_response
 from vidgen.domain.codes import FailureCode, plain_message
 
 router = APIRouter(prefix="/templates", tags=["templates"], dependencies=[Depends(require_csrf)])
 _TICKED = frozenset({"true", "1", "on", "yes"})
+MAX_QUERY_CHARS = 200
 
 
 def _too_large(code: FailureCode) -> ApiError:
@@ -35,7 +36,10 @@ async def upload_template(request: Request) -> dict[str, Any]:
             if video is None:
                 raise ApiError(422, VALIDATION_ERROR)
             created = await run_in_threadpool(
-                app.templates.upload_template, video, form.fields.get("original_name", "")
+                app.templates.upload_template,
+                video,
+                form.fields.get("original_name", ""),
+                form.fields.get("display_name"),
             )
     except UploadTooLargeError:
         raise _too_large(FailureCode.UNSUPPORTED_VIDEO) from None
@@ -46,6 +50,23 @@ async def upload_template(request: Request) -> dict[str, Any]:
 def list_templates(request: Request) -> dict[str, Any]:
     """All templates."""
     return {"templates": [template_json(t) for t in container(request).templates.list_templates()]}
+
+
+@router.get("/display-name")
+def check_display_name(
+    request: Request,
+    name: Annotated[str, Query(max_length=MAX_QUERY_CHARS)],
+    template_id: UUID | None = None,
+) -> dict[str, Any]:
+    """Whether a dropdown name is free, with free variations if it is not."""
+    found = container(request).templates.check_display_name(name, template_id)
+    return {"available": found.available, "suggestions": found.suggestions}
+
+
+@router.put("/{template_id}/display-name")
+def rename_template(template_id: UUID, body: DisplayNameBody, request: Request) -> dict[str, Any]:
+    """Change the name shown in the dropdown."""
+    return template_json(container(request).templates.rename(template_id, body.display_name))
 
 
 @router.get("/{template_id}")

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import type { Batch } from '../api/types';
-import { formatDate, formatNumber, formatProgress } from '../format';
+import { batchLabel, formatDate, formatNumber, formatProgress } from '../format';
 import { ScrollRegion } from './ScrollRegion';
 
 const HEADERS = ['Batch', 'Template', 'Progress', 'Rows', 'Created'];
@@ -37,7 +37,7 @@ export function BatchListTable({ batches, templateNames }: Props) {
             <tr key={b.id} className="border-t">
               <td className="px-3 py-2">
                 <Link to={`/batches/${b.id}`} className="font-semibold text-emerald underline">
-                  {b.sheet_name || b.folder_name || 'Batch'}
+                  {batchLabel(b)}
                 </Link>
               </td>
               <td className="px-3 py-2">{templateNames.get(b.template_id) ?? '-'}</td>

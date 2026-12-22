@@ -3,11 +3,12 @@ import { useState } from 'react';
 
 import { useSystemStatus } from '../../api/queries';
 import type { Template } from '../../api/types';
-import { hasDevanagari } from '../../format';
+import { hasDevanagari, templateLabel } from '../../format';
 import { SlotEditor } from '../wizard/SlotEditor';
 import { slotStateKey } from '../wizard/slotChecks';
 import { ConsentForm } from './ConsentForm';
 import { DeleteTemplateDialog } from './DeleteTemplateDialog';
+import { RenameTemplate } from './RenameTemplate';
 
 /** "Slot 4.2 s - 5.1 s" for one slot, "Slots 2 s - 3 s, 10 s - 11 s" for several (DD-40). */
 function slotText(template: Template): string {
@@ -34,10 +35,13 @@ export function TemplateCard({ template }: { template: Template }) {
         <Film strokeWidth={1.5} className="size-10" />
       </div>
       <h2 className="font-semibold">
-        <span lang={hasDevanagari(template.original_name) ? 'hi' : undefined}>
-          {template.original_name}
+        <span lang={hasDevanagari(templateLabel(template)) ? 'hi' : undefined}>
+          {templateLabel(template)}
         </span>
       </h2>
+      {template.display_name && (
+        <p className="text-sm text-muted">{`Replaces “${template.original_name}”`}</p>
+      )}
       <p className="text-sm text-muted">{slotText(template)}</p>
       {fakeAi && template.needs_manual_slot && (
         <p className="text-sm text-muted">
@@ -68,6 +72,7 @@ export function TemplateCard({ template }: { template: Template }) {
           <SlotEditor key={slotStateKey(template)} template={template} showVideo={false} />
         </div>
       )}
+      <RenameTemplate template={template} />
       {asking && <ConsentForm templateId={template.id} onDone={() => setAsking(false)} />}
       <div className="mt-4 flex justify-end">
         <button

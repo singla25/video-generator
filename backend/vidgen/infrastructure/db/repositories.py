@@ -10,6 +10,7 @@ from uuid import UUID
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from vidgen.infrastructure.db.models import (
@@ -21,7 +22,7 @@ from vidgen.infrastructure.db.models import (
     Template,
 )
 from vidgen.infrastructure.db.slot_json import slots_from_json, slots_to_json
-from vidgen.ports.models import AuditEntry, TemplateRecord
+from vidgen.ports.models import AuditEntry, TemplateNameTakenError, TemplateRecord
 
 if TYPE_CHECKING:
     from vidgen.ports import Cipher
@@ -32,7 +33,7 @@ DEFAULT_CAMPAIGN_ID = UUID("00000000-0000-4000-8000-0000000000c1")
 _TEMPLATE_FIELDS = (
     "video_key", "original_name", "duration_s", "width", "height", "slot_start_s",
     "slot_end_s", "slot_source", "slot_confidence", "slot_confirmed", "slot_error",
-    "analysed_at", "consent_confirmed",
+    "analysed_at", "consent_confirmed", "display_name",
 )  # fmt: skip
 
 
@@ -84,7 +85,7 @@ class SqlTemplateRepository:
         self._session.add(
             Template(id=template.id, campaign_id=campaign_id, extra_slots=extras, **values)
         )
-        self._session.flush()
+        self._flush_named()
 
     def save(self, template: TemplateRecord) -> None:
         """Persist changes to an existing template."""
@@ -94,7 +95,15 @@ class SqlTemplateRepository:
         for field in _TEMPLATE_FIELDS:
             setattr(row, field, getattr(template, field))
         row.extra_slots = slots_to_json(template.extra_slots)
-        self._session.flush()
+        self._flush_named()
+
+    def _flush_named(self) -> None:
+        try:
+            self._session.flush()
+        except IntegrityError as exc:
+            if "display_name" not in str(exc.orig):
+                raise
+            raise TemplateNameTakenError from None
 
     def add_consent(
         self, campaign_id: UUID, template_id: UUID, file_key: str, content_type: str

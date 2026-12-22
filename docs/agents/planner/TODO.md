@@ -1,5 +1,8 @@
 # Planner TODO
 
+> **Closed on 2026-12-22.** The to-do list is now `docs/PLAN.md` and open decisions are in `docs/STATE.md`. The Planner chat has ended.
+> The table below is kept as history. P1, P3, P5, P7 and P8 are done; P2, P4, P6 and P9 moved to `docs/PLAN.md`.
+
 Owner: Planner chat. Source: `docs/PLAN.md` (P1-P9) and `docs/STATE.md` ("Waiting for the Admin"). Created 2026-12-07.
 Status: open · doing · blocked · done.
 

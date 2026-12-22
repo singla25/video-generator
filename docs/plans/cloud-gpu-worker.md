@@ -106,6 +106,12 @@ Only if Kaggle confirms in writing that this use is allowed, or for the Admin's 
 - MuseTalk speed and memory on any NVIDIA card; whether the locked torch 2.14.1 runs our models on an L4 or T4.
 - E2E Networks' minimum top-up, L4 stock, charges for a stopped machine, and terms on synthetic voice and election content.
 
+## One learning test on Kaggle (2026-12-22)
+
+The Admin said the Kaggle use is educational, not commercial, and allowed one lip-sync test there without asking Kaggle first:
+made-up data only, including the two weights that ADR-012 otherwise keeps on the Admin's Mac. It does not cover campaign or
+client work, and it approves none of the steps K1 to K6. Notebook: `docs/kaggle/musetalk-t4-test.ipynb`. No result yet.
+
 ## Admin approval
 - [x] Provider path chosen: ask Kaggle for written permission first (Admin, 2026-12-22)
 - [ ] Lip-sync weights route chosen

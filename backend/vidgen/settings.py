@@ -87,6 +87,8 @@ class Settings(BaseSettings):
     temp_max_age_seconds: float = Field(default=86400.0, gt=0)
     # BL-14: log_only logs output-check issue codes instead of failing the row
     output_check_mode: Literal["enforce", "log_only"] = "enforce"
+    # Quality gate (C-31): only logs what it notices; there is no enforcing mode yet
+    quality_gate_mode: Literal["off", "log_only"] = "log_only"
     pause_seconds: float = Field(default=0.5, ge=0)  # DD-7: pause after the name, until measured
     # DD-34: extra silence and held frame after the new name
     name_gap_s: float = Field(default=0.25, ge=0, le=1.0)

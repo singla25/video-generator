@@ -71,6 +71,7 @@ class BatchRecord:
     provider_id: str | None = None  # chosen render provider; None = the default provider
     data_class: str = "real"  # "real" or "demo" (C5), declared at upload
     title: str | None = None  # the user's own name for the batch
+    paused_at: datetime | None = None  # None while paused: the retention job starts the clock
 
 
 @dataclass(frozen=True)
@@ -153,6 +154,10 @@ class BatchStore(RowEditStore, Protocol):
 
     def expired(self, cutoff: datetime) -> list[UUID]:
         """Batches the retention job must delete (A8, B12)."""
+        ...
+
+    def paused_ids(self) -> list[UUID]:
+        """Every paused batch, for the retention job."""
         ...
 
     def replace_rows(self, campaign_id: UUID, batch_id: UUID, rows: Iterable[NewBatchRow]) -> None:

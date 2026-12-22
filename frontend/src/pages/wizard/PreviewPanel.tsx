@@ -97,9 +97,9 @@ export function PreviewPanel({ batch }: { batch: Batch }) {
   const status = useSystemStatus().data;
   const aiMode = status?.ai_mode;
   const localAi = aiMode === 'local';
-  const [spoken, setSpoken] = useState(
-    batch.preview?.spoken_name ?? batch.preview?.suggested_spoken_name ?? '',
-  );
+  // Null until typed in: the suggestion only exists once a preview has been made.
+  const [typed, setSpoken] = useState<string | null>(null);
+  const spoken = typed ?? batch.preview?.spoken_name ?? batch.preview?.suggested_spoken_name ?? '';
   const spellingOk =
     !localAi ||
     (Boolean(batch.preview?.spoken_name_confirmed) && spoken.trim() === batch.preview?.spoken_name);

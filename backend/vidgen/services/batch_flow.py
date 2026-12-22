@@ -287,13 +287,13 @@ class BatchFlow:
         return view
 
     def _change(self, batch_id: UUID, action: BatchAction, event: str) -> BatchView:
-        """Apply a plain state change; repeating it is a no-op (idempotent)."""
+        """Pause; repeating it is a no-op (idempotent)."""
         ctx = self._ctx
         with ctx.uow() as uow:
             batch = load_batch(uow, batch_id, lock=True)
             new_state = transition(batch, action)
             if new_state.value != batch.status:
-                batch = replace(batch, status=new_state.value)
+                batch = replace(batch, status=new_state.value, paused_at=ctx.clock.now())
                 uow.batches.save(batch)
                 audit(ctx, uow, event, batch_id=str(batch_id))
                 uow.commit()

@@ -7,6 +7,7 @@ personal data in it, the confirmed spoken name, is stored as base64 AES-GCM ciph
 from __future__ import annotations
 
 import base64
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -58,6 +59,7 @@ def to_document(batch: BatchRecord, cipher: AesGcmCipher) -> dict[str, Any]:
     mapping = batch.mapping
     return {
         "sheet_name": batch.sheet_name,
+        "paused_at": None if batch.paused_at is None else batch.paused_at.isoformat(),
         "mapping": None
         if mapping is None
         else {
@@ -100,6 +102,9 @@ def to_record(row: Batch, cipher: AesGcmCipher) -> BatchRecord:
         provider_id=row.provider_id,
         data_class=row.data_class,
         title=row.title,
+        paused_at=(
+            datetime.fromisoformat(document["paused_at"]) if document.get("paused_at") else None
+        ),
         preview=preview_from(document, cipher),
     )
 

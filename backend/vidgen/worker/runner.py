@@ -62,7 +62,11 @@ from vidgen.settings import Settings, get_settings
 from vidgen.worker import quality_wiring
 from vidgen.worker.actors import WorkerConfig, register_actors
 from vidgen.worker.periodic import PeriodicTask
-from vidgen.worker.quality_wiring import build_quality_checker, build_temp_cleanup_job
+from vidgen.worker.quality_wiring import (
+    add_quality_gate,
+    build_quality_checker,
+    build_temp_cleanup_job,
+)
 from vidgen.worker.retention_wiring import build_retention_job
 from vidgen.worker.schema_log import report_schema_at_start
 from vidgen.worker.warm_up import warm_up_if_enabled
@@ -122,7 +126,7 @@ def build_renderer(
             timeout_seconds=settings.row_timeout_seconds,
             crossfade_ms=settings.crossfade_ms,
         ),
-        quality=build_quality_checker(settings),
+        quality=add_quality_gate(settings, build_quality_checker(settings)),
         labels=build_label_renderer(
             settings.label_style,
             devanagari_font=FONT_DIR / DEVANAGARI_FONT,

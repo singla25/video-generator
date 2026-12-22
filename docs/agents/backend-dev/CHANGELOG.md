@@ -5,7 +5,15 @@ Newest first. One entry per task.
 ## 2026-12-22 - EDIT-NAMES (template dropdown name, row editing, batch rename)
 - `templates.display_name` (unique ignoring case) and `batches.title`: migration 0004, additive. Not run on any real database yet.
 - `GET /templates/display-name`, `PUT /templates/{id}/display-name`, `PATCH /batches/{id}`, `PUT /batches/{id}/rows/{row}` (draft, paused or completed; a made video is deleted and made again).
-- Tests: `test_template_display_name.py`, `test_row_edit.py`, `test_batch_rename.py`, `test_migration_0004_names.py`. `docs/html` not regenerated (PR 75 regenerates it).
+- Tests: `test_template_display_name.py`, `test_row_edit.py`, `test_batch_rename.py`, `test_migration_0004_names.py`. `docs/html` regenerated after merging PR 75.
+
+## 2026-12-22 - QUALITY-GATE step 1: audio, log-only (approved by the Admin)
+- After a passing output check the worker compares speech outside the name slot and looks at the joints (click, level jump, noise floor). It only logs codes; it cannot fail a row. `VIDGEN_QUALITY_GATE_MODE=off` switches it off.
+- Thresholds are the memo's starting values, not yet measured on real videos. Picture (Q4) and name-heard (Q1) checks are not built yet. Standard library only, no new dependency.
+
+## 2026-12-22 - PAUSED-EXPIRY (approved by the Admin)
+- The retention job deletes a batch left paused for longer than `retention_days` (30). `paused_at` lives in the batch's JSON document (no migration). Pauses with no recorded time (provider rules, or older batches) start counting at the first retention pass.
+- The dashboard says so on a paused batch. Tests: `tests/integration/api/test_paused_expiry.py`.
 
 ## 2026-12-22 - BL-13 (check and correct spoken spellings)
 - `PUT /batches/{id}/rows/{row}/spoken-name` (draft or paused batch, waiting rows, same character rules as the sheet; audit holds the row number only). Dashboard: "Check spoken spellings" on the last wizard step (`pages/wizard/SpellingReview.tsx`).

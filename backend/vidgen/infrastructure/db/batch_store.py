@@ -110,6 +110,10 @@ class SqlBatchStore(BatchStatsMixin, BatchLimitMixin, BatchProviderMixin, RowEdi
         draft = (Batch.status == "DRAFT") & (Batch.created_at < cutoff)
         return list(self._session.scalars(select(Batch.id).where(finished | draft)))
 
+    def paused_ids(self) -> list[UUID]:
+        """Every paused batch, for the retention job."""
+        return list(self._session.scalars(select(Batch.id).where(Batch.status == "PAUSED")))
+
     # rows: writing
 
     def replace_rows(self, campaign_id: UUID, batch_id: UUID, rows: Iterable[NewBatchRow]) -> None:

@@ -15,6 +15,7 @@ __all__ = [
     "OutputExpectation",
     "SheetRow",
     "SlotRegion",
+    "TemplateNameTakenError",
     "TemplateRecord",
     "VideoInfo",
     "VideoLimits",
@@ -57,6 +58,10 @@ class VideoInfo:
         return bool(self.audio_codec)
 
 
+class TemplateNameTakenError(Exception):
+    """Another template already shows this name (maps to HTTP 409)."""
+
+
 @dataclass
 class TemplateRecord:
     """A template and its analysed profile as the services see it."""
@@ -77,6 +82,12 @@ class TemplateRecord:
     consent_confirmed: bool = False
     created_at: datetime | None = None
     extra_slots: tuple[Slot, ...] = ()
+    display_name: str | None = None  # unique name shown in the dropdown
+
+    @property
+    def label(self) -> str:
+        """What the user sees: the display name, else the word to replace."""
+        return self.display_name or self.original_name
 
     @property
     def slot(self) -> tuple[float, float] | None:

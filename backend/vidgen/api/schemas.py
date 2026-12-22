@@ -25,6 +25,12 @@ class LoginRequest(BaseModel):
     password: str = Field(max_length=MAX_PASSWORD_CHARS)
 
 
+class DisplayNameBody(BaseModel):
+    """Body of the template rename."""
+
+    display_name: str = Field(max_length=200)
+
+
 class SlotRequest(BaseModel):
     """Body of the slot request; infinities and NaN are refused at the boundary."""
 
@@ -44,6 +50,7 @@ def template_json(template: TemplateRecord) -> dict[str, Any]:
     return {
         "id": str(template.id),
         "original_name": template.original_name,
+        "display_name": template.display_name,
         "duration_s": template.duration_s,
         "width": template.width,
         "height": template.height,

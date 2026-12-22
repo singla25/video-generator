@@ -45,6 +45,20 @@ class SpellingBody(BaseModel):
     ]
 
 
+class TitleBody(BaseModel):
+    """Body of the batch rename; an empty title removes the batch's own name."""
+
+    title: str = Field(max_length=MAX_COLUMN_CHARS)
+
+
+class RowEditBody(BaseModel):
+    """Body of a row correction."""
+
+    name: str = Field(max_length=MAX_SPOKEN_NAME_CHARS)
+    voter_id: str = Field(max_length=MAX_SPOKEN_NAME_CHARS)
+    spoken_name: str | None = Field(default=None, max_length=MAX_SPOKEN_NAME_CHARS)
+
+
 class TemplateBody(BaseModel):
     """Body of the template switch."""
 
@@ -109,6 +123,7 @@ def batch_json(view: BatchView) -> dict[str, Any]:
         "started_at": _iso(record.started_at),
         "finished_at": _iso(record.finished_at),
         "folder_name": record.folder_name,
+        "title": record.title,
         "sheet_name": record.sheet_name,
         "preview": _preview_json(view),
         "counts": counts_json(view.counts),

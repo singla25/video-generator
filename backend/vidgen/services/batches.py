@@ -15,10 +15,12 @@ from vidgen.services.batch_create import BatchCreator, MappingRequest
 from vidgen.services.batch_downloads import BatchDownloads, ZipPlan
 from vidgen.services.batch_flow import BatchFlow
 from vidgen.services.batch_queries import BatchQueries
+from vidgen.services.batch_rename import rename_batch
 from vidgen.services.batch_retention import BatchRetention
 from vidgen.services.batch_support import BatchContext
 from vidgen.services.batch_views import BatchReport, BatchStatus, BatchView, RowsPage
 from vidgen.services.provider_choice import ProviderChoices, ProviderFlow
+from vidgen.services.row_edit import RowEdit, edit_row
 from vidgen.services.sheet_inspect import SheetInspection, inspect_sheet
 from vidgen.services.spellings import set_row_spelling
 
@@ -126,6 +128,15 @@ class BatchService:
     def set_row_spelling(self, batch_id: UUID, row_number: int, spoken: str) -> RowView:
         """Correct the spoken spelling of one waiting row."""
         return set_row_spelling(self._ctx, batch_id, row_number, spoken)
+
+    def edit_row(self, batch_id: UUID, row_number: int, edit: RowEdit) -> RowView:
+        """Correct a row's name, ID or spoken name."""
+        return edit_row(self._ctx, batch_id, row_number, edit)
+
+    def rename(self, batch_id: UUID, title: str) -> BatchView:
+        """Set or remove the batch's own name."""
+        rename_batch(self._ctx, batch_id, title)
+        return self._queries.get(batch_id)
 
     # reads
     def get(self, batch_id: UUID) -> BatchView:

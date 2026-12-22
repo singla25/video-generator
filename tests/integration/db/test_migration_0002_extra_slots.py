@@ -139,7 +139,7 @@ def test_rows_written_at_0001_stay_readable_after_the_upgrade(
     config = alembic_config(migration_url)
     command.upgrade(config, PREVIOUS)
     template_id = insert_template_at_0001(engine)
-    command.upgrade(config, TARGET)
+    command.upgrade(config, "head")  # the repository reads the current schema
     with Session(engine) as session:
         loaded = SqlTemplateRepository(session).get(template_id)
     assert loaded is not None

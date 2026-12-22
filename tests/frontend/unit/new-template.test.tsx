@@ -44,6 +44,7 @@ describe('new template form', () => {
     await openForm();
     await userEvent.upload(fileInput(), mp4(), { applyAccept: false });
     await userEvent.type(screen.getByLabelText('Word to replace'), 'Rahul');
+    await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
     await userEvent.click(screen.getByRole('button', { name: 'Upload template' }));
     await waitFor(() => expect(seen).toEqual({ word: 'Rahul', video: 'file' }));
     await waitFor(() =>
@@ -57,6 +58,7 @@ describe('new template form', () => {
       applyAccept: false,
     });
     await userEvent.type(screen.getByLabelText('Word to replace'), 'Zed');
+    await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose a video file.');
     expect(screen.getByRole('button', { name: 'Upload template' })).toBeDisabled();
   });
@@ -70,6 +72,7 @@ describe('new template form', () => {
     await openForm();
     await userEvent.upload(fileInput(), mp4(), { applyAccept: false });
     await userEvent.type(screen.getByLabelText('Word to replace'), 'Rahul');
+    await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
     await userEvent.click(screen.getByRole('button', { name: 'Upload template' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be read');
     expect(screen.getByRole('button', { name: 'Upload template' })).toBeInTheDocument();
@@ -80,6 +83,7 @@ describe('new template form', () => {
     const upload = screen.getByRole('button', { name: 'Upload template' });
     expect(upload).toBeDisabled();
     await userEvent.type(screen.getByLabelText('Word to replace'), '   ');
+    await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
     expect(upload).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('button', { name: 'Upload template' })).not.toBeInTheDocument();

@@ -75,12 +75,21 @@ class Template(Base):
     """A reusable template video with its analysed profile (AC6)."""
 
     __tablename__ = "templates"
-    __table_args__ = (Index("ix_templates_campaign_id", "campaign_id"),)
+    __table_args__ = (
+        Index("ix_templates_campaign_id", "campaign_id"),
+        Index(
+            "uq_templates_campaign_id_display_name",
+            "campaign_id",
+            text("lower(display_name)"),
+            unique=True,
+        ),
+    )
 
     id: Mapped[uuid.UUID] = _id()
     campaign_id: Mapped[uuid.UUID] = _campaign_id()
     video_key: Mapped[str] = mapped_column(String(500))
     original_name: Mapped[str] = mapped_column(String(200))
+    display_name: Mapped[str | None] = mapped_column(String(60))  # shown in the dropdown
     duration_s: Mapped[float] = mapped_column(Float)
     width: Mapped[int] = mapped_column(Integer)
     height: Mapped[int] = mapped_column(Integer)
@@ -137,6 +146,7 @@ class Batch(Base):
     sheet_key: Mapped[str | None] = mapped_column(String(500))
     column_mapping: Mapped[dict[str, Any] | None] = mapped_column(JsonDict)
     folder_name: Mapped[str | None] = mapped_column(String(255))
+    title: Mapped[str | None] = mapped_column(String(80))  # the user's own name for the batch
     idempotency_key: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = _created_at()
     started_at: Mapped[datetime | None] = mapped_column(TIMESTAMP)

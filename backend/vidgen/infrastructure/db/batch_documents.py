@@ -99,6 +99,7 @@ def to_record(row: Batch, cipher: AesGcmCipher) -> BatchRecord:
         mapping=None if mapping is None else MappingRecord(**mapping),
         provider_id=row.provider_id,
         data_class=row.data_class,
+        title=row.title,
         preview=preview_from(document, cipher),
     )
 
@@ -130,4 +131,5 @@ def apply_to_row(row: Batch, batch: BatchRecord, cipher: AesGcmCipher) -> None:
     row.finished_at = batch.finished_at
     row.provider_id = batch.provider_id
     row.data_class = batch.data_class
+    row.title = batch.title
     row.column_mapping = to_document(batch, cipher)

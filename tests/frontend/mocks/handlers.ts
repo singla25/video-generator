@@ -50,6 +50,9 @@ export const handlers = [
   http.get("*/templates", () =>
     HttpResponse.json({ templates: [template(), TEMPLATE_NO_CONSENT] }),
   ),
+  http.get("*/templates/display-name", () =>
+    HttpResponse.json({ available: true, suggestions: [] }),
+  ),
   http.get("*/templates/:id", () => HttpResponse.json(template())),
   http.put("*/templates/:id/slot", async ({ request }) => {
     const body = (await request.json()) as Json;

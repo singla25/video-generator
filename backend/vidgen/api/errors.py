@@ -25,6 +25,7 @@ from vidgen.services.errors import (
     ProviderChoiceError,
     StateConflictError,
     TemplateInUseError,
+    TemplateNameTakenError,
     TemplateNotFoundError,
 )
 
@@ -44,6 +45,9 @@ SPELLING_NOT_CONFIRMED = "SPELLING_NOT_CONFIRMED"
 TEMPLATE_BUSY = "TEMPLATE_BUSY"
 TEMPLATE_CHANGED = "TEMPLATE_CHANGED"
 PREVIEW_ROW_SPELLING = "PREVIEW_ROW_SPELLING"
+ROW_BUSY = "ROW_BUSY"
+ROW_ID_TAKEN = "ROW_ID_TAKEN"
+TEMPLATE_NAME_TAKEN = "TEMPLATE_NAME_TAKEN"
 TEMPLATE_IN_USE = "TEMPLATE_IN_USE"
 DB_UNAVAILABLE = "DB_UNAVAILABLE"
 QUEUE_UNAVAILABLE = "QUEUE_UNAVAILABLE"
@@ -65,6 +69,9 @@ API_MESSAGES: Mapping[str, str] = {
         "A running or paused batch uses this template. Wait for it to finish, or cancel it."
     ),
     PREVIEW_ROW_SPELLING: "Confirm this row's spelling in the preview.",
+    ROW_BUSY: "This row's video is being made right now. Try again in a moment.",
+    ROW_ID_TAKEN: "Another row in this batch already has this ID.",
+    TEMPLATE_NAME_TAKEN: "Another template already has this name.",
     TEMPLATE_CHANGED: (
         "The template's name slot changed after this batch was approved. "
         "Set the slot back, or create a new batch."
@@ -138,6 +145,10 @@ def _provider_choice(_: Request, exc: Exception) -> JSONResponse:
     return error_response(status, error.code, API_MESSAGES[error.code])
 
 
+def _name_taken(_: Request, exc: Exception) -> JSONResponse:
+    return error_response(409, TEMPLATE_NAME_TAKEN, API_MESSAGES[TEMPLATE_NAME_TAKEN])
+
+
 def _template_in_use(_: Request, exc: Exception) -> JSONResponse:
     error = cast(TemplateInUseError, exc)
     return error_response(409, error.code, error.message)
@@ -189,6 +200,7 @@ def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ProviderChoiceError, _provider_choice)
     app.add_exception_handler(TemplateNotFoundError, _not_found)
     app.add_exception_handler(TemplateInUseError, _template_in_use)
+    app.add_exception_handler(TemplateNameTakenError, _name_taken)
     app.add_exception_handler(InvalidInputError, _invalid_input)
     app.add_exception_handler(RequestValidationError, _invalid_input)
     app.add_exception_handler(StarletteHTTPException, _http_error)

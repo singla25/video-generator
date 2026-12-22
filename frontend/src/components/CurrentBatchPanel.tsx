@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useBatchAction, useDeleteDraft, type BatchAction } from '../api/queries';
 import type { Batch, BatchStatus } from '../api/types';
 import { ApiError } from '../api/client';
-import { etaLabel, formatNumber } from '../format';
+import { batchLabel, etaLabel, formatNumber } from '../format';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DeleteDraftDialog } from './DeleteDraftDialog';
 import { ProgressRing } from './ProgressRing';
@@ -36,7 +36,7 @@ export function CurrentBatchPanel({ batch, status }: { batch: Batch; status: Bat
   return (
     <section data-testid="current-batch" className="min-w-0 rounded-card border bg-card p-5">
       <h2 className="font-semibold">Current batch</h2>
-      <p className="truncate text-sm text-muted">{batch.sheet_name ?? batch.folder_name ?? ''}</p>
+      <p className="truncate text-sm text-muted">{batchLabel(batch)}</p>
       <div className="my-4 flex items-center gap-5">
         <ProgressRing percent={status.progress_percent} />
         <div className="text-sm">

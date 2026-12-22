@@ -10,6 +10,7 @@ import { ProgressRing } from '../components/ProgressRing';
 import { RowsTable } from '../components/RowsTable';
 import { ErrorState, Skeleton } from '../components/states';
 import { etaLabel, formatNumber } from '../format';
+import { BatchTitle } from './batch/BatchTitle';
 import { BatchActions } from './batch/BatchActions';
 import { FailureReasons } from './batch/FailureReasons';
 import { PauseNotice } from './batch/PauseNotice';
@@ -98,9 +99,7 @@ export function BatchDetailPage() {
         <div className="flex flex-wrap items-center gap-6">
           <ProgressRing percent={progress} />
           <div>
-            <p className="text-sm text-muted">
-              {batch.data.sheet_name ?? batch.data.folder_name ?? ''}
-            </p>
+            <BatchTitle batch={batch.data} />
             <p className="text-2xl font-bold">
               {STATUS_LABELS[batch.data.status] ?? batch.data.status}
             </p>
@@ -175,6 +174,7 @@ export function BatchDetailPage() {
       <RowsTable
         key={reason?.code ?? 'all'}
         batchId={id}
+        batchStatus={batch.data.status}
         failureCode={reason?.code}
         onPreview={(url, name) => setPreview({ url, name })}
         onSnapshot={setRowsSnapshot}

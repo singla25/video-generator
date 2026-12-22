@@ -1,3 +1,4 @@
+import type { Batch, Template } from './api/types';
 import type { Counts } from './api/types';
 
 const NUMBER = new Intl.NumberFormat('en-US');
@@ -77,4 +78,14 @@ const FINISHED = new Set(['COMPLETED', 'CANCELLED', 'FAILED']);
 /** ETA line for a batch: "Done" once it has finished, otherwise the estimate. */
 export function etaLabel(batchStatus: string, seconds: number | null | undefined): string {
   return FINISHED.has(batchStatus) ? 'Done' : formatEta(seconds);
+}
+
+/** What the user calls a template: its dropdown name, else the word it replaces. */
+export function templateLabel(template: Template): string {
+  return template.display_name || template.original_name;
+}
+
+/** What the user calls a batch: its own name, else the sheet or folder name. */
+export function batchLabel(batch: Batch): string {
+  return batch.title || batch.sheet_name || batch.folder_name || 'Batch';
 }

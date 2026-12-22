@@ -13,6 +13,7 @@ from uuid import UUID
 
 from vidgen.domain.providers import MeasuredRun
 from vidgen.domain.status import ApprovalFingerprint, BatchListView
+from vidgen.ports.row_edits import RowEditStore
 
 PREVIEW_NONE = "NONE"
 PREVIEW_PENDING = "PENDING"
@@ -69,6 +70,7 @@ class BatchRecord:
     preview: PreviewRecord = field(default_factory=PreviewRecord)
     provider_id: str | None = None  # chosen render provider; None = the default provider
     data_class: str = "real"  # "real" or "demo" (C5), declared at upload
+    title: str | None = None  # the user's own name for the batch
 
 
 @dataclass(frozen=True)
@@ -116,7 +118,7 @@ class StuckRow:
     provider_id: str | None = None  # the batch's provider; None = default provider
 
 
-class BatchStore(Protocol):
+class BatchStore(RowEditStore, Protocol):
     """Persistence for batches and rows. Mutating methods run in the caller's transaction."""
 
     def add(self, campaign_id: UUID, batch: BatchRecord) -> None:

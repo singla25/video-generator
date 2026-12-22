@@ -69,10 +69,9 @@ def insert_batch_at_0002(eng: Engine) -> UUID:
     return batch_id
 
 
-def test_head_is_0003_and_it_follows_0002(migration_url: str) -> None:
+def test_0003_follows_0002(migration_url: str) -> None:
     """RP-MIG-P1."""
     script = ScriptDirectory.from_config(alembic_config(migration_url))
-    assert script.get_current_head() == TARGET
     assert script.get_revision(TARGET).down_revision == PREVIOUS
 
 
@@ -96,11 +95,11 @@ def test_upgrade_adds_the_three_columns_with_the_planned_nullability(
     assert rows["cost_usd"]["nullable"] is True
 
 
-def test_migrated_schema_matches_the_models_exactly_at_0003(
+def test_migrated_schema_matches_the_models_exactly_at_head(
     engine: Engine, migration_url: str
 ) -> None:
     """RP-MIG-P3: no drift between migrations and models."""
-    command.upgrade(alembic_config(migration_url), TARGET)
+    command.upgrade(alembic_config(migration_url), "head")
     with engine.connect() as connection:
         assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
 
@@ -145,9 +144,9 @@ def test_upgrade_downgrade_upgrade_round_trip_matches_the_models(
 ) -> None:
     """RP-MIG-E2."""
     config = alembic_config(migration_url)
-    command.upgrade(config, TARGET)
+    command.upgrade(config, "head")
     command.downgrade(config, PREVIOUS)
-    command.upgrade(config, TARGET)
+    command.upgrade(config, "head")
     with engine.connect() as connection:
         assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
 

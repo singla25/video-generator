@@ -2,6 +2,11 @@
 
 Newest first. One entry per task.
 
+## 2026-12-22 - EDIT-NAMES (template dropdown name, row editing, batch rename)
+- `templates.display_name` (unique ignoring case) and `batches.title`: migration 0004, additive. Not run on any real database yet.
+- `GET /templates/display-name`, `PUT /templates/{id}/display-name`, `PATCH /batches/{id}`, `PUT /batches/{id}/rows/{row}` (draft, paused or completed; a made video is deleted and made again).
+- Tests: `test_template_display_name.py`, `test_row_edit.py`, `test_batch_rename.py`, `test_migration_0004_names.py`. `docs/html` not regenerated (PR 75 regenerates it).
+
 ## 2026-12-22 - BL-13 (check and correct spoken spellings)
 - `PUT /batches/{id}/rows/{row}/spoken-name` (draft or paused batch, waiting rows, same character rules as the sheet; audit holds the row number only). Dashboard: "Check spoken spellings" on the last wizard step (`pages/wizard/SpellingReview.tsx`).
 - The preview row is refused (409 `PREVIEW_ROW_SPELLING`): it is rendered with the preview's confirmed spelling. No migration, no new dependency.

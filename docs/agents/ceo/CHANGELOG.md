@@ -2,6 +2,9 @@
 
 Newest first. One entry per task.
 
+## 2026-12-22 — P3 retention (PR #69) and AC4 memory test (PR #68) waiting for merge (docs only)
+- P3 30-day auto-delete ([PR #69](https://github.com/singla25/video-generator/pull/69)) and the AC4 100,000-row memory test on the real ingest path ([PR #68](https://github.com/singla25/video-generator/pull/68)) have green CI and wait for Admin merge. Recorded in `docs/plans/CURRENT-PLAN.md` (section 6) and TASK-LOG rows P3 and AC4. Not committed.
+
 ## 2026-12-03 — BL-14b CI green on PR #64 (docs only)
 - PR #64 CI is green on head e880530 (python 273 s, e2e 217 s, frontend 119 s, whole run about 4 min 33 s), waiting for Admin merge. Recorded in TASK-LOG and CURRENT-PLAN. Not committed.
 

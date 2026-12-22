@@ -49,7 +49,7 @@ test('TT-UI-E2E-P2a upload a template and its consent on the Templates page', as
     .locator('input[type="file"]')
     .setInputFiles(join(FIXTURES, 'template.mp4'));
   await page.getByLabel('Word to replace').fill('Rahul');
-  await page.getByLabel('Name in the dropdown').fill(`Rahul 1 ${Date.now()}`);
+  await page.getByLabel('Name in the dropdown').fill('Rahul');
   await shot(page, 'dd37-templates-form-filled');
   await page.getByRole('button', { name: 'Upload template' }).click();
   const card = page.getByTestId('template-card').filter({ hasText: 'Rahul' });

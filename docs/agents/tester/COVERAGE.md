@@ -1,5 +1,10 @@
 # Tester — Coverage (M1 verification, 2026-10-19)
 
+> **Note (2026-12-07, Planner, from the audit "Doc drift" items 12-13):** this file is the M1 verification of 2026-10-19 and is historical.
+> Numbers are from before BL-11, BL-14 and parallel tests; "all AI is fake" and "lip sync does not exist yet" no longer hold (real local AI since PR #5).
+> Auto-delete after 30 days (AC17) is tested but **not scheduled** in the running app (C-10). "AC9" in the last section means the render-providers AC, not M1 AC9.
+> Current proof status: `docs/CHECKPOINTS.md`. The tester should refresh the numbers in the next verify round.
+
 Command: `uv run pytest tests -q -m "slow or not slow" --cov=vidgen --cov-branch`
 Result: **1611 passed, 1 xfailed** (148 s, after the file split). Also clean: `ruff check`, `ruff format --check`, `mypy --strict backend` (86 files).
 

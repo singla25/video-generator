@@ -1,0 +1,142 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Design memo — Quality gate Q1, Q2, Q4, Q5 (C-31, R5, P7)</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#6b6a65;--line:#e4e2dc;--accent:#2f5d8a;--code:#f1efe9}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--fg:#ecebe6;--muted:#a09e97;--line:#2e2d2a;--accent:#8db6e0;--code:#22211f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 64px}
+nav{font-size:14px;margin-bottom:24px}nav a{color:var(--accent)}
+h1{font-size:28px;margin:8px 0 16px}h2{font-size:21px;margin-top:32px;border-bottom:1px solid var(--line);padding-bottom:4px}h3{font-size:17px}
+a{color:var(--accent)}code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto}pre code{padding:0;background:none}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+.meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
+</style></head><body><div class='wrap'><nav><a href='../index.html'>← All docs</a></nav><h1>Design memo — Quality gate Q1, Q2, Q4, Q5 (C-31, R5, P7)</h1>
+<p><strong>Status:</strong> Draft for CEO review, then Admin. Design only: nothing is built. No migration. No new dependency (only faster-whisper, ffmpeg and its filters, numpy, all already in the project). <strong>Out of scope:</strong> Q3 (lip-sync score with SyncNet). It needs a new model, its weights and a licence check (G8), so it needs the Admin's approval first. Q6/Q7 are already covered by BL-14.</p>
+<h2>1. Where we are today (facts from the code)</h2>
+<ul><li><code>services/render_row.py::RowRenderer._produce_video</code> runs `fetch -&gt; tts -&gt; lipsync -&gt; encode -&gt;</li></ul>
+<p>  check<code>. The </code>check<code> stage calls </code>QualityChecker.check(template, output, expected_output(...))<code>   and raises </code>DomainError(OUTPUT_CHECK_FAILED)` on any issue (format, duration, slot loudness).</p>
+<ul><li><code>worker/quality_wiring.py::build_quality_checker</code> wraps the real checker in</li></ul>
+<p>  <code>LogOnlyQualityChecker</code> when <code>settings.output_check_mode == "log_only"</code>.</p>
+<ul><li><code>domain/codes.py</code>: <code>LIPSYNC_LOW_QUALITY</code> exists, is never raised, and is not retryable (D11:</li></ul>
+<p>  quality failures need a manual retry). <code>classify_exception</code> maps any <code>DomainError</code> to QUALITY.</p>
+<ul><li>Audio splice (<code>infrastructure/ffmpeg/graph.py::audio_graph</code>): head = template <code>[0, start+cf]</code>,</li></ul>
+<p>  region = new name (stretched, gain-matched, padded), tail = template from <code>end+absorbed-cf</code>,   joined by two <code>acrossfade</code> (qsin, <code>cf</code> = <code>crossfade_ms</code>, default 30 ms).</p>
+<ul><li>Video: MuseTalk replaces frames <code>[start_s, start_s + speech_s]</code> (<code>musetalk_support._splice_graph</code>);</li></ul>
+<p>  <code>compositing.composite_mouth</code> keeps original pixels outside a feathered mouth ellipse. The encode   pass slows the slot by the extension, clones the last slot frame for the name gap, and draws the   label (bubble bottom-right, or band at the bottom). The video is re-encoded twice (lip sync, then   encode at CRF 18), so "unchanged" always means "unchanged within codec noise".</p>
+<ul><li><code>domain/timing.py::expected_output</code> already gives each slot's template and output time region.</li><li>STT: <code>ports.SpeechToText.transcribe(audio, hint)</code> -&gt; <code>list[Word]</code> (text, start, end, confidence);</li></ul>
+<p>  adapter <code>local_ai/stt.py::FasterWhisperSpeechToText</code> (language "hi", word timestamps, <code>hotwords</code>).</p>
+<ul><li>Name matching: <code>domain/name_match.py::closeness</code> compares Roman and Devanagari spellings by a</li></ul>
+<p>  sound skeleton (0..1). <code>services/spoken_text.py</code> appends the suffix (default "जी").</p>
+<h2>2. Shape of the gate</h2>
+<p>New port <code>QualityGate</code> (in <code>ports/interfaces.py</code>): <code>assess(template: Path, output: Path, expectation: GateExpectation) -&gt; list[str]</code> (issue codes).</p>
+<p>New pure dataclass <code>GateExpectation</code> in <code>domain/quality.py</code> (no I/O), built by a pure function <code>gate_expectation(slots, plans, speech_s, crossfade_s, spoken_name, suffix, label_box)</code> in <code>domain/timing.py</code> (or a new <code>domain/gate_plan.py</code> to keep files under 300 lines):</p>
+<ul><li><code>regions</code> — reuse <code>SlotRegion</code> from <code>expected_output</code>.</li><li><code>mouth_windows</code> — template time <code>[start, start + speech_s]</code> per slot (what lip sync may touch).</li><li><code>seams</code> — output time of every audio joint: <code>[out_start, out_start + cf]</code> and</li></ul>
+<p>  <code>[out_end - cf, out_end]</code> per slot (skipped when the slot touches the file start or end).</p>
+<ul><li><code>spoken_name</code>, <code>suffix</code> — kept in memory only; never logged (C5).</li><li><code>label_box</code> — pixel rectangle of the label (bubble or band) to exclude from Q4.</li></ul>
+<p>New <code>QualityIssue</code> codes: <code>NAME_NOT_HEARD</code>, <code>SUFFIX_NOT_HEARD</code>, <code>SPEECH_CHANGED_OUTSIDE_SLOT</code>, <code>PICTURE_CHANGED_OUTSIDE_SLOT</code>, <code>PICTURE_CHANGED_OUTSIDE_MOUTH</code>, <code>AUDIO_CLICK</code>, <code>AUDIO_LEVEL_JUMP</code>, <code>AUDIO_NOISE_FLOOR_JUMP</code>. Logs carry codes and numbers only.</p>
+<p>Adapters (each file well under 300 lines):</p>
+<table><tr><th>File</th><th>Checks</th><th>Uses</th></tr><tr><td><code>infrastructure/ffmpeg/gate_audio.py</code></td><td>Q2 (audio compare), Q5</td><td>ffmpeg decode to f32 PCM pipe, numpy</td></tr><tr><td><code>infrastructure/ffmpeg/gate_picture.py</code></td><td>Q4</td><td>ffmpeg <code>ssim</code> filter, rawvideo pipe, numpy</td></tr><tr><td><code>infrastructure/local_ai/gate_speech.py</code></td><td>Q1</td><td>ffmpeg clip extract + <code>SpeechToText</code> port + <code>name_match</code></td></tr><tr><td><code>services/quality_gate.py</code></td><td>runs the checks in order, collects codes</td><td>ports only</td></tr></table>
+<h2>3. Q1 — the new name is heard in the slot</h2>
+<p><strong>Checks:</strong> Whisper hears the spoken name inside each slot's output region. <strong>Algorithm:</strong></p>
+<ol><li>Per slot, cut <code>[out_start - pad, out_end + pad]</code> (pad <code>gate_window_pad_s</code>, 0.30 s) from the</li></ol>
+<p>   output to a 16 kHz mono WAV in the row temp folder (<code>ffmpeg -ss -t -ac 1 -ar 16000</code>).</p>
+<ol><li><code>transcribe(clip, hint=None)</code>. <strong>No hotword hint</strong>: a hint biases Whisper towards the name and</li></ol>
+<p>   would let a bad render pass. (Template analysis uses the hint because it is searching.)</p>
+<ol><li>Target = <code>effective_spoken_name(name, spoken_name)</code> with a trailing suffix removed</li></ol>
+<p>   (word-wise, same rule as <code>spoken_text</code>). Candidates = every run of 1..3 consecutive heard    words joined without spaces (Whisper splits "हरप्रीत" or joins "आशाजी"). From each candidate,    drop a trailing part whose <code>sound_key</code> equals <code>sound_key(suffix)</code>.</p>
+<ol><li>Score = max <code>closeness(target_joined, candidate)</code>. Pass if score &gt;= <code>gate_name_closeness</code>.</li></ol>
+<p>   <code>closeness</code> already maps Roman and Devanagari (Suresh / सुरेश, Geeta / Gita) to one skeleton.</p>
+<ol><li>Suffix: pass if any heard word in the last 0.8 s of the region has <code>sound_key</code> equal to the</li></ol>
+<p>   suffix's ("j"). Reported as <code>SUFFIX_NOT_HEARD</code>, <strong>always log-only</strong> (Whisper often drops a short    honorific, and the fallback suffix may be empty: then the check is skipped). <strong>Defaults:</strong> <code>gate_name_closeness = 0.75</code> (a little below the 0.8 template threshold because TTS + atempo + Whisper small add noise); pad 0.30 s; spans up to 3 words; no confidence floor. <strong>Tuning:</strong> run 10-20 real rows in log-only, log the score (number only) per slot; set the threshold just below the lowest score of rows the Admin judges good by ear. <strong>Cost:</strong> one Whisper run on ~2-4 s of audio per slot: about 1-2 s CPU int8 (small), 3-5 s (medium), plus model load once per worker if not warm. Whisper (~0.5 GB) loads after MuseTalk is released (<code>LazyModel.release</code>) so the 24 GB Mac does not peak higher. <strong>False positives (good row failed):</strong> rare names Whisper (small, <code>language="hi"</code>) cannot spell; English-only names spoken in Hindi phonetics; very short names (skeleton &lt; 3 needs an exact match in <code>select_name_slot</code> — the gate uses the plain score instead, but 2-letter names stay noisy); names that run into the suffix. <strong>False negatives:</strong> a new name that sounds like the old one. Optional later check "old name not heard" needs <code>original_name</code> in <code>TemplateInfo</code> (open question 4).</p>
+<h2>4. Q2 — the rest of the speech is unchanged</h2>
+<p><strong>Checks:</strong> audio outside the slot regions equals the template audio (shifted by the earlier deltas). <strong>Algorithm (primary, audio compare):</strong></p>
+<ol><li>Decode template and output to mono 16 kHz float32 via ffmpeg pipes (streamed per segment,</li></ol>
+<p>   never the whole file for long videos: segments of at most 30 s).</p>
+<ol><li>Kept segments = template outside <code>[start - guard, template_end + guard]</code> per slot, guard =</li></ol>
+<p>   <code>cf + 0.05 s</code>; each maps to output time by the cumulative <code>duration_delta_s</code> before it.</p>
+<ol><li>Refine the lag once per segment: cross-correlate the first 1 s, search ±20 ms (AAC priming</li></ol>
+<p>   and frame rounding shift samples).</p>
+<ol><li>In 1 s windows: skip if the template RMS &lt; -50 dBFS (then require output RMS &lt; -45 dBFS);</li></ol>
+<p>   else compute normalised correlation <code>r</code> and residual SNR = <code>10·log10(Σref² / Σ(ref-out)²)</code>.</p>
+<ol><li>Fail <code>SPEECH_CHANGED_OUTSIDE_SLOT</code> if any window has <code>r &lt; gate_audio_min_corr</code> or SNR &lt;</li></ol>
+<p>   <code>gate_audio_min_snr_db</code>. <strong>Defaults:</strong> <code>r &gt;= 0.95</code>, SNR &gt;= 12 dB (two AAC generations at 128k, band-limited to 8 kHz, normally stay well above this; calibrate). Window 1 s; lag search ±20 ms. <strong>Secondary (optional, off by default):</strong> transcript compare — transcribe output outside the slots and the template once per batch, compare word <code>sound_key</code> sequences (edit distance &lt;= 10 %). It doubles Whisper cost and the template transcript is not stored today (<code>services/templates.py</code> discards it), so it is only worth it if the audio compare turns out noisy. <strong>Cost:</strong> decode both audio tracks once: ~0.5 s per minute of video; numpy is negligible. <strong>False positives:</strong> templates with VBR/odd sample rates (resampling drift over long tails — the per-segment lag refinement handles it); music beds with phase-heavy stereo collapsed to mono; a slot that ends mid-word (guard too small).</p>
+<h2>5. Q4 — the picture outside the mouth and slot is unchanged</h2>
+<p><strong>Checks:</strong> (a) frames outside the mouth windows equal the template; (b) inside a mouth window, only a compact mouth area changed. <strong>(a) Algorithm:</strong> for each kept time segment (same mapping as Q2 but on mouth windows, video frames), run one ffmpeg graph: both inputs <code>trim</code> + <code>setpts</code>, <code>scale=640:-2</code>, <code>drawbox</code> fills the <code>label_box</code> black on <strong>both</strong> sides (so the label cancels out), then <code>ssim=stats_file=-</code>. Parse per-frame <code>Y</code> SSIM. Fail <code>PICTURE_CHANGED_OUTSIDE_SLOT</code> if min frame SSIM &lt; <code>gate_picture_min_ssim</code> or mean &lt; <code>gate_picture_mean_ssim</code>. Held frames (name gap) and the slowed slot are excluded here; they are checked in (b). <strong>(b) Algorithm:</strong> sample <code>gate_sample_frames</code> output frames evenly in each slot region; map each back to template time (<code>start + (t - out_start) / slow</code>; held frames map to the last slot frame); pull both as 640-wide gray rawvideo through an ffmpeg pipe into numpy. Per frame: <code>changed = |a - b| &gt; gate_picture_pixel_delta</code>, label box masked out. Take the rectangle spanned by the 1st-99th percentile of changed x and y, grown by 10 %. Fail <code>PICTURE_CHANGED_OUTSIDE_MOUTH</code> if the rectangle area &gt; <code>gate_picture_max_change_share</code> of the frame, or changed pixels outside it &gt; <code>gate_picture_stray_share</code>, or mean |a-b| outside it &gt; 3 levels (a global colour/brightness shift stays under the pixel delta otherwise). This needs no face boxes. With box-based masks (<code>fidelity.lower_face_mask</code>) the check could be stricter, but that couples the gate to MuseTalk's cache (open question 3). <strong>Defaults:</strong> min SSIM 0.95, mean SSIM 0.98, pixel delta 16/255, max change share 0.20 (a close-up face's mouth ellipse plus feather), stray share 0.005, 10 frames per slot. <strong>Cost:</strong> (a) is one decode of both videos at 640 px: ~0.1-0.2x real time on the Mac (6-12 s for a 60 s 1080p video) — the biggest cost of the gate. (b) ~1 s per slot. <strong>False positives:</strong> dark/noisy footage where CRF noise passes 16 levels (use a 3x3 mean in numpy before thresholding); frame-rate rounding putting one frame off at a splice (ignore one frame either side of every splice); variable-frame-rate templates; head movement large enough that the mouth rectangle exceeds 20 % (close-ups — calibrate per template if needed).</p>
+<h2>6. Q5 — no audible seam at the splice points</h2>
+<p><strong>Checks:</strong> clicks, level jumps and a change of background noise at each audio joint (<code>seams</code>). <strong>Algorithm</strong> (output decoded mono at the template rate, ±0.4 s around each seam):</p>
+<ol><li><strong>Click:</strong> <code>d = |diff(x)|</code> after a numpy first-order high-pass. Zone = seam ±5 ms; context =</li></ol>
+<p>   the rest of the ±0.2 s. Fail <code>AUDIO_CLICK</code> if <code>max(d_zone) &gt; gate_seam_click_ratio ×    p99.5(d_context)</code> and <code>max(d_zone) &gt; 0.05</code> FS.</p>
+<ol><li><strong>Level jump:</strong> 20 ms RMS just before the zone vs just after. Fail <code>AUDIO_LEVEL_JUMP</code> if both</li></ol>
+<p>   sides are above -45 dBFS (a silent side is a pause, which is fine) and |Δ| &gt;    <code>gate_seam_level_jump_db</code>. Note <code>LOUDNESS_MISMATCH</code> (BL-14) compares whole-slot integrated    loudness; this catches a short jump that integrated loudness hides.</p>
+<ol><li><strong>Noise floor:</strong> 10th percentile of 20 ms RMS frames over 0.4 s each side. Report</li></ol>
+<p>   <code>AUDIO_NOISE_FLOOR_JUMP</code> if they differ by &gt; <code>gate_seam_noise_floor_db</code> (clean TTS inside a    noisy room recording is audible as a "hole"). <strong>Log-only by default</strong> even in enforce mode until    measured: it will be common on noisy templates and the fix (adding room tone) is a feature. <strong>Defaults:</strong> click ratio 6.0, level jump 15 dB, noise floor 10 dB. <strong>Cost:</strong> &lt; 0.3 s per row (a few short decodes). <strong>False positives:</strong> plosives ("प", "ब") at the name start look like clicks (the absolute 0.05 floor and the ±5 ms zone limit this); a natural word onset right at the joint; music beats.</p>
+<h2>7. Hooking it in</h2>
+<ul><li><code>RowRenderer.__init__</code> gets <code>gate: QualityGate | None = None</code> (like <code>provider_guard</code>: <code>None</code></li></ul>
+<p>  keeps today's behaviour and every existing test unchanged).</p>
+<ul><li>In <code>_produce_video</code>, inside the existing <code>run.stage("check")</code> (no new stage name, so the preview</li></ul>
+<p>  progress UI is unchanged), <strong>after</strong> the BL-14 check passes:   <code>issues = gate.assess(template, output, gate_expectation(...))</code>; if any enforced issue, log   codes and raise <code>DomainError(FailureCode.LIPSYNC_LOW_QUALITY)</code>.</p>
+<ul><li>Order: BL-14 first (format errors make Q1-Q5 meaningless, and its <code>OUTPUT_CHECK_FAILED</code> stays</li></ul>
+<p>  as it is), then Q5 (cheapest), Q2, Q4, Q1 (Whisper last). In enforce mode stop at the first   failing check (saves Whisper); in log-only run all of them so calibration sees every number.</p>
+<ul><li>Failure code: one code, <code>LIPSYNC_LOW_QUALITY</code> (R5 says so; not retried automatically, D11). Its</li></ul>
+<p>  message ("The lip movement ... did not look good enough") fits Q4 only; proposed wording:   "The new name or the joins in this video did not pass the quality check." (open question 1).</p>
+<ul><li>Same gate for previews (<code>render_preview</code> uses <code>_produce_video</code>), so the Admin sees a failure</li></ul>
+<p>  before the batch runs.</p>
+<ul><li>Wiring: <code>worker/quality_wiring.py::build_quality_gate(settings, stt)</code> -&gt; <code>None</code> in fake mode or</li></ul>
+<p>  when the mode is <code>off</code>; <code>LogOnlyQualityGate</code> wrapper (same pattern as <code>LogOnlyQualityChecker</code>,   tool errors still raise <code>INTERNAL_ERROR</code>) when <code>log_only</code>.</p>
+<ul><li>Whisper in the worker: reuse <code>local_ai/factory.py</code> to build <code>FasterWhisperSpeechToText</code> with</li></ul>
+<p>  <code>whisper_size</code>; in modal mode Q1 runs locally on CPU too (audio clips only) unless the GPU app   gets an STT entry point (open question 5).</p>
+<h2>8. Settings to add (<code>settings.py</code>, env <code>VIDGEN_*</code>)</h2>
+<table><tr><th>Setting</th><th>Default</th><th>Range</th></tr><tr><td><code>quality_gate_mode</code></td><td><code>"log_only"</code></td><td><code>off</code>, <code>log_only</code>, <code>enforce</code></td></tr><tr><td><code>quality_gate_checks</code></td><td><code>["name","speech","picture","seam"]</code></td><td>subset</td></tr><tr><td><code>gate_name_closeness</code></td><td>0.75</td><td>0..1</td></tr><tr><td><code>gate_window_pad_s</code></td><td>0.30</td><td>0..1</td></tr><tr><td><code>gate_audio_min_corr</code></td><td>0.95</td><td>0..1</td></tr><tr><td><code>gate_audio_min_snr_db</code></td><td>12.0</td><td>&gt; 0</td></tr><tr><td><code>gate_picture_min_ssim</code> / <code>gate_picture_mean_ssim</code></td><td>0.95 / 0.98</td><td>0..1</td></tr><tr><td><code>gate_picture_pixel_delta</code></td><td>16</td><td>1..255</td></tr><tr><td><code>gate_picture_max_change_share</code> / <code>gate_picture_stray_share</code></td><td>0.20 / 0.005</td><td>0..1</td></tr><tr><td><code>gate_sample_frames</code></td><td>10</td><td>1..100</td></tr><tr><td><code>gate_seam_click_ratio</code> / <code>gate_seam_level_jump_db</code> / <code>gate_seam_noise_floor_db</code></td><td>6.0 / 15.0 / 10.0</td><td>&gt; 0</td></tr></table>
+<p>Defaults start in <code>log_only</code> because none of these numbers is measured on real rows yet (C-06 has the same open point for BL-14). Magic numbers not worth a setting (±5 ms zone, 1 s window, ±20 ms lag, 3-level mean shift) become module constants.</p>
+<h2>9. Test tree (to be copied to <code>docs/test-tree/quality-gate.md</code> by the tester)</h2>
+<p>Fixtures are synthetic, made with ffmpeg lavfi in <code>conftest.py</code> (<code>testsrc2</code>, <code>sine</code>, <code>anoisesrc</code>), with a moving white ellipse as the "mouth". Whisper tests use a fake <code>SpeechToText</code>; one real-Whisper test is <code>@pytest.mark.slow</code> and skipped when weights are missing.</p>
+<pre><code>Feature: Quality gate (C-31)
+├── Scenario: Gate expectation (unit, pure)
+│   ├── ✅ Positive  — 1 and 2 slots: mouth windows, seams and regions shifted by earlier deltas
+│   ├── ❌ Negative  — slots/plans length differ -&gt; ValueError; negative speech length rejected
+│   └── ⚠️ Edge      — slot at 0 s (no head seam); slot at file end (no tail seam); gap 0 and 1 s
+├── Scenario: Q1 name heard (unit with fake STT, one slow real test)
+│   ├── ✅ Positive  — &quot;Suresh&quot; heard as &quot;सुरेश&quot;; &quot;Geeta&quot; as &quot;गीता&quot;; split &quot;हर प्रीत&quot;; joined &quot;आशाजी&quot;
+│   ├── ❌ Negative  — other name heard -&gt; NAME_NOT_HEARD; silence -&gt; NAME_NOT_HEARD; no hint passed
+│   └── ⚠️ Edge      — threshold boundary 0.75; empty suffix skips suffix check; suffix missing -&gt;
+│                      SUFFIX_NOT_HEARD never fails the row; 3-word name; emoji in name; name never in logs
+├── Scenario: Q2 speech unchanged (integration, real ffmpeg)
+│   ├── ✅ Positive  — re-encoded copy passes; extension and gap shift the tail and still pass
+│   ├── ❌ Negative  — tail replaced by other speech; tail 6 dB quieter; 300 ms dropped -&gt; SPEECH_CHANGED
+│   └── ⚠️ Edge      — silent template parts; 15 ms AAC offset found by lag search; slot covers all;
+│                      300 s template streamed in segments (memory bounded); mono vs stereo
+├── Scenario: Q4 picture unchanged (integration)
+│   ├── ✅ Positive  — only the ellipse changes; bubble and band labels ignored; slowed slot + held frame
+│   ├── ❌ Negative  — whole frame brightened +5 levels; a box changed in the top corner; frames
+│   │                  outside the window altered -&gt; PICTURE_CHANGED_OUTSIDE_SLOT / _MOUTH
+│   └── ⚠️ Edge      — 1-frame offset at a splice tolerated; portrait 1080x1920 and 7x5 px; dark noisy
+│                      clip; close-up mouth near the 0.20 share; 1-frame slot
+├── Scenario: Q5 seams (integration)
+│   ├── ✅ Positive  — qsin crossfade between two voices passes; joint next to a pause passes
+│   ├── ❌ Negative  — hard cut with a DC step -&gt; AUDIO_CLICK; +20 dB region -&gt; AUDIO_LEVEL_JUMP
+│   └── ⚠️ Edge      — plosive at the name start; seam at 0 s/end skipped; clean TTS in noise -&gt;
+│                      AUDIO_NOISE_FLOOR_JUMP logged, row not failed; 8 kHz and 48 kHz templates
+├── Scenario: Render integration (unit, fakes)
+│   ├── ✅ Positive  — gate None -&gt; today&#x27;s behaviour; passing gate -&gt; COMPLETED; preview gated too
+│   ├── ❌ Negative  — enforced issue -&gt; LIPSYNC_LOW_QUALITY, not retried, no output stored;
+│   │                  BL-14 issue -&gt; OUTPUT_CHECK_FAILED and the gate is not called
+│   └── ⚠️ Edge      — enforce stops after the first failing check (Whisper not called); log_only runs
+│                      all and returns []; tool missing -&gt; INTERNAL_ERROR; temp clips removed after failure
+└── Scenario: Settings and wiring (unit)
+    ├── ✅ Positive  — defaults as in §8; fake mode -&gt; no gate; off -&gt; None; log_only -&gt; wrapper
+    ├── ❌ Negative  — out-of-range values and unknown check names rejected
+    └── ⚠️ Edge      — empty check list = gate off; values read from env with VIDGEN_ prefix</code></pre>
+<p>Checklist N/A: path-traversal names (no file names from users reach the gate); idempotency and queue down (the gate runs inside an already claimed job); RTL scripts (names are Roman/Devanagari only by validation).</p>
+<h2>10. Implementation order and effort</h2>
+<ol><li><code>GateExpectation</code> + pure builder + <code>QualityIssue</code> codes + settings (0.5 day).</li><li>Q5 seams (0.5 day) — cheapest, catches the most audible defect.</li><li>Q2 audio compare (1 day).</li><li>Q4 picture (1.5 days) — the ffmpeg <code>ssim</code> graph and the frame-time mapping are the fiddly part.</li><li>Q1 name heard (1 day) — needs Whisper in the worker and memory release order checked on the Mac.</li><li>Wiring, log-only wrapper, render integration (0.5 day).</li><li>Calibration on the Mac: 10-20 real rows in log-only, Admin listens and watches, thresholds set</li></ol>
+<p>   from the logged numbers (0.5 day plus Admin time). Then the Admin decides on <code>enforce</code>.</p>
+<p>Total about <strong>5-6 developer days</strong> on Sonnet (TDD: tester first per step), plus the calibration run. Gate cost per row: roughly 10-20 s for a 60 s 1080p template on the Mac, about 5-10 % of a MuseTalk render; Q4(a) is most of it and can be run at 320 px if it is too slow.</p>
+<h2>11. Open questions for the Admin</h2>
+<ol><li>One code <code>LIPSYNC_LOW_QUALITY</code> for all gate failures with the new wording in §7, or new codes</li></ol>
+<p>   per check (<code>NAME_NOT_HEARD</code> etc. as failure codes; more precise, more UI text)?</p>
+<ol><li>Start in <code>log_only</code> for the pilot, and move to <code>enforce</code> only after the calibration run?</li><li>Q4 without face boxes (box-free, as designed), or reuse MuseTalk's face-box cache for a</li></ol>
+<p>   stricter mask (couples the gate to the lip-sync adapter)?</p>
+<ol><li>Add the template's original name to the row job so Q1 can also check "old name not heard"?</li></ol>
+<p>   (It is personal data of the template; it would stay in memory only.)</p>
+<ol><li>In modal mode, run Whisper for Q1 on the Mac CPU (simple) or add it to the GPU app (faster,</li></ol>
+<p>   more cost)?</p>
+<ol><li>Should the noise-floor seam check ever fail a row, or stay a warning until room tone is added?</li><li>Q3 (SyncNet): keep parked, or open a G8-style licence check for a lip-sync scoring model?</li></ol></div></body></html>

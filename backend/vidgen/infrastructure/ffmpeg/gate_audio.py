@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from vidgen.domain.gate import KeptSegment, kept_segments, seam_times
-from vidgen.domain.quality import OutputExpectation, QualityIssue
+from vidgen.domain.quality import GateIssue, OutputExpectation
 from vidgen.infrastructure.ffmpeg.runner import run_tool
 
 RATE = 16000
@@ -167,12 +167,12 @@ def audio_issues(
     issues: list[str] = []
     segments = kept_segments(expected.regions, crossfade_s, len(before) / RATE)
     if speech_changed(before, after, segments):
-        issues.append(QualityIssue.SPEECH_CHANGED_OUTSIDE_SLOT)
+        issues.append(GateIssue.SPEECH_CHANGED_OUTSIDE_SLOT)
     seams = seam_times(expected.regions, crossfade_s, len(after) / RATE)
     for code, found in (
-        (QualityIssue.AUDIO_CLICK, _clicks),
-        (QualityIssue.AUDIO_LEVEL_JUMP, _level_jumps),
-        (QualityIssue.AUDIO_NOISE_FLOOR_JUMP, _noise_jumps),
+        (GateIssue.AUDIO_CLICK, _clicks),
+        (GateIssue.AUDIO_LEVEL_JUMP, _level_jumps),
+        (GateIssue.AUDIO_NOISE_FLOOR_JUMP, _noise_jumps),
     ):
         if any(found(after, seam) for seam in seams):
             issues.append(code)

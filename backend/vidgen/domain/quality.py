@@ -18,7 +18,11 @@ class QualityIssue(StrEnum):
     LOUDNESS_MISMATCH = "LOUDNESS_MISMATCH"
     EMPTY_OUTPUT = "EMPTY_OUTPUT"
     UNREADABLE_OUTPUT = "UNREADABLE_OUTPUT"
-    # quality gate (log-only): never fails a row
+
+
+class GateIssue(StrEnum):
+    """Something the log-only quality gate noticed; it never fails a row."""
+
     SPEECH_CHANGED_OUTSIDE_SLOT = "SPEECH_CHANGED_OUTSIDE_SLOT"
     AUDIO_CLICK = "AUDIO_CLICK"
     AUDIO_LEVEL_JUMP = "AUDIO_LEVEL_JUMP"

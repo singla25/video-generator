@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useMemo, useRef } from 'react';
 
 import { BATCH_LIST_POLL_INTERVAL_MS, POLL_INTERVAL_MS } from '../config';
+import { templateLabel } from '../format';
 import { apiFetch } from './client';
 import type {
   Batch,
@@ -49,7 +50,7 @@ export function useTemplateNames(): Map<string, string> {
   return useMemo(
     () =>
       new Map(
-        (templates.data?.templates ?? []).map((t): [string, string] => [t.id, t.original_name]),
+        (templates.data?.templates ?? []).map((t): [string, string] => [t.id, templateLabel(t)]),
       ),
     [templates.data],
   );

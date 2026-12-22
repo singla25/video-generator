@@ -1,9 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Play, RotateCcw } from 'lucide-react';
+import { Download, Pencil, Play, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { ApiError, apiFetch, apiUrl } from '../api/client';
 import type { BatchRow, RowsPage, Snapshot } from '../api/types';
+import { RowEditDialog } from './RowEditDialog';
 import { ScrollRegion } from './ScrollRegion';
 import { formatRenderTime, hasDevanagari } from '../format';
 import { StatusChip, type RowStatus } from './StatusChip';
@@ -11,6 +12,8 @@ import { EmptyState, ErrorState, Skeleton } from './states';
 
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
+// A running batch is edited after pausing it; a cancelled one can no longer make videos.
+const EDITABLE_BATCHES = new Set(['DRAFT', 'PAUSED', 'COMPLETED']);
 const MAX_SEARCH_CHARS = 200;
 const FILTERS: { value: '' | RowStatus; label: string }[] = [
   { value: '', label: 'All' },
@@ -48,11 +51,13 @@ function RowActions({
   batchId,
   row,
   onRetry,
+  onEdit,
   onPreview,
 }: {
   batchId: string;
   row: BatchRow;
   onRetry: () => void;
+  onEdit?: () => void;
   onPreview?: (url: string, name: string) => void;
 }) {
   const video = apiUrl(`/batches/${batchId}/rows/${row.row_number}/video`);
@@ -90,6 +95,16 @@ function RowActions({
           <RotateCcw aria-hidden="true" strokeWidth={1.5} className="size-4" />
         </button>
       )}
+      {onEdit && row.status !== 'PROCESSING' && (
+        <button
+          type="button"
+          aria-label={`Edit row ${row.row_number}`}
+          onClick={onEdit}
+          className={icon}
+        >
+          <Pencil aria-hidden="true" strokeWidth={1.5} className="size-4" />
+        </button>
+      )}
     </div>
   );
 }
@@ -108,6 +123,8 @@ export function RowsTable({
   const [debounced, setDebounced] = useState('');
   const [filter, setFilter] = useState<'' | RowStatus>(status ?? '');
   const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState<BatchRow | null>(null);
+  const editable = EDITABLE_BATCHES.has(batchStatus ?? '');
 
   useEffect(() => {
     const timer = setTimeout(
@@ -181,6 +198,9 @@ export function RowsTable({
           {retry.error instanceof ApiError ? retry.error.message : 'Something went wrong.'}
         </p>
       )}
+      {editing && (
+        <RowEditDialog batchId={batchId} row={editing} onClose={() => setEditing(null)} />
+      )}
       {query.isPending ? (
         <div className="space-y-2">
           {Array.from({ length: 5 }, (_, i) => (
@@ -229,6 +249,7 @@ export function RowsTable({
                           batchId={batchId}
                           row={row}
                           onRetry={() => retry.mutate(row.row_number)}
+                          onEdit={editable ? () => setEditing(row) : undefined}
                           onPreview={onPreview}
                         />
                       </td>

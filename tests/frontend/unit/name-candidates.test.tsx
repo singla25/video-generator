@@ -125,6 +125,7 @@ async function upload() {
     },
   );
   await userEvent.type(screen.getByLabelText("Word to replace"), "Krishan");
+  await userEvent.type(screen.getByLabelText("Name in the dropdown"), "My template");
   await userEvent.click(
     screen.getByRole("button", { name: "Upload template" }),
   );

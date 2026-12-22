@@ -5,7 +5,7 @@ import { ApiError } from '../api/client';
 import { useDeleteDraft } from '../api/queries';
 import { ScrollRegion } from './ScrollRegion';
 import type { Batch } from '../api/types';
-import { formatDate, formatNumber } from '../format';
+import { batchLabel, formatDate, formatNumber } from '../format';
 import { DeleteDraftDialog } from './DeleteDraftDialog';
 
 const HEADERS = ['Batch', 'Template', 'Rows', 'Created', 'Actions'];
@@ -26,7 +26,7 @@ function DraftRow({ draft, templateName }: RowProps) {
 
   return (
     <tr className="border-t">
-      <td className="px-3 py-2">{draft.sheet_name || draft.folder_name || 'Batch'}</td>
+      <td className="px-3 py-2">{batchLabel(draft)}</td>
       <td className="px-3 py-2">{templateName}</td>
       <td className="px-3 py-2">{formatNumber(draft.counts.total)} rows</td>
       <td className="px-3 py-2">{formatDate(draft.created_at)}</td>

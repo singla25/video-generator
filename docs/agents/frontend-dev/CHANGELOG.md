@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-22 - EDIT-NAMES
+- New template form has "Name in the dropdown" with suggestions when taken; rename on the template card; "Edit row" on batch rows; "Rename batch" on the batch page.
+- Tests: `edit-names-rows.test.tsx`; four template-form test files and the e2e flow fill the new required field.
+
 ## 2026-11-17 - RP-FE-GREEN (render providers, phase a)
 - Step 1: radiogroup "Data class" (Real data default, Demo or learning data); demo needs the confirm checkbox, else Next is disabled with a hint. The batch create call sends data_class and, for demo only, confirm_demo=true. Changing the class forgets the draft batch.
 - "Approve preview" opens the dialog "Choose where to render" (radiogroup "Render provider"): kind, estimated time and cost or "not measured yet", remaining credit or "No cap". Not-ready and refused providers are disabled with their reason (aria-describedby); data-class-refused ones are hidden; nothing preselected. "Approve with this provider" posts {provider_id}; API refusals show in role=alert, the dialog stays open and reloads the list.

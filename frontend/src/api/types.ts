@@ -46,6 +46,8 @@ export interface AnalyseResult {
 export interface Template {
   id: string;
   original_name: string;
+  /** The unique name shown in the dropdown; null on templates made before it existed. */
+  display_name?: string | null;
   duration_s: number;
   /** The primary name slot, or null when none was found or set. */
   slot: { start_s: number; end_s: number } | null;
@@ -86,6 +88,8 @@ export interface Batch {
   created_at: string;
   sheet_name: string | null;
   folder_name: string | null;
+  /** The user's own name for the batch, if any. */
+  title?: string | null;
   counts: Counts;
   success_rate: number | null;
   preview?: Preview;

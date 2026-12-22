@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from vidgen.domain.codes import DomainError, FailureCode
+from vidgen.ports.models import TemplateNameTakenError
 
 
 class TemplateNotFoundError(Exception):
@@ -58,6 +59,8 @@ class StateConflictError(Exception):
     SPELLING_NOT_CONFIRMED = "SPELLING_NOT_CONFIRMED"
     TEMPLATE_CHANGED = "TEMPLATE_CHANGED"
     PREVIEW_ROW_SPELLING = "PREVIEW_ROW_SPELLING"
+    ROW_BUSY = "ROW_BUSY"
+    ROW_ID_TAKEN = "ROW_ID_TAKEN"
 
     def __init__(self, code: str) -> None:
         self.code = code
@@ -71,3 +74,16 @@ class TemplateBusyError(StateConflictError):
 
     def __init__(self) -> None:
         super().__init__(self.CODE)
+
+
+__all__ = [
+    "BatchNotFoundError",
+    "InvalidInputError",
+    "PreconditionError",
+    "ProviderChoiceError",
+    "StateConflictError",
+    "TemplateBusyError",
+    "TemplateInUseError",
+    "TemplateNameTakenError",
+    "TemplateNotFoundError",
+]

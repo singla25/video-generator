@@ -8,7 +8,7 @@ import { ScrollRegion } from '../components/ScrollRegion';
 import type { BatchList } from '../api/types';
 import { Pager } from '../components/Pager';
 import { EmptyState, ErrorState, Skeleton } from '../components/states';
-import { formatDate, formatNumber } from '../format';
+import { batchLabel, formatDate, formatNumber } from '../format';
 
 const PAGE_SIZE = 50;
 const HEADERS = ['Date', 'Batch', 'Template', 'Total', 'Success rate'];
@@ -52,7 +52,7 @@ export function HistoryPage() {
                 <td className="px-3 py-2">{formatDate(b.created_at)}</td>
                 <td className="px-3 py-2">
                   <Link to={`/batches/${b.id}`} className="font-semibold text-emerald underline">
-                    {b.sheet_name ?? b.folder_name ?? 'Batch'}
+                    {batchLabel(b)}
                   </Link>
                 </td>
                 <td className="px-3 py-2">{names.get(b.template_id) ?? '-'}</td>

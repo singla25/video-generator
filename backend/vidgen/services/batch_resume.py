@@ -29,7 +29,8 @@ def resume_batch(ctx: BatchContext, batch_id: UUID) -> BatchView:
     manifest: ManifestInput | None = None
     with ctx.uow() as uow:
         batch = load_batch(uow, batch_id, lock=True)
-        batch = replace(batch, status=transition(batch, BatchAction.RESUME).value)
+        state = transition(batch, BatchAction.RESUME)
+        batch = replace(batch, status=state.value, paused_at=None)
         row_ids = uow.batches.queued_row_ids(batch_id)
         if not row_ids and not uow.batches.counts([batch_id])[batch_id].get("PROCESSING", 0):
             batch = replace(batch, status=BatchState.COMPLETED.value, finished_at=ctx.clock.now())

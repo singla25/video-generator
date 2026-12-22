@@ -20,6 +20,15 @@ class QualityIssue(StrEnum):
     UNREADABLE_OUTPUT = "UNREADABLE_OUTPUT"
 
 
+class GateIssue(StrEnum):
+    """Something the log-only quality gate noticed; it never fails a row."""
+
+    SPEECH_CHANGED_OUTSIDE_SLOT = "SPEECH_CHANGED_OUTSIDE_SLOT"
+    AUDIO_CLICK = "AUDIO_CLICK"
+    AUDIO_LEVEL_JUMP = "AUDIO_LEVEL_JUMP"
+    AUDIO_NOISE_FLOOR_JUMP = "AUDIO_NOISE_FLOOR_JUMP"
+
+
 @dataclass(frozen=True)
 class SlotRegion:
     """One name slot as (start, end) seconds in the template and in the rendered output."""

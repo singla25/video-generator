@@ -234,3 +234,25 @@ describe('spoken name confirmation in the preview step', () => {
     expect(screen.getByRole('button', { name: 'Approve preview' })).toBeDisabled();
   });
 });
+
+describe('suggested spelling that arrives after the step opens', () => {
+  it('TT-AM-E4 fills the field once the preview is ready', async () => {
+    mode('local');
+    let ready = false;
+    server.use(
+      http.get('*/batches/:id', () => {
+        const preview = ready
+          ? READY_LOCAL
+          : { ...READY_LOCAL, status: 'PENDING', suggested_spoken_name: null };
+        return HttpResponse.json(
+          batch({ status: 'DRAFT', preview, report: report({ valid_rows: 8 }) }),
+        );
+      }),
+    );
+    renderApp(`/batches/new?batch=${IDS.batch}`);
+    await screen.findByText('Generating preview...');
+    ready = true;
+    const field = await screen.findByRole('textbox', { name: 'Spoken name' }, { timeout: 8000 });
+    expect(field).toHaveValue(DEVANAGARI_NAME);
+  }, 12000);
+});

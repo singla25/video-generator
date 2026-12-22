@@ -22,13 +22,15 @@ Model rule (DD-58): decisions, audits and reviews by Opus or Fable; building and
 6. `scripts/dev_down.sh`. If good videos were rejected, set `VIDGEN_OUTPUT_CHECK_MODE=log_only` and tune the limits.
 
 ## Next: move the AI off the Mac (G2, demo data only)
-On 2026-12-22 the Admin asked to run the models on Kaggle instead of the Mac and to reach a deployment stage. The proposal is
-`docs/plans/cloud-gpu-worker.md` ([#71](https://github.com/singla25/video-generator/pull/71)). It is **not approved yet**. It recommends one rented GPU machine instead of
-Kaggle, because Kaggle's quoted terms allow only personal, non-commercial use. Steps K0 to K6 are in that file. The first two matter now:
+On 2026-12-22 the Admin asked to run the models on Kaggle instead of the Mac and to reach a deployment stage. Kaggle's quoted terms
+allow only personal, non-commercial use, so the Admin chose to **ask Kaggle for written permission first** (DD-59). Nothing is built or
+rented until then. Details: `docs/plans/cloud-gpu-worker.md` ([#71](https://github.com/singla25/video-generator/pull/71)).
 | # | Step | Who | Done when |
 |---|---|---|---|
-| K0 | Choose where the models run (D1) and what to do about the lip-sync weights (D2) | Admin | both recorded as DD entries |
-| K1 | GPU (CUDA) support, test first. It is needed for every provider | tester, then backend-dev | PR merged, Mac path unchanged |
+| K0 | Send the question to Kaggle. The text is drafted for the Admin in the project thread "Plan Kaggle deployment" | Admin | Kaggle's written answer is recorded as a DD entry |
+| K0b | Decide what to do about the lip-sync weights (D2) | Admin | recorded as a DD entry |
+| After a yes | Steps for the Kaggle route | planning thread | the Admin approves them |
+| After a no | Go back to the options in the plan, including renting a GPU | Admin | a new choice is recorded |
 
 ## Later (each needs a decision first)
 | # | Step | Needs |

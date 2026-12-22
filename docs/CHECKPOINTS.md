@@ -31,7 +31,7 @@ Goals and finish lines: `docs/GOAL.md`. Current picture: `docs/STATE.md`.
 
 | # | Checkpoint | Status | Proof / what is missing |
 |---|---|---|---|
-| C-20 | A GPU provider that works from India within budget | OPEN (Admin decision) | Modal parked (DD-53). `docs/plans/cloud-gpu-worker.md` (#71, proposed) recommends one rented L4 over Kaggle because of Kaggle's quoted terms; prices and minimum top-up are not fully confirmed |
+| C-20 | A GPU provider that works from India within budget | OPEN (waits for Kaggle) | Modal parked (DD-53). Kaggle's quoted terms may not allow this use, so the Admin is asking for written permission first (DD-59). Renting a GPU is not approved. Plan: `docs/plans/cloud-gpu-worker.md` (#71) |
 | C-21 | Models run on a CUDA GPU (adapters pick a CUDA device) | OPEN | `local_ai/loaders.py:34` picks MPS or CPU only; no CUDA worker image |
 | C-22 | Shared storage for a remote worker (S3-compatible adapter) | OPEN | only local disk storage exists |
 | C-23 | Lip sync (MuseTalk) runs and is timed on a GPU | UNMEASURED | never run on any GPU. DD-31 and ADR-012 keep the face-parsing and face-detection weights on the Admin's Mac, so any GPU test needs the Admin's yes or replacement weights |

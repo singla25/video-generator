@@ -20,7 +20,7 @@ Read this file first after a break, then `docs/STATE.md`.
 | R4 | G1 done | Opus re-audit of C-01 to C-13; then the pilot is called complete | CEO | after R2, R3 |
 | R5 | G3 prep (no cloud needed) | Quality gate on the Mac: Q1 and Q2 (Whisper hears the new name, the rest unchanged), Q4 and Q5 (picture unchanged outside the slot, no seam), wired to `LIPSYNC_LOW_QUALITY`. Q3 (SyncNet) only if the Admin approves a new model | Admin (7 open questions in the memo) | design written (`docs/research/quality-gate-design.md`), not built |
 | R6 | G3 prep | ADR-014: template analysis moves into the worker | Admin | proposal ready |
-| R7 | G2 | Move the AI models to a cloud GPU, demo data only: choose Kaggle or a rented machine, add a GPU (CUDA) path, measure lip sync, speed and first preview (C-20 to C-25) | Admin (provider, lip-sync weights, money) | **proposed 2026-12-22**, waiting for a decision (`docs/plans/cloud-gpu-worker.md`, #71) |
+| R7 | G2 | Move the AI models to a cloud GPU, demo data only: get Kaggle's written permission, add a GPU (CUDA) path, measure lip sync, speed and first preview (C-20 to C-25) | Admin (provider, lip-sync weights, money) | **waiting for Kaggle's written yes** (DD-59); nothing is being built (`docs/plans/cloud-gpu-worker.md`, #71) |
 | R8 | G3 | Licence gate G8 (C-30), spoken disclosure if needed (C-34), deployment, backups, monitoring (C-35), 1,000-row run (C-36), legal sign-off (C-37) | Admin | not started |
 
 ## Rules for this roadmap

@@ -16,7 +16,7 @@ renders, and downloads a folder of MP4s with a manifest. Rendering never runs in
 | Level | Meaning | Done when |
 |-------|---------|-----------|
 | **G1: Mac pilot** | The Admin can run real batches on the Admin's own Mac (local AI) | Every pilot criterion in `docs/CHECKPOINTS.md` (C-01 to C-13) is PROVEN |
-| **G2: Cloud render** | The same batches can run on a rented or free GPU, with the demo-data-only rule (C5) | Every cloud criterion (C-20 to C-26) is PROVEN. On 2026-12-22 the Admin asked to move the AI models off the Mac, to Kaggle. The proposal (`docs/plans/cloud-gpu-worker.md`, #71) waits for a decision |
+| **G2: Cloud render** | The same batches can run on a rented or free GPU, with the demo-data-only rule (C5) | Every cloud criterion (C-20 to C-26) is PROVEN. On 2026-12-22 the Admin asked to move the AI models off the Mac, to Kaggle. They chose to ask Kaggle for written permission first (DD-59), so nothing is built until Kaggle says yes |
 | **G3: Production** | Real campaign data may be processed | G1 and G2 done, plus the licence gate G8 (no weight without a commercial licence), backups, monitoring, and a legal sign-off by the Admin (C-30 to C-37) |
 
 ## What must always stay true (never traded for speed)

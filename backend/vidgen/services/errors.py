@@ -57,6 +57,7 @@ class StateConflictError(Exception):
     PREVIEW_NOT_APPROVED = "PREVIEW_NOT_APPROVED"
     SPELLING_NOT_CONFIRMED = "SPELLING_NOT_CONFIRMED"
     TEMPLATE_CHANGED = "TEMPLATE_CHANGED"
+    PREVIEW_ROW_SPELLING = "PREVIEW_ROW_SPELLING"
 
     def __init__(self, code: str) -> None:
         self.code = code

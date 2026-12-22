@@ -174,6 +174,20 @@ class SqlBatchStore(BatchStatsMixin, BatchLimitMixin, BatchProviderMixin):
         )
         return result.scalar_one_or_none()
 
+    def set_row_spelling(self, batch_id: UUID, row_number: int, spoken: str) -> bool:
+        """Store a human's spelling on a QUEUED row; False if the row is in another state."""
+        result = self._session.execute(
+            update(BatchRow)
+            .where(
+                BatchRow.batch_id == batch_id,
+                BatchRow.row_number == row_number,
+                BatchRow.status == "QUEUED",
+            )
+            .values(spoken_name_enc=self._cipher.encrypt(spoken))
+            .returning(BatchRow.id)
+        )
+        return result.scalar_one_or_none() is not None
+
     # rows: reading
 
     def counts(self, batch_ids: list[UUID]) -> dict[UUID, dict[str, int]]:

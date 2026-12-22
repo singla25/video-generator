@@ -159,6 +159,7 @@ export interface BatchRow {
   row_number: number;
   name: string;
   voter_id: string;
+  spoken_name: string | null;
   status: RowStatus;
   failure_code: string | null;
   message: string | null;

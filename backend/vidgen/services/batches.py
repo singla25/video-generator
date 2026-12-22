@@ -10,7 +10,7 @@ from uuid import UUID
 from vidgen.domain.codes import FailureCode
 from vidgen.domain.providers import DataClass
 from vidgen.domain.status import BatchListView
-from vidgen.ports.batches import DayStat
+from vidgen.ports.batches import DayStat, RowView
 from vidgen.services.batch_create import BatchCreator, MappingRequest
 from vidgen.services.batch_downloads import BatchDownloads, ZipPlan
 from vidgen.services.batch_flow import BatchFlow
@@ -20,12 +20,14 @@ from vidgen.services.batch_support import BatchContext
 from vidgen.services.batch_views import BatchReport, BatchStatus, BatchView, RowsPage
 from vidgen.services.provider_choice import ProviderChoices, ProviderFlow
 from vidgen.services.sheet_inspect import SheetInspection, inspect_sheet
+from vidgen.services.spellings import set_row_spelling
 
 
 class BatchService:
     """Everything the API and the workers can do with batches."""
 
     def __init__(self, ctx: BatchContext) -> None:
+        self._ctx = ctx
         self._reader = ctx.reader
         self._create = BatchCreator(ctx)
         self._flow = BatchFlow(ctx)
@@ -120,6 +122,10 @@ class BatchService:
     def retry_row(self, batch_id: UUID, row_number: int) -> BatchView:
         """Queue one failed row again."""
         return self._flow.retry_row(batch_id, row_number)
+
+    def set_row_spelling(self, batch_id: UUID, row_number: int, spoken: str) -> RowView:
+        """Correct the spoken spelling of one waiting row."""
+        return set_row_spelling(self._ctx, batch_id, row_number, spoken)
 
     # reads
     def get(self, batch_id: UUID) -> BatchView:

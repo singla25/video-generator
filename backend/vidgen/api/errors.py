@@ -43,6 +43,7 @@ PREVIEW_NOT_APPROVED = "PREVIEW_NOT_APPROVED"
 SPELLING_NOT_CONFIRMED = "SPELLING_NOT_CONFIRMED"
 TEMPLATE_BUSY = "TEMPLATE_BUSY"
 TEMPLATE_CHANGED = "TEMPLATE_CHANGED"
+PREVIEW_ROW_SPELLING = "PREVIEW_ROW_SPELLING"
 TEMPLATE_IN_USE = "TEMPLATE_IN_USE"
 DB_UNAVAILABLE = "DB_UNAVAILABLE"
 QUEUE_UNAVAILABLE = "QUEUE_UNAVAILABLE"
@@ -63,6 +64,7 @@ API_MESSAGES: Mapping[str, str] = {
     TEMPLATE_BUSY: (
         "A running or paused batch uses this template. Wait for it to finish, or cancel it."
     ),
+    PREVIEW_ROW_SPELLING: "Confirm this row's spelling in the preview.",
     TEMPLATE_CHANGED: (
         "The template's name slot changed after this batch was approved. "
         "Set the slot back, or create a new batch."

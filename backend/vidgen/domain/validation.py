@@ -117,6 +117,11 @@ def _name_faults(text: str, rules: RowRules) -> set[FailureCode]:
     return faults
 
 
+def spoken_name_ok(text: str, rules: RowRules) -> bool:
+    """True if ``text`` passes the same checks as a spoken name read from the sheet."""
+    return bool(text.strip()) and not _name_faults(text.strip(), rules)
+
+
 class RowValidator:
     """Validates rows one by one, remembering IDs of valid rows to find duplicates (A2)."""
 

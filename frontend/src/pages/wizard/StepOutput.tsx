@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { startBatch, useBatchList } from '../../api/queries';
 import { defaultFolder, folderProblem, newIdempotencyKey } from './rules';
+import { SpellingReview } from './SpellingReview';
 import { VideoCountChoice } from './VideoCountChoice';
 import { startBody, videoCount, type VideoChoice } from './videoCount';
 
@@ -85,6 +86,7 @@ export function StepOutput({ batchId, validRows, onBack }: Props) {
           {start.error instanceof ApiError ? start.error.message : 'Something went wrong.'}
         </p>
       )}
+      <SpellingReview batchId={batchId} />
       <div className="flex justify-between">
         <button type="button" className={GHOST} onClick={onBack}>
           Back

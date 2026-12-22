@@ -19,6 +19,7 @@ from vidgen.infrastructure.queue.dramatiq_queue import (
     PREVIEW_ACTOR_NAME,
     ROW_ACTOR_NAME,
     SPELLING_ACTOR_NAME,
+    forget_job,
 )
 from vidgen.services.render_row import RowOutcome, RowRenderer
 from vidgen.services.spelling_filler import SpellingFiller
@@ -27,7 +28,6 @@ if TYPE_CHECKING:
     from vidgen.settings import Settings
 
 MS_PER_SECOND = 1000
-WAIT_AGAIN = frozenset({RowOutcomeKind.BUSY, RowOutcomeKind.DEFERRED})
 
 
 @dataclass(frozen=True)
@@ -76,6 +76,11 @@ def register_actors(
 
     def row_job(batch_id: str, row_id: str) -> None:
         outcome = renderer.render(UUID(batch_id), UUID(row_id))
+        if outcome.kind is RowOutcomeKind.DEFERRED:
+            # The batch is paused: holding the job would send it round the queue every few
+            # seconds. Resume (or a provider change) queues the waiting rows again.
+            forget_job(broker, UUID(row_id))
+            return
         _again(row_actor, outcome, config, {"batch_id": batch_id, "row_id": row_id})
 
     def preview_job(batch_id: str, row_id: str, attempt: int = 1) -> None:
@@ -123,7 +128,7 @@ def _again(
     """Send the same job again later when the outcome asks for it."""
     if outcome.kind is RowOutcomeKind.RETRY:
         actor.send_with_options(kwargs=kwargs, delay=int(outcome.delay_s * MS_PER_SECOND))
-    elif outcome.kind in WAIT_AGAIN:
+    elif outcome.kind is RowOutcomeKind.BUSY:
         # A busy row is re-checked later: if its worker died, the row becomes stale and is
-        # taken over. A paused batch holds its jobs the same way.
+        # taken over.
         actor.send_with_options(kwargs=kwargs, delay=config.pause_poll_ms)

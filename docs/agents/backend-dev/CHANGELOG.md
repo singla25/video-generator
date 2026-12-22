@@ -2,6 +2,11 @@
 
 Newest first. One entry per task.
 
+## 2026-12-22 - QUEUE-PAUSE (paused and long batches)
+- A paused batch's row jobs are dropped instead of being re-sent every 5 s; resume queues the waiting rows (`services/batch_resume.py`) and completes a batch whose last row finished while paused.
+- The job marker lives 6 h plus 120 s per message ahead, so long batches are not queued twice.
+- Changed test: `test_paused_batch_holds_its_rows_until_it_is_resumed` described the old holding behaviour and is replaced. New: `test_resume_requeues.py`, `test_job_marker_lifetime.py` (needs Redis). No migration, no new dependency.
+
 ## 2026-12-22 - AUDIT-FIX (deleted batches leave no video; slot locked while a batch can render)
 - A row or preview that finishes after its batch was deleted now has its file removed (`RowGoneError`).
 - Manual slot changes and re-analysis return 409 `TEMPLATE_BUSY` while a batch on the template is running or paused. Retrying failed rows returns 409 `TEMPLATE_CHANGED` if the slot no longer matches the approved preview.

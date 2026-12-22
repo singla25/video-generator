@@ -18,7 +18,10 @@ SPELLING_ACTOR_NAME = "spell_rows"
 DEFAULT_QUEUE = "vidgen"
 REDIS_NAMESPACE = "dramatiq"
 LIVE_KEY_PREFIX = "vidgen:job:"
-LIVE_TTL_SECONDS = 6 * 3600  # long enough for a full queue wait plus render; a flush clears it too
+LIVE_TTL_SECONDS = 6 * 3600  # covers the render and retries; a flush clears the marker too
+# Added per message ahead in the queue, so that the marker outlasts the wait in a long batch.
+# Generous against the 15 to 85 s per row measured on the Mac.
+WAIT_SECONDS_PER_MESSAGE = 120
 
 
 class DramatiqJobQueue:
@@ -38,8 +41,9 @@ class DramatiqJobQueue:
         self, batch_id: UUID, row_ids: list[UUID], queue_name: str | None = None
     ) -> None:
         """Queue one render job per row on ``queue_name`` (None = own queue)."""
-        for row_id in row_ids:
-            self._send(ROW_ACTOR_NAME, batch_id, row_id, queue_name)
+        ahead = self.depth(queue_name)
+        for position, row_id in enumerate(row_ids, start=ahead):
+            self._send(ROW_ACTOR_NAME, batch_id, row_id, queue_name, position)
 
     def enqueue_spellings(self, batch_id: UUID) -> None:
         """Queue the spelling job of a batch on the default queue (the batch id only)."""
@@ -78,14 +82,22 @@ class DramatiqJobQueue:
     def _redis(self) -> Any:
         return getattr(self._broker, "client", None)
 
-    def _mark_live(self, row_id: UUID) -> None:
+    def _mark_live(self, row_id: UUID, position: int) -> None:
         client = self._redis()
         if client is None:
             self._local_live.add(row_id)
         else:  # pragma: no cover
-            client.set(f"{LIVE_KEY_PREFIX}{row_id}", "1", ex=LIVE_TTL_SECONDS)
+            ttl = LIVE_TTL_SECONDS + position * WAIT_SECONDS_PER_MESSAGE
+            client.set(f"{LIVE_KEY_PREFIX}{row_id}", "1", ex=ttl)
 
-    def _send(self, actor_name: str, batch_id: UUID, row_id: UUID, queue_name: str | None) -> None:
+    def _send(
+        self,
+        actor_name: str,
+        batch_id: UUID,
+        row_id: UUID,
+        queue_name: str | None,
+        position: int = 0,
+    ) -> None:
         target = queue_name or self._queue
         self._broker.declare_queue(target)  # idempotent; a provider queue is declared on first use
         message: dramatiq.Message[Any] = dramatiq.Message(
@@ -96,4 +108,11 @@ class DramatiqJobQueue:
             options={},
         )
         self._broker.enqueue(message)
-        self._mark_live(row_id)
+        self._mark_live(row_id, position)
+
+
+def forget_job(broker: Broker, row_id: UUID) -> None:
+    """Drop the row's marker after its job was discarded, so recovery can queue it again."""
+    client: Any = getattr(broker, "client", None)
+    if client is not None:  # the in-memory test broker keeps no markers outside the adapter
+        client.delete(f"{LIVE_KEY_PREFIX}{row_id}")

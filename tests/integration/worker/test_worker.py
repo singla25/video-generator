@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import contextlib
 import logging
-import time
 from collections.abc import Iterator
 from pathlib import Path
 from uuid import UUID
@@ -281,20 +280,21 @@ def test_messages_of_cancelled_rows_do_nothing(
     assert set(world.statuses().values()) == {"CANCELLED"}
 
 
-def test_paused_batch_holds_its_rows_until_it_is_resumed(
+def test_a_paused_batch_takes_its_jobs_off_the_queue(
     make_world: WorldFactory, broker: StubBroker
 ) -> None:
-    """TT-AC13-P1, P2: no new row starts while paused; resuming lets the same jobs run."""
+    """TT-AC13-P1, P2: no row starts while paused and no job circles the queue.
+
+    Resume queues the waiting rows again (tests/integration/api/test_resume_requeues.py).
+    """
     world = make_world([("Asha", "A1"), ("Bina", "B2")], batch_status="PAUSED")
     _, queue = setup(world, broker)
     queue.enqueue_rows(world.batch_id, list(world.rows.values()))
     with running_workers(broker):
-        time.sleep(0.5)
-        assert world.encoder.calls == []
-        assert set(world.statuses().values()) == {"QUEUED"}
-        world.set_batch(status="RUNNING")
-        drain(broker)
-    assert set(world.statuses().values()) == {"COMPLETED"}
+        drain(broker)  # would never finish if the jobs were sent again and again
+    assert world.encoder.calls == []
+    assert set(world.statuses().values()) == {"QUEUED"}
+    assert queued_messages(broker) == []
 
 
 def test_two_workers_never_render_a_row_twice(make_world: WorldFactory, broker: StubBroker) -> None:

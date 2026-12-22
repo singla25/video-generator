@@ -1,8 +1,7 @@
 """Preview gate, start and batch control (AC7, AC11, AC13, A5, A6, B4, B11, C2).
 
-Every state change runs in one transaction with the batch row locked, so concurrent requests
-(two starts, two retries) cannot queue a row twice. Jobs are handed to the queue after the
-commit, so a worker never sees a state that might still be rolled back.
+Every state change runs in one transaction with the batch row locked, so two starts or retries
+cannot queue a row twice. Jobs are queued after the commit, never for a state that may roll back.
 """
 
 from __future__ import annotations
@@ -24,6 +23,7 @@ from vidgen.ports.batches import (
     PREVIEW_READY,
     PreviewRecord,
 )
+from vidgen.services.batch_resume import resume_batch
 from vidgen.services.batch_rules import fingerprint_for
 from vidgen.services.batch_support import (
     BatchContext,
@@ -231,7 +231,7 @@ class BatchFlow:
 
     def resume(self, batch_id: UUID) -> BatchView:
         """Let a paused batch continue."""
-        return self._change(batch_id, BatchAction.RESUME, "BATCH_RESUMED")
+        return resume_batch(self._ctx, batch_id)
 
     def cancel(self, batch_id: UUID) -> BatchView:
         """Cancel the queued rows; rows already processing finish (A6)."""

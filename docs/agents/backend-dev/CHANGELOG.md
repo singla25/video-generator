@@ -2,6 +2,9 @@
 
 Newest first. One entry per task.
 
+## 2026-12-22 - QUALITY-GATE step 2: picture, log-only
+- Frames away from the name are compared with the template (top 70 % of the frame, so the label never counts). Codes are logged only. Mouth-area check (Q4b) and name-heard check (Q1) are not built yet.
+
 ## 2026-12-22 - LOUDNESS-SHORT (approved by the Admin)
 - Name stretches under 3 s may differ by up to 6 LU (`VIDGEN_LOUDNESS_TOLERANCE_SHORT_LU`); longer ones keep 1 LU. Silence is still rejected. Older loudness tests now switch the allowance off explicitly.
 

@@ -10,6 +10,7 @@ so the control files below replace it. The file is kept so old links still work;
 | What does "finished" mean? | `docs/GOAL.md` |
 | In what order do we work? | `docs/ROADMAP.md` |
 | What are the next steps? | `docs/PLAN.md` |
+| What has been done, and what did we learn? | `docs/PROGRESS.md` |
 | What is proven, what is open? | `docs/CHECKPOINTS.md` |
 | Older detail on one task | `docs/agents/ceo/TASK-LOG.md` |
 

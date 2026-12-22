@@ -1,7 +1,9 @@
 # GOAL: VidGen Studio
 
 Owner: the Admin. Written by the CEO on 2026-12-07 from `docs/requirements/REQ-001-requirement-tree.md` (confirmed 2026-10-18).
-This file says WHAT "finished" means. `docs/STATE.md` says where we are, `docs/ROADMAP.md` the order, `docs/PLAN.md` the next steps, `docs/CHECKPOINTS.md` the proof for each goal.
+Updated 2026-12-22: cloud request (G2) and how we work.
+This file says WHAT "finished" means. `docs/STATE.md` says where we are, `docs/ROADMAP.md` the order, `docs/PLAN.md` the next steps, `docs/CHECKPOINTS.md` the proof for each goal,
+`docs/PROGRESS.md` what has been done so far.
 
 ## The product in one paragraph
 One template video plus a sheet of names becomes one personalised video per row. Only the spoken name changes: the voice is cloned,
@@ -14,7 +16,7 @@ renders, and downloads a folder of MP4s with a manifest. Rendering never runs in
 | Level | Meaning | Done when |
 |-------|---------|-----------|
 | **G1: Mac pilot** | The Admin can run real batches on the Admin's own Mac (local AI) | Every pilot criterion in `docs/CHECKPOINTS.md` (C-01 to C-13) is PROVEN |
-| **G2: Cloud render** | The same batches can run on a rented or free GPU, with the demo-data-only rule (C5) | Every cloud criterion (C-20 to C-26) is PROVEN. Today: parked (Modal blocked, Kaggle is a measuring tool only) |
+| **G2: Cloud render** | The same batches can run on a rented or free GPU, with the demo-data-only rule (C5) | Every cloud criterion (C-20 to C-26) is PROVEN. On 2026-12-22 the Admin asked to move the AI models off the Mac, to Kaggle. They chose to ask Kaggle for written permission first (DD-59), so nothing is built until Kaggle says yes |
 | **G3: Production** | Real campaign data may be processed | G1 and G2 done, plus the licence gate G8 (no weight without a commercial licence), backups, monitoring, and a legal sign-off by the Admin (C-30 to C-37) |
 
 ## What must always stay true (never traded for speed)
@@ -32,4 +34,5 @@ WhatsApp or SMS delivery, payments, a mobile app, other languages, editing any w
 
 ## How we work (short)
 The Admin decides what the product is, anything that spends money or touches real data, merges into `main`, migrations, dependency changes, architecture and ADR changes, deleting files, and the constitution (`CLAUDE.md`).
-The CEO decides the rest, using the strongest model for decisions and reviews and Sonnet (medium) for building and testing (DD-58).
+Work happens in the project's threads: the main chat hands out tasks and answers in a few lines, and each thread does one piece of work.
+Claude decides the rest, using the strongest model for decisions and reviews and Sonnet (medium) for building and testing (DD-58).

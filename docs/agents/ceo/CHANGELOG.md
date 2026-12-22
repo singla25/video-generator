@@ -2,6 +2,12 @@
 
 Newest first. One entry per task.
 
+## 2026-12-22 — Control files brought up to date, PROGRESS.md added (docs only)
+- Built from the history of the eight old chats, checked against GitHub. Updated GOAL, PLAN, ROADMAP, CHECKPOINTS and STATE: PRs #56 to #70 are merged; C-10, C-11 and C-33 are now PROVEN.
+- New: `docs/PROGRESS.md` (timeline, measured numbers, lessons). The Planner TODO is closed and points to `docs/PLAN.md`.
+- Recorded DD-59: the Admin asks Kaggle for written permission before any Kaggle work.
+- Tests added: none. Open: the Admin decisions D2 to D9 in `docs/STATE.md`.
+
 ## 2026-12-22 — P3 retention (PR #69) and AC4 memory test (PR #68) waiting for merge (docs only)
 - P3 30-day auto-delete ([PR #69](https://github.com/singla25/video-generator/pull/69)) and the AC4 100,000-row memory test on the real ingest path ([PR #68](https://github.com/singla25/video-generator/pull/68)) have green CI and wait for Admin merge. Recorded in `docs/plans/CURRENT-PLAN.md` (section 6) and TASK-LOG rows P3 and AC4. Not committed.
 

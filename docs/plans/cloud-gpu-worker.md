@@ -1,6 +1,6 @@
 # Plan: move the AI models from the Mac to a cloud GPU (Kaggle or rented)
 
-**Status:** Proposal, waiting for the Admin. Nothing is built, bought or run. **Date:** 2026-12-22
+**Status:** The Admin chose on 2026-12-22 to ask Kaggle for permission first. The Kaggle work waits for a written yes; steps K1 to K6 are not approved. Nothing is built, bought or run. **Date:** 2026-12-22
 **Request (Admin, 2026-12-22):** run the local AI models on Kaggle instead of the Mac, and take the project to a deployment stage.
 **Checkpoints:** C-20 to C-26 and C-35 in `docs/CHECKPOINTS.md`.
 
@@ -107,7 +107,7 @@ Only if Kaggle confirms in writing that this use is allowed, or for the Admin's 
 - E2E Networks' minimum top-up, L4 stock, charges for a stopped machine, and terms on synthetic voice and election content.
 
 ## Admin approval
-- [ ] Provider path chosen
+- [x] Provider path chosen: ask Kaggle for written permission first (Admin, 2026-12-22)
 - [ ] Lip-sync weights route chosen
 - [ ] Task assignment approved
 - [ ] Spend for K3 approved

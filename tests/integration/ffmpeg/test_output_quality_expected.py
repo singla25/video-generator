@@ -22,7 +22,11 @@ def plan(extension: float = 0.0, gap: float = 0.0) -> TimingPlan:
 
 
 def checker(**kwargs: float) -> OutputQualityChecker:
-    """Checker with the real binaries and optional tolerances."""
+    """Checker with the real binaries and optional tolerances.
+
+    The fixtures' slot is short, so the short-stretch allowance is off unless a test sets it.
+    """
+    kwargs.setdefault("loudness_tolerance_short_lu", 0.1)
     return OutputQualityChecker(ffmpeg_path=FFMPEG, timeout_seconds=120.0, **kwargs)  # type: ignore[arg-type]
 
 
@@ -130,11 +134,30 @@ def test_loudness_tolerance_boundary(template: Path, tmp_path: Path) -> None:
 
 
 def test_default_tolerances_are_50_ms_and_one_lu(template: Path, tmp_path: Path) -> None:
-    default = OutputQualityChecker(ffmpeg_path=FFMPEG)
+    default = checker()
     near = make_clip(tmp_path / "near.mp4", gain_db=0.8)
     assert default.check(template, near, same()) == []
     far = make_clip(tmp_path / "far.mp4", gain_db=1.5)
     assert "LOUDNESS_MISMATCH" in default.check(template, far, same())
+
+
+@pytest.mark.parametrize(
+    ("gain_db", "expected"), [(4.0, []), (-4.0, []), (8.0, ["LOUDNESS_MISMATCH"])]
+)
+def test_a_short_stretch_allows_six_lu_by_default(
+    template: Path, tmp_path: Path, gain_db: float, expected: list[str]
+) -> None:
+    out = make_clip(tmp_path / "o.mp4", gain_db=gain_db)
+    default = OutputQualityChecker(ffmpeg_path=FFMPEG)
+    assert default.check(template, out, same()) == expected
+
+
+def test_a_long_stretch_keeps_the_one_lu_limit(tmp_path: Path) -> None:
+    long_template = make_clip(tmp_path / "t.mp4", seconds=6.0)
+    out = make_clip(tmp_path / "o.mp4", seconds=6.0, gain_db=2.0, gain_region=(0.0, 6.0))
+    default = OutputQualityChecker(ffmpeg_path=FFMPEG)
+    expected = expected_output([(1.0, 5.0)], [plan()])
+    assert default.check(long_template, out, expected) == ["LOUDNESS_MISMATCH"]
 
 
 def test_empty_region_list_checks_only_duration(template: Path, tmp_path: Path) -> None:

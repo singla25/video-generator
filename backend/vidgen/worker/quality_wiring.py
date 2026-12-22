@@ -11,6 +11,7 @@ from vidgen.domain.quality import OutputExpectation
 from vidgen.domain.timing import MS_PER_SECOND
 from vidgen.infrastructure.fakes import FakeQualityChecker
 from vidgen.infrastructure.ffmpeg.gate_audio import audio_issues
+from vidgen.infrastructure.ffmpeg.gate_picture import picture_issues
 from vidgen.infrastructure.ffmpeg.quality import OutputQualityChecker
 from vidgen.infrastructure.storage.local import LocalStorage
 from vidgen.ports.interfaces import QualityChecker
@@ -50,12 +51,13 @@ def build_quality_checker(settings: Settings) -> QualityChecker:
         timeout_seconds=settings.row_timeout_seconds,
         duration_tolerance_ms=settings.duration_tolerance_ms,
         loudness_tolerance_lu=settings.loudness_tolerance_lu,
+        loudness_tolerance_short_lu=settings.loudness_tolerance_short_lu,
     )
     return LogOnlyQualityChecker(checker) if settings.output_check_mode == "log_only" else checker
 
 
-class LogOnlyAudioGate:
-    """Adds the audio quality checks after the output check; they are logged, never returned.
+class LogOnlyQualityGate:
+    """Adds the audio and picture gate checks after the output check; logged, never returned.
 
     Nothing the gate does can fail a row: its own errors are logged and ignored.
     """
@@ -79,6 +81,9 @@ class LogOnlyAudioGate:
             noticed = audio_issues(
                 FFMPEG, template, output, expected, self._crossfade_s, self._timeout
             )
+            noticed += picture_issues(
+                FFMPEG, template, output, expected, self._crossfade_s, self._timeout
+            )
         except Exception:
             logger.warning("quality gate could not run", exc_info=False)
             return
@@ -94,7 +99,7 @@ def add_quality_gate(settings: Settings, checker: QualityChecker) -> QualityChec
     if settings.ai_mode == "fake" or settings.quality_gate_mode == "off":
         return checker
     crossfade_s = settings.crossfade_ms / MS_PER_SECOND
-    return LogOnlyAudioGate(checker, crossfade_s, settings.row_timeout_seconds)
+    return LogOnlyQualityGate(checker, crossfade_s, settings.row_timeout_seconds)
 
 
 def build_temp_cleanup_job(settings: Settings) -> Callable[[], int]:

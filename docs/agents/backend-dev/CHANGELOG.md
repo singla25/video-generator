@@ -2,6 +2,12 @@
 
 Newest first. One entry per task.
 
+## 2026-12-22 - QUALITY-GATE step 2: picture, log-only
+- Frames away from the name are compared with the template (top 70 % of the frame, so the label never counts). Codes are logged only. Mouth-area check (Q4b) and name-heard check (Q1) are not built yet.
+
+## 2026-12-22 - LOUDNESS-SHORT (approved by the Admin)
+- Name stretches under 3 s may differ by up to 6 LU (`VIDGEN_LOUDNESS_TOLERANCE_SHORT_LU`); longer ones keep 1 LU. Silence is still rejected. Older loudness tests now switch the allowance off explicitly.
+
 ## 2026-12-22 - EDIT-NAMES (template dropdown name, row editing, batch rename)
 - `templates.display_name` (unique ignoring case) and `batches.title`: migration 0004, additive. Not run on any real database yet.
 - `GET /templates/display-name`, `PUT /templates/{id}/display-name`, `PATCH /batches/{id}`, `PUT /batches/{id}/rows/{row}` (draft, paused or completed; a made video is deleted and made again).

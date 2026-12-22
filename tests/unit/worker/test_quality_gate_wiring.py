@@ -10,7 +10,7 @@ import pytest
 from vidgen.domain.quality import OutputExpectation
 from vidgen.infrastructure.fakes import FakeQualityChecker
 from vidgen.worker import quality_wiring
-from vidgen.worker.quality_wiring import LogOnlyAudioGate
+from vidgen.worker.quality_wiring import LogOnlyQualityGate
 
 EXPECTED = OutputExpectation(0.0, ())
 
@@ -22,7 +22,8 @@ def run(monkeypatch: pytest.MonkeyPatch, result: list[str] | Exception) -> list[
         return result
 
     monkeypatch.setattr(quality_wiring, "audio_issues", fake)
-    gate = LogOnlyAudioGate(FakeQualityChecker(), 0.03, 5.0)
+    monkeypatch.setattr(quality_wiring, "picture_issues", lambda *_: [])
+    gate = LogOnlyQualityGate(FakeQualityChecker(), 0.03, 5.0)
     return gate.check(Path("t"), Path("o"), EXPECTED)
 
 

@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-22 - QUALITY-GATE step 1: audio, log-only (approved by the Admin)
+- After a passing output check the worker compares speech outside the name slot and looks at the joints (click, level jump, noise floor). It only logs codes; it cannot fail a row. `VIDGEN_QUALITY_GATE_MODE=off` switches it off.
+- Thresholds are the memo's starting values, not yet measured on real videos. Picture (Q4) and name-heard (Q1) checks are not built yet. Standard library only, no new dependency.
+
 ## 2026-12-22 - PAUSED-EXPIRY (approved by the Admin)
 - The retention job deletes a batch left paused for longer than `retention_days` (30). `paused_at` lives in the batch's JSON document (no migration). Pauses with no recorded time (provider rules, or older batches) start counting at the first retention pass.
 - The dashboard says so on a paused batch. Tests: `tests/integration/api/test_paused_expiry.py`.

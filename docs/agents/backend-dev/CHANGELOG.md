@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-22 - BL-13 (check and correct spoken spellings)
+- `PUT /batches/{id}/rows/{row}/spoken-name` (draft or paused batch, waiting rows, same character rules as the sheet; audit holds the row number only). Dashboard: "Check spoken spellings" on the last wizard step (`pages/wizard/SpellingReview.tsx`).
+- The preview row is refused (409 `PREVIEW_ROW_SPELLING`): it is rendered with the preview's confirmed spelling. No migration, no new dependency.
+
 ## 2026-12-22 - QUEUE-PAUSE (paused and long batches)
 - A paused batch's row jobs are dropped instead of being re-sent every 5 s; resume queues the waiting rows (`services/batch_resume.py`) and completes a batch whose last row finished while paused.
 - The job marker lives 6 h plus 120 s per message ahead, so long batches are not queued twice.

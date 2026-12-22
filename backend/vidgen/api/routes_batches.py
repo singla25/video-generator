@@ -19,6 +19,7 @@ from vidgen.api.schemas_batches import (
     batch_json,
     daily_json,
     report_json,
+    row_json,
     rows_json,
     status_json,
 )
@@ -264,6 +265,15 @@ def retry_failed(batch_id: UUID, request: Request) -> dict[str, Any]:
 def retry_row(batch_id: UUID, row_number: int, request: Request) -> dict[str, Any]:
     """Queue one failed row again."""
     return batch_json(container(request).batches.retry_row(batch_id, row_number))
+
+
+@router.put("/{batch_id}/rows/{row_number}/spoken-name")
+def set_row_spelling(
+    batch_id: UUID, row_number: int, body: SpellingBody, request: Request
+) -> dict[str, Any]:
+    """Correct the spoken spelling of one waiting row."""
+    service = container(request).batches
+    return row_json(service.set_row_spelling(batch_id, row_number, body.spoken_name))
 
 
 @router.delete("/{batch_id}", status_code=204)

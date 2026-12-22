@@ -184,6 +184,10 @@ class BatchStore(Protocol):
         """Turn FAILED rows into QUEUED (clearing the failure code); returns their ids."""
         ...
 
+    def set_row_spelling(self, batch_id: UUID, row_number: int, spoken: str) -> bool:
+        """Store a spelling on a QUEUED row; False if the row is in another state."""
+        ...
+
     def requeue_row(self, batch_id: UUID, row_number: int) -> UUID | None:
         """Turn one FAILED row into QUEUED atomically; its id, or None if it was not FAILED."""
         ...

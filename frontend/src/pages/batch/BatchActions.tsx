@@ -55,6 +55,11 @@ export function BatchActions({ batch }: { batch: Batch }) {
           {message(error)}
         </p>
       )}
+      {batch.status === 'PAUSED' && (
+        <p className="text-sm text-muted">
+          A batch left paused for 30 days is deleted, with its videos.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         {batch.status === 'RUNNING' && (
           <button

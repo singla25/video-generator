@@ -12,7 +12,7 @@ Status: open · doing · blocked · done.
 | P4 | Real Mac run, 10-20 rows on `vidgen_demo` (C-03, C-06, C-08); Verifier writes report | Admin + Verifier | blocked | Mac attached |
 | P5 | Doc drift clean-up (CURRENT-PLAN pointer, TASK-LOG, COVERAGE) | Planner for CEO | done on branch claude/planner-p5-drift; REQ-001/ADR-010 wording waits for Admin (P6) | PR review |
 | P6 | REQ-001 and ADR-010 wording (bubble label, name gap, Qwen, no Demucs) | Admin yes, then CEO | open | Admin yes |
-| P7 | Design memo for quality gate Q1, Q2, Q4, Q5 (no new dependency) | Opus sub-agent, CEO | in progress (docs/research/quality-gate-design.md) | |
+| P7 | Design memo for quality gate Q1, Q2, Q4, Q5 (no new dependency) | Opus sub-agent, CEO | memo written (docs/research/quality-gate-design.md); 7 open Admin questions; build later by Developer chat | |
 | P8 | Options memos: G8 licensed lip-sync weights; GPU provider usable from India within budget | Opus research, Admin decides | memos written (branch claude/planner-p8-research); Admin decision open | Admin |
 | P9 | Opus re-audit of G1 (C-01 to C-13), update STATE | Opus sub-agent, CEO | open | P3, P4, P5 |
 

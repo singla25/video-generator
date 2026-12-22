@@ -18,7 +18,12 @@ from vidgen.domain.status import (
     approve_preview,
     can_start,
 )
-from vidgen.ports.batches import PREVIEW_FAILED, PREVIEW_PENDING, PREVIEW_READY, PreviewRecord
+from vidgen.ports.batches import (
+    PREVIEW_FAILED,
+    PREVIEW_PENDING,
+    PREVIEW_READY,
+    PreviewRecord,
+)
 from vidgen.services.batch_rules import fingerprint_for
 from vidgen.services.batch_support import (
     BatchContext,
@@ -31,11 +36,14 @@ from vidgen.services.batch_support import (
     pick_folder,
     preview_gate,
     queue_spellings,
+    reopened,
+    require_previewed_template,
     transition,
 )
 from vidgen.services.batch_views import BatchView
 from vidgen.services.errors import BatchNotFoundError, StateConflictError
 from vidgen.services.provider_choice import ProviderChooser
+from vidgen.services.storage_cleanup import delete_stored
 
 
 class BatchFlow:
@@ -128,7 +136,8 @@ class BatchFlow:
         with self._ctx.uow() as uow:
             batch = uow.batches.get(batch_id, lock=True)
             if batch is None:
-                return  # deleted meanwhile: nothing to update
+                delete_stored(self._ctx.storage, [key])  # deleted meanwhile: it holds a name
+                return
             preview = replace(
                 batch.preview,
                 status=PREVIEW_READY,
@@ -245,13 +254,10 @@ class BatchFlow:
         with ctx.uow() as uow:
             batch = load_batch(uow, batch_id, lock=True)
             new_state = transition(batch, BatchAction.RETRY)
+            require_previewed_template(uow, batch)
             row_ids = uow.batches.requeue_failed(batch_id)
             if row_ids:
-                batch = replace(
-                    batch,
-                    status=new_state.value,
-                    finished_at=None if new_state is BatchState.RUNNING else batch.finished_at,
-                )
+                batch = reopened(batch, new_state)
                 uow.batches.save(batch)
                 audit(ctx, uow, "BATCH_RETRIED", batch_id=str(batch_id), retried_rows=len(row_ids))
                 uow.commit()
@@ -268,14 +274,11 @@ class BatchFlow:
             if uow.batches.get_row(batch_id, row_number) is None:
                 raise BatchNotFoundError
             new_state = transition(batch, BatchAction.RETRY)
+            require_previewed_template(uow, batch)
             row_id = uow.batches.requeue_row(batch_id, row_number)
             if row_id is None:
                 raise StateConflictError(StateConflictError.INVALID_STATE)
-            batch = replace(
-                batch,
-                status=new_state.value,
-                finished_at=None if new_state is BatchState.RUNNING else batch.finished_at,
-            )
+            batch = reopened(batch, new_state)
             uow.batches.save(batch)
             audit(ctx, uow, "ROW_RETRY", batch_id=str(batch_id), row_number=row_number)
             uow.commit()

@@ -22,6 +22,7 @@ from vidgen.services.audit import ACTOR_ADMIN, UowFactory
 from vidgen.services.errors import (
     InvalidInputError,
     PreconditionError,
+    TemplateBusyError,
     TemplateInUseError,
     TemplateNotFoundError,
 )
@@ -169,6 +170,7 @@ class TemplateService:
             template = self._load(uow, template_id)
             if template.analysed_at is not None and not force:
                 return template, ()
+            self._ensure_slot_editable(uow, template_id)
             words = self._transcribe(template)
             match = self._select(words, template.original_name)
             found = match.found
@@ -203,7 +205,8 @@ class TemplateService:
         The primary and the extras are checked together, so an invalid set changes nothing.
         """
         with self._uow() as uow:
-            template = self._load(uow, template_id)
+            template = self._load(uow, template_id, lock=True)
+            self._ensure_slot_editable(uow, template_id)
             validate_slot(start_s, end_s, template.duration_s)
             extras = tuple(sorted(extra_slots))
             validate_slots([(start_s, end_s), *extras], template.duration_s)
@@ -231,6 +234,12 @@ class TemplateService:
             return template
 
     # ---- helpers -----------------------------------------------------------------------
+
+    @staticmethod
+    def _ensure_slot_editable(uow: UnitOfWork, template_id: UUID) -> None:
+        """A batch that can still render uses the previewed slot, so it must not move (A5, C6)."""
+        if uow.templates.active_batch_count(template_id):
+            raise TemplateBusyError
 
     @staticmethod
     def _load(uow: UnitOfWork, template_id: UUID, *, lock: bool = False) -> TemplateRecord:

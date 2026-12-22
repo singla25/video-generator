@@ -74,6 +74,19 @@ def queue_name_for(ctx: BatchContext, batch: BatchRecord) -> str | None:
     return None if provider is None else provider.queue
 
 
+def require_previewed_template(uow: UnitOfWork, batch: BatchRecord) -> None:
+    """Rows may only be rendered again with the slots and mapping the approval covers (A5)."""
+    current = fingerprint_for(load_template(uow, batch.template_id), batch.mapping)
+    if not can_start(preview_gate(batch), current):
+        raise StateConflictError(StateConflictError.TEMPLATE_CHANGED)
+
+
+def reopened(batch: BatchRecord, state: BatchState) -> BatchRecord:
+    """The batch after a retry; a batch that runs again has no finish time."""
+    finished_at = None if state is BatchState.RUNNING else batch.finished_at
+    return replace(batch, status=state.value, finished_at=finished_at)
+
+
 def enqueue_rows(ctx: BatchContext, batch: BatchRecord, row_ids: list[UUID]) -> None:
     """Hand row jobs to the batch provider's queue (no queue name for old batches)."""
     name = queue_name_for(ctx, batch)

@@ -126,6 +126,10 @@ class ProviderGate(Protocol):
         ...
 
 
+class RowGoneError(Exception):
+    """The row was deleted while it was rendering, so its result has nowhere to go."""
+
+
 class RowStore(Protocol):
     """Row claiming and completion in one transaction each, with row-level locks."""
 

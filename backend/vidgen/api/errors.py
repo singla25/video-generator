@@ -41,6 +41,8 @@ INVALID_STATE = "INVALID_STATE"
 PREVIEW_NOT_READY = "PREVIEW_NOT_READY"
 PREVIEW_NOT_APPROVED = "PREVIEW_NOT_APPROVED"
 SPELLING_NOT_CONFIRMED = "SPELLING_NOT_CONFIRMED"
+TEMPLATE_BUSY = "TEMPLATE_BUSY"
+TEMPLATE_CHANGED = "TEMPLATE_CHANGED"
 TEMPLATE_IN_USE = "TEMPLATE_IN_USE"
 DB_UNAVAILABLE = "DB_UNAVAILABLE"
 QUEUE_UNAVAILABLE = "QUEUE_UNAVAILABLE"
@@ -58,6 +60,13 @@ API_MESSAGES: Mapping[str, str] = {
     PREVIEW_NOT_READY: "The preview is not ready for the current settings yet.",
     PREVIEW_NOT_APPROVED: "Approve a preview of the current settings before starting.",
     SPELLING_NOT_CONFIRMED: "Confirm the spelling of the spoken name before approving the preview.",
+    TEMPLATE_BUSY: (
+        "A running or paused batch uses this template. Wait for it to finish, or cancel it."
+    ),
+    TEMPLATE_CHANGED: (
+        "The template's name slot changed after this batch was approved. "
+        "Set the slot back, or create a new batch."
+    ),
     ProviderChoiceError.UNKNOWN_PROVIDER: "That render provider does not exist.",
     ProviderChoiceError.PROVIDER_NOT_READY: "That render provider is not ready. Check its setup.",
     ProviderChoiceError.PROVIDER_NOT_ALLOWED: "That provider cannot take this batch's data class.",

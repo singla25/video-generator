@@ -20,6 +20,7 @@ from uuid import UUID
 from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.domain.naming import output_file_name
 from vidgen.domain.outcomes import RowOutcomeKind
+from vidgen.domain.quality import OutputExpectation
 from vidgen.domain.slot_match import Slot
 from vidgen.domain.timing import TimingPlan, expected_output, plan_timing
 from vidgen.domain.validation import effective_spoken_name
@@ -78,6 +79,7 @@ class RowRenderer:
         lipsync: LipSyncer,
         encoder: VideoEncoder,
         quality: QualityChecker,
+        name_check: Callable[[Path, OutputExpectation, str], None] | None = None,
         labels: LabelRenderer,
         clock: Clock,
         config: RenderConfig,
@@ -91,6 +93,7 @@ class RowRenderer:
         self._lipsync = lipsync
         self._encoder = encoder
         self._quality = quality
+        self._name_check = name_check
         self._labels = labels
         self._clock = clock
         self._config = config
@@ -261,13 +264,17 @@ class RowRenderer:
                 self._encoder, synced, speech, slots, plans, label, metadata, folder, output
             )
         with run.stage("check"):
-            issues = self._quality.check(template, output, expected_output(slots, plans))
+            expected = expected_output(slots, plans)
+            issues = self._quality.check(template, output, expected)
             if issues:
                 # Only the codes are logged: they never contain names or paths.
                 log_event(
                     logger, "output check failed", level=logging.WARNING, code=",".join(issues)
                 )
                 raise DomainError(FailureCode.OUTPUT_CHECK_FAILED)
+            if self._name_check:
+                said = effective_spoken_name(job.name, job.spoken_name)
+                self._name_check(output, expected, said)
         return output
 
     def _slot_plan(self, slot: Slot, seconds: float) -> TimingPlan:

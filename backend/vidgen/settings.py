@@ -82,6 +82,7 @@ class Settings(BaseSettings):
     stuck_after_seconds: int = Field(default=600, gt=0)  # QUEUED this long = message likely lost
     requeue_interval_seconds: float = Field(default=300.0, gt=0)
     temp_cleanup_interval_seconds: float = Field(default=3600.0, gt=0)  # BL-14
+    retention_interval_seconds: float = Field(default=3600.0, gt=0)  # C-10: how often to purge
     # BL-14: .tmp-* files older than this go; a day, so a long render never loses its temp files
     temp_max_age_seconds: float = Field(default=86400.0, gt=0)
     # BL-14: log_only logs output-check issue codes instead of failing the row

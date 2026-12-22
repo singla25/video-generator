@@ -81,3 +81,7 @@ Details and caveats: `docs/kaggle/KAGGLE-T4-TRIAL.md`.
 Where things stand: `vidgen` (real) is at `0003`, `vidgen_demo` is at `0002`. A backup file
 `vidgen-backup-before-0003.sql` is in the project root. It is not git-ignored and holds data: never commit it;
 move it out of the project.
+
+## 6. Retention and memory test (added 2026-12-22)
+- **P3, 30-day auto-delete in the worker (checkpoint C-10):** in [PR #69](https://github.com/singla25/video-generator/pull/69). CI is green. Waiting for the Admin to merge with "Create a merge commit".
+- **AC4, 100,000-row memory test on the real ingest path:** now in [PR #68](https://github.com/singla25/video-generator/pull/68). CI is green. Waiting for merge. `validate_rows` is kept for now and is not removed yet.

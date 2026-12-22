@@ -19,6 +19,7 @@ from sqlalchemy.orm import sessionmaker
 import vidgen
 from vidgen.api.container import (
     AppDeps,
+    build_cipher,
     build_container,
     default_heartbeat,
     default_queue_heartbeats,
@@ -62,6 +63,7 @@ from vidgen.worker import quality_wiring
 from vidgen.worker.actors import WorkerConfig, register_actors
 from vidgen.worker.periodic import PeriodicTask
 from vidgen.worker.quality_wiring import build_quality_checker, build_temp_cleanup_job
+from vidgen.worker.retention_wiring import build_retention_job
 from vidgen.worker.schema_log import report_schema_at_start
 from vidgen.worker.warm_up import warm_up_if_enabled
 
@@ -163,11 +165,7 @@ def build_requeue_job(
     settings: Settings, broker: RedisBroker
 ) -> Callable[[], object]:  # pragma: no cover
     """The lost-message recovery pass, ready to run on a timer."""
-    cipher = AesGcmCipher(
-        keys={settings.encryption_key_id: settings.encryption_key_bytes()},
-        active_key_id=settings.encryption_key_id,
-        index_key=settings.index_key_bytes(),
-    )
+    cipher = build_cipher(settings)
     factory = uow_factory(settings.database_url)
     queue = DramatiqJobQueue(broker, queue_name=settings.queue_name)
     clock = SystemClock()
@@ -189,6 +187,28 @@ def build_requeue_job(
         )
 
     return job
+
+
+def build_periodic_tasks(
+    settings: Settings,
+    broker: RedisBroker,
+    *,
+    requeue_job: Callable[[], object] | None = None,
+    cleanup_job: Callable[[], object] | None = None,
+    retention_job: Callable[[], object] | None = None,
+) -> list[PeriodicTask]:
+    """The worker's timers in start order: requeue, temp cleanup, retention (jobs injectable)."""
+    return [
+        PeriodicTask(
+            requeue_job or build_requeue_job(settings, broker), settings.requeue_interval_seconds
+        ),
+        PeriodicTask(
+            cleanup_job or build_temp_cleanup_job(settings), settings.temp_cleanup_interval_seconds
+        ),
+        PeriodicTask(
+            retention_job or build_retention_job(settings), settings.retention_interval_seconds
+        ),
+    ]
 
 
 class QueueBeat:
@@ -240,14 +260,13 @@ def run() -> None:  # pragma: no cover
     )
     worker.start()
     beat.start()
-    recovery = PeriodicTask(build_requeue_job(settings, broker), settings.requeue_interval_seconds)
-    recovery.start()
-    cleanup = PeriodicTask(build_temp_cleanup_job(settings), settings.temp_cleanup_interval_seconds)
-    cleanup.start()
+    tasks = build_periodic_tasks(settings, broker)
+    for task in tasks:
+        task.start()
     try:
         stop.wait()
     finally:
-        cleanup.stop()
-        recovery.stop()
+        for task in reversed(tasks):
+            task.stop()
         beat.stop()
         worker.stop()

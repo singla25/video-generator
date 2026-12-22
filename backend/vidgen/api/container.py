@@ -104,7 +104,16 @@ def _default_stt(settings: Settings) -> SpeechToText:
     return _NotConfiguredSpeechToText()  # type: ignore[return-value]
 
 
-def _default_queue(settings: Settings) -> JobQueue:
+def build_cipher(settings: Settings) -> AesGcmCipher:
+    """The field cipher from the configured keys (shared by the API and the worker)."""
+    return AesGcmCipher(
+        keys={settings.encryption_key_id: settings.encryption_key_bytes()},
+        active_key_id=settings.encryption_key_id,
+        index_key=settings.index_key_bytes(),
+    )
+
+
+def default_queue(settings: Settings) -> JobQueue:
     """The Dramatiq queue on the configured Redis (the connection opens on first use)."""
     broker = RedisBroker(url=settings.redis_url)  # type: ignore[no-untyped-call]
     return DramatiqJobQueue(broker, queue_name=settings.queue_name)
@@ -151,11 +160,7 @@ def build_container(settings: Settings, deps: AppDeps) -> Container:
     factory = uow_factory(settings.database_url)
     get_engine(settings.database_url)
 
-    cipher = AesGcmCipher(
-        keys={settings.encryption_key_id: settings.encryption_key_bytes()},
-        active_key_id=settings.encryption_key_id,
-        index_key=settings.index_key_bytes(),
-    )
+    cipher = build_cipher(settings)
 
     def open_uow() -> SqlUnitOfWork:
         return SqlUnitOfWork(factory, cipher)
@@ -182,7 +187,7 @@ def build_container(settings: Settings, deps: AppDeps) -> Container:
         lockout=timedelta(minutes=settings.login_lockout_minutes),
         throttle_gap=timedelta(seconds=settings.login_throttle_seconds),
     )
-    queue = deps.job_queue or _default_queue(settings)
+    queue = deps.job_queue or default_queue(settings)
     ai = (
         build_modal_adapters(settings)
         if settings.ai_mode == "modal"

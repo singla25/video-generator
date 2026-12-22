@@ -18,6 +18,16 @@ class PeriodicTask:
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._loop, name="periodic-task", daemon=True)
 
+    @property
+    def interval_seconds(self) -> float:
+        """Seconds between runs."""
+        return self._interval
+
+    @property
+    def job(self) -> Callable[[], object]:
+        """The function this task runs."""
+        return self._fn
+
     def start(self) -> None:
         """Run once now (before returning), then keep running in the background."""
         self._run_once()

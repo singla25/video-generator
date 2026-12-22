@@ -2,6 +2,9 @@
 
 Newest first. One entry per task.
 
+## 2026-12-22 - LOUDNESS-SHORT (approved by the Admin)
+- Name stretches under 3 s may differ by up to 6 LU (`VIDGEN_LOUDNESS_TOLERANCE_SHORT_LU`); longer ones keep 1 LU. Silence is still rejected. Older loudness tests now switch the allowance off explicitly.
+
 ## 2026-12-22 - QUALITY-GATE step 1: audio, log-only (approved by the Admin)
 - After a passing output check the worker compares speech outside the name slot and looks at the joints (click, level jump, noise floor). It only logs codes; it cannot fail a row. `VIDGEN_QUALITY_GATE_MODE=off` switches it off.
 - Thresholds are the memo's starting values, not yet measured on real videos. Picture (Q4) and name-heard (Q1) checks are not built yet. Standard library only, no new dependency.

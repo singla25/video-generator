@@ -50,6 +50,7 @@ def build_quality_checker(settings: Settings) -> QualityChecker:
         timeout_seconds=settings.row_timeout_seconds,
         duration_tolerance_ms=settings.duration_tolerance_ms,
         loudness_tolerance_lu=settings.loudness_tolerance_lu,
+        loudness_tolerance_short_lu=settings.loudness_tolerance_short_lu,
     )
     return LogOnlyQualityChecker(checker) if settings.output_check_mode == "log_only" else checker
 

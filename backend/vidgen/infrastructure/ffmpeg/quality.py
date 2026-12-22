@@ -24,6 +24,10 @@ logger = logging.getLogger(__name__)
 DEFAULT_TIMEOUT_S = 600.0
 DEFAULT_DURATION_TOLERANCE_MS = 50
 DEFAULT_LOUDNESS_TOLERANCE_LU = 1.0
+# Loudness measured over a few syllables swings widely, so short stretches get more room
+# (Admin, 2026-12-22: good-sounding demo videos were rejected at about 2-4 LU).
+DEFAULT_SHORT_TOLERANCE_LU = 6.0
+SHORT_REGION_S = 3.0
 _NO_FILTER = "anull"
 
 
@@ -56,6 +60,7 @@ class OutputQualityChecker:
         duration_tolerance_ms: int = DEFAULT_DURATION_TOLERANCE_MS,
         loudness_tolerance_lu: float = DEFAULT_LOUDNESS_TOLERANCE_LU,
         *,
+        loudness_tolerance_short_lu: float = DEFAULT_SHORT_TOLERANCE_LU,
         ffprobe_path: str | None = None,
     ) -> None:
         self._ffmpeg = ffmpeg_path
@@ -63,6 +68,7 @@ class OutputQualityChecker:
         self._timeout = timeout_seconds
         self._duration_tolerance_ms = duration_tolerance_ms
         self._loudness_tolerance_lu = loudness_tolerance_lu
+        self._short_tolerance_lu = max(loudness_tolerance_lu, loudness_tolerance_short_lu)
 
     def check(
         self, template: Path, output: Path, expected: OutputExpectation | None = None
@@ -117,9 +123,14 @@ class OutputQualityChecker:
             actual = self._lufs(output, region.output)
             if actual is None:
                 issues.append(QualityIssue.AUDIO_SILENT)
-            elif abs(actual - wanted) > self._loudness_tolerance_lu:
+            elif abs(actual - wanted) > self._allowed_lu(region.output):
                 issues.append(QualityIssue.LOUDNESS_MISMATCH)
         return issues
+
+    def _allowed_lu(self, region: tuple[float, float]) -> float:
+        """How far the slot's loudness may differ, by the length of the stretch."""
+        short = region[1] - region[0] < SHORT_REGION_S
+        return self._short_tolerance_lu if short else self._loudness_tolerance_lu
 
     def _lufs(self, path: Path, region: tuple[float, float] | None) -> float | None:
         """Integrated loudness of ``path`` (or of one region of it)."""

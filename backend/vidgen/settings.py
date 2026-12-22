@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     max_extension_seconds: float = Field(default=1.5, ge=0)
     duration_tolerance_ms: int = Field(default=50, ge=0)
     loudness_tolerance_lu: float = Field(default=1.0, gt=0)
+    # for name stretches under 3 s; never stricter than loudness_tolerance_lu
+    loudness_tolerance_short_lu: float = Field(default=6.0, gt=0)
     stt_confidence_threshold: float = Field(default=0.6, ge=0, le=1)
     # How alike a heard word and the typed name must sound to count as the name (0 to 1).
     name_match_threshold: float = Field(default=0.8, ge=0, le=1)

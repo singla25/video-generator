@@ -33,6 +33,7 @@ from vidgen.ports.rows import (
     ManifestInput,
     MissingSpelling,
     ProviderGate,
+    RowGoneError,
     RowJob,
     RowUpdate,
     TemplateInfo,
@@ -109,7 +110,7 @@ class SqlRowStore:
             ).scalar_one_or_none()
             row = session.get(BatchRow, row_id)
             if batch is None or row is None:
-                return None  # the batch was deleted while the row was rendering
+                raise RowGoneError  # the batch was deleted while the row was rendering
             row.status = update.status
             row.failure_code = update.failure_code
             row.output_key = update.output_key

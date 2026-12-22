@@ -8,7 +8,6 @@ local variables of one job; logs carry ids, codes and timings (C5).
 
 from __future__ import annotations
 
-import io
 import logging
 import shutil
 from collections.abc import Callable, Iterator
@@ -38,17 +37,15 @@ from vidgen.ports.progress import StageReporter
 from vidgen.ports.rows import (
     ClaimDecision,
     ClaimSnapshot,
-    ManifestInput,
     PreviewSink,
+    RowGoneError,
     RowJob,
     RowStore,
     RowUpdate,
 )
 from vidgen.services.claim_rules import decide_claim, decide_completion
-from vidgen.services.manifest import build_manifest_csv, manifest_row
 from vidgen.services.provider_guard import ProviderGuard
 from vidgen.services.render_support import (
-    MANIFEST_NAME,
     PREVIEW_KEY,
     SECONDS_DIGITS,
     STAGE_PUBLISH,
@@ -60,9 +57,11 @@ from vidgen.services.render_support import (
     clear_stage,
     is_silent,
     logger,
+    write_manifest,
 )
 from vidgen.services.slot_passes import encode_slots, lip_sync_slots
 from vidgen.services.spoken_text import spoken_text
+from vidgen.services.storage_cleanup import delete_stored
 
 __all__ = ["RenderConfig", "RowOutcome", "RowOutcomeKind", "RowRenderer"]
 
@@ -144,11 +143,15 @@ class RowRenderer:
                 cost_usd=self._cost(run.job, seconds),
             )
             outcome = RowOutcome(RowOutcomeKind.COMPLETED)
-        manifest = self._store.finish(
-            batch_id, row_id, update, self._clock.now(), decide_completion
-        )
+        try:
+            manifest = self._store.finish(
+                batch_id, row_id, update, self._clock.now(), decide_completion
+            )
+        except RowGoneError:  # nothing points at the video, so nothing else would remove it
+            delete_stored(self._storage, [update.output_key] if update.output_key else [])
+            return RowOutcome(RowOutcomeKind.NOOP)
         if manifest is not None:
-            self._write_manifest(manifest)
+            write_manifest(self._storage, manifest)
         return outcome
 
     def _failed(self, code: FailureCode, started: datetime, job: RowJob) -> RowUpdate:
@@ -178,16 +181,6 @@ class RowRenderer:
             return key  # the worker died after storing the file but before saving the status
         with self._video(run) as video, run.stage(STAGE_PUBLISH), video.open("rb") as handle:
             return self._storage.write(key, handle)
-
-    def _write_manifest(self, data: ManifestInput) -> None:
-        """Write (replace) manifest.csv in the batch folder; a failure never fails the row."""
-        key = f"{data.folder_name}/{MANIFEST_NAME}"
-        text = build_manifest_csv(manifest_row(r) for r in data.rows)
-        try:
-            self._storage.delete(key)
-            self._storage.write(key, io.BytesIO(text.encode("utf-8")))
-        except DomainError as exc:
-            log_event(logger, "manifest not written", level=logging.ERROR, code=exc.code.value)
 
     # ---- previews ----------------------------------------------------------------------
 

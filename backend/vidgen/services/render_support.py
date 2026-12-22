@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import array
+import io
 import logging
 import math
 import struct
@@ -21,8 +22,10 @@ from vidgen.domain.outcomes import RowOutcomeKind
 from vidgen.domain.retry import FailureKind, RetryPolicy, classify_exception, failure_code_for
 from vidgen.domain.timing import TimingRules
 from vidgen.logging import log_event
+from vidgen.ports import Storage
 from vidgen.ports.progress import StageReporter
-from vidgen.ports.rows import RowJob
+from vidgen.ports.rows import ManifestInput, RowJob
+from vidgen.services.manifest import build_manifest_csv, manifest_row
 
 logger = logging.getLogger(__name__)
 
@@ -169,3 +172,14 @@ def is_silent(path: Path) -> bool:
     with wave.open(str(path), "rb") as handle:
         chunks = iter(lambda: handle.readframes(WAV_CHUNK_FRAMES), b"")
         return not any(any(array.array("h", frames)) for frames in chunks)
+
+
+def write_manifest(storage: Storage, data: ManifestInput) -> None:
+    """Write (replace) manifest.csv in the batch folder; a failure never fails the row."""
+    key = f"{data.folder_name}/{MANIFEST_NAME}"
+    text = build_manifest_csv(manifest_row(r) for r in data.rows)
+    try:
+        storage.delete(key)
+        storage.write(key, io.BytesIO(text.encode("utf-8")))
+    except DomainError as exc:
+        log_event(logger, "manifest not written", level=logging.ERROR, code=exc.code.value)

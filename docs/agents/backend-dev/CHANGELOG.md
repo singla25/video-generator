@@ -2,6 +2,12 @@
 
 Newest first. One entry per task.
 
+## 2026-12-22 - AUDIT-FIX (deleted batches leave no video; slot locked while a batch can render)
+- A row or preview that finishes after its batch was deleted now has its file removed (`RowGoneError`).
+- Manual slot changes and re-analysis return 409 `TEMPLATE_BUSY` while a batch on the template is running or paused. Retrying failed rows returns 409 `TEMPLATE_CHANGED` if the slot no longer matches the approved preview.
+- Files: `services/{batch_flow,batch_support,render_row,render_support,templates,errors}.py`, `infrastructure/db/{row_store,repositories}.py`, `ports/{rows,interfaces}.py`, `api/errors.py`. No migration, no new dependency.
+- Tests: `tests/integration/api/test_template_edit_while_batch_active.py`, `tests/integration/worker/test_deleted_batch_output.py`. Open: none. `docs/html` not regenerated here (other open PRs regenerate it).
+
 ## 2026-11-12 - DEMO-2NAMES (spike: marketing template with the name spoken twice, DD-40)
 - `backend/spikes/m2_mac/make_marketing_template.py --two-names`: the script adds `SECOND_NAME_SENTENCE` at the end (the name again, same voice); default run and outputs unchanged (`ONE_NAME` = old constants and paths). Writes `marketing_template_2names.mp4` and `README_2names.txt`; `marketing_template.mp4` untouched; `names_marketing.csv` reused. Frames `frame_name1.png` and `frame_name2.png`.
 - Slot finder: `name_candidates`, `best_name_spans` (two best matches of the misspelt name), `slot_for_span` (silencedetect run holding the Whisper span, floor start and ceil end to one decimal, end capped at the video length), `check_two_slots` (slot 1 in the first half, slot 2 in the last third, gap >= 1.0 s).

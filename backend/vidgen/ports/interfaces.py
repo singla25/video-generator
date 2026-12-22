@@ -220,6 +220,10 @@ class TemplateRepository(Protocol):
         """How many batches of any status use the template."""
         ...
 
+    def active_batch_count(self, template_id: UUID) -> int:
+        """How many running or paused batches use the template."""
+        ...
+
     def consent_file_keys(self, template_id: UUID) -> Sequence[str]:
         """Storage keys of every consent file recorded for the template."""
         ...

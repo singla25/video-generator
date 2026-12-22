@@ -56,7 +56,17 @@ class StateConflictError(Exception):
     PREVIEW_NOT_READY = "PREVIEW_NOT_READY"
     PREVIEW_NOT_APPROVED = "PREVIEW_NOT_APPROVED"
     SPELLING_NOT_CONFIRMED = "SPELLING_NOT_CONFIRMED"
+    TEMPLATE_CHANGED = "TEMPLATE_CHANGED"
 
     def __init__(self, code: str) -> None:
         self.code = code
         super().__init__(code)
+
+
+class TemplateBusyError(StateConflictError):
+    """The name slot is locked while a batch using the template can still render (409)."""
+
+    CODE = "TEMPLATE_BUSY"
+
+    def __init__(self) -> None:
+        super().__init__(self.CODE)

@@ -116,6 +116,15 @@ class SqlTemplateRepository:
         query = select(func.count()).select_from(Batch).where(Batch.template_id == template_id)
         return int(self._session.execute(query).scalar_one())
 
+    def active_batch_count(self, template_id: UUID) -> int:
+        """How many running or paused batches use the template."""
+        query = (
+            select(func.count())
+            .select_from(Batch)
+            .where(Batch.template_id == template_id, Batch.status.in_(("RUNNING", "PAUSED")))
+        )
+        return int(self._session.execute(query).scalar_one())
+
     def consent_file_keys(self, template_id: UUID) -> Sequence[str]:
         """Storage keys of every consent file recorded for the template."""
         query = select(ConsentRecord.file_key).where(ConsentRecord.template_id == template_id)

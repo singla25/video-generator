@@ -2,6 +2,14 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - VOICE-TAKES and LISTEN-FIRST, fixes after the Mac test
+- Mac test of the first version (6 names): 3 tries took about 30 s per video against 14 s with one, worker peak 21 GB against 17 GB.
+- Tries stop once one is heard exactly right (only the name, confidence at least 0.8, at most 0.5 s of sound after it). After the choice Whisper is unloaded and the graphics memory given back, before the lip sync.
+- A try more than 1.5 times as long as the middle one is passed over: noise after the name made a preview fail as "too long to speak".
+- The audio of a preview is kept, so the video of that row says exactly what was approved. A new preview speaks anew; a failed one keeps nothing.
+- A failed preview returns `preview.message` and the wizard shows it.
+- Open: the gain in time and memory is not measured yet.
+
 ## 2026-12-23 - LISTEN-FIRST (approved by the Admin: "Better voice and mouth")
 - `POST /batches/{id}/voices` has the worker speak waiting rows (draft or paused batch, at most 50 at a time, `again` replaces the audio), `GET /batches/{id}/voices?row=` says which can be heard, `GET /batches/{id}/rows/{row}/voice` streams the audio (never cached by the browser). The render uses that same audio.
 - Builds on the VOICES-FIRST cache: same files, same deletion rules. Whether a row can be heard is read from storage, so there is no migration. Consent is checked before anything is spoken. The preview row is left out: it is heard in the preview.

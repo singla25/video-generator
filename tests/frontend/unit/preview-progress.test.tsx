@@ -276,6 +276,16 @@ describe('local-mode first-run note', () => {
     expect(noteTexts()).not.toContain(LOCAL_NOTE);
   });
 
+  it('says why a preview failed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const message = 'The name takes too long to say within the video.';
+    serve({ preview: { status: 'FAILED', approved: false, message } });
+    await openWizard();
+    expect(
+      await screen.findByText(`The preview could not be made. ${message} Try again.`),
+    ).toBeInTheDocument();
+  });
+
   it.each([
     ['READY', preview('READY')],
     ['FAILED', preview('FAILED')],

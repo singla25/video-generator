@@ -90,11 +90,14 @@ class VoicesFirst:
         self._page = page
         self._ahead = ahead  # False: only use audio a person asked to hear, prepare nothing
 
-    def for_row(
-        self, batch_id: UUID, row_id: UUID, template_key: str
-    ) -> Callable[[str, Path, Path], float]:
-        """A stand-in for ``VoiceCloner.synthesize`` for one row."""
-        return partial(self.speech_for, batch_id, row_id, template_key)
+    def for_row(self, job: RowJob, *, fresh: bool = False) -> Callable[[str, Path, Path], float]:
+        """A stand-in for ``VoiceCloner.synthesize`` for one row.
+
+        ``fresh`` is for a preview: the name is spoken anew and that audio is kept, so the row's
+        video says exactly what was approved.
+        """
+        speak = self._speak_fresh if fresh else self.speech_for
+        return partial(speak, job.batch_id, job.row_id, job.template.video_key)
 
     def speech_for(
         self,
@@ -116,6 +119,21 @@ class VoicesFirst:
             return seconds
         self._keep(key, out, seconds)
         self._speak_waiting(batch_id, template_key, sample)
+        return seconds
+
+    def _speak_fresh(
+        self,
+        batch_id: UUID,
+        row_id: UUID,
+        template_key: str,
+        text: str,
+        sample: Path,
+        out: Path,
+    ) -> float:
+        key = speech_key(batch_id, row_id, template_key, text)
+        seconds = self._voice.synthesize(text, sample, out)
+        self._storage.delete(key)  # an earlier preview; a second write would get another name
+        self._keep(key, out, seconds)
         return seconds
 
     def speak_rows(self, batch_id: UUID, row_ids: Sequence[UUID]) -> None:
@@ -145,9 +163,13 @@ class VoicesFirst:
         if batch_done:
             self.forget_batch(job.batch_id)
         elif update.status != "QUEUED":
-            words = spoken_words(job, self._suffix)
-            key = speech_key(job.batch_id, job.row_id, job.template.video_key, words)
-            delete_stored(self._storage, [key])
+            self.forget_row(job)
+
+    def forget_row(self, job: RowJob) -> None:
+        """Remove the audio of one row, so that the next attempt speaks the name anew."""
+        words = spoken_words(job, self._suffix)
+        key = speech_key(job.batch_id, job.row_id, job.template.video_key, words)
+        delete_stored(self._storage, [key])
 
     def forget_batch(self, batch_id: UUID) -> None:
         """Remove whatever is left of a finished or deleted batch."""

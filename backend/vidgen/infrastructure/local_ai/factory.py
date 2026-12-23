@@ -98,7 +98,13 @@ def build_ai_adapters(settings: Settings) -> AiAdapters:
     stt = FasterWhisperSpeechToText(whisper_weights_dir(root, settings.whisper_size))
     voice: ChatterboxVoiceCloner | BestOfTakes = ChatterboxVoiceCloner(root / CHATTERBOX_DIR)
     if settings.voice_takes > 1:
-        voice = BestOfTakes(voice, stt, takes=settings.voice_takes, suffix=settings.spoken_suffix)
+        voice = BestOfTakes(
+            voice,
+            stt,
+            takes=settings.voice_takes,
+            suffix=settings.spoken_suffix,
+            tidy=partial(release_models, stt),
+        )
     lipsync = MuseTalkLipSyncer(root / MUSETALK_DIR, guard=guard)
     high = None
     if settings.latentsync_dir is not None:

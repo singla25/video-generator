@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import wave
 from pathlib import Path
@@ -24,7 +25,13 @@ Heard = list[tuple[str, float]] | Exception
 class Voice:
     """Take n lasts n/10 s, so a test can tell which one was kept."""
 
-    def __init__(self, fails: tuple[int, ...] = (), empty: tuple[int, ...] = ()) -> None:
+    def __init__(
+        self,
+        fails: tuple[int, ...] = (),
+        empty: tuple[int, ...] = (),
+        lasts: tuple[float, ...] = (0.1, 0.2, 0.3),
+    ) -> None:
+        self.lasts = lasts
         self.calls = 0
         self.released = 0
         self.warmed = 0
@@ -34,8 +41,9 @@ class Voice:
         self.calls += 1
         if self.calls in self.fails:
             raise RuntimeError(f"voice died saying {text}")
-        write_wav(out, self.calls / 10)
-        return 0.0 if self.calls in self.empty else self.calls / 10
+        seconds = self.lasts[self.calls - 1]
+        write_wav(out, seconds)
+        return 0.0 if self.calls in self.empty else seconds
 
     def warm_up(self) -> None:
         self.warmed += 1
@@ -93,7 +101,7 @@ def test_the_first_take_wins_a_tie(tmp_path: Path) -> None:
 
 
 def test_the_listener_is_never_told_the_name(tmp_path: Path) -> None:
-    ears = Ears(*[[("राहुल", 0.8)]] * 3)
+    ears = Ears(*[[("राहुल", 0.7)]] * 3)
     speak(Voice(), ears, tmp_path)
     assert ears.hints == [None, None, None]
 
@@ -101,6 +109,27 @@ def test_the_listener_is_never_told_the_name(tmp_path: Path) -> None:
 def test_the_honorific_does_not_count_as_the_name(tmp_path: Path) -> None:
     ears = Ears([("जी", 1.0)], [("राहुल", 0.4)], [("जी", 1.0)])
     assert speak(Voice(), ears, tmp_path) == 2
+
+
+def test_a_take_heard_exactly_and_surely_ends_the_tries(tmp_path: Path) -> None:
+    voice = Voice()
+    assert speak(voice, Ears([("राहुल", 0.6)], [("राहुल", 0.9), ("जी", 0.9)]), tmp_path) == 2
+    assert voice.calls == 2
+
+
+def test_a_take_with_extra_sounds_is_not_clear_enough_to_stop(tmp_path: Path) -> None:
+    voice = Voice()
+    extra = [("राहुल", 0.9), ("जी", 0.9), ("हाँ", 0.9)]
+    speak(voice, Ears(extra, extra, extra), tmp_path)
+    assert voice.calls == 3
+
+
+def test_a_take_that_goes_on_long_after_the_name_is_passed_over(tmp_path: Path) -> None:
+    """The name is heard surely, but noise follows it: it would not fit into the video."""
+    voice = Voice(lasts=(4.0, 1.0, 1.1))
+    ears = Ears([("राहुल", 0.99)], [("राहुल", 0.5)], [("राहुल", 0.6)])
+    assert speak(voice, ears, tmp_path) == 11
+    assert voice.calls == 3
 
 
 # ---- negative ---------------------------------------------------------------------------
@@ -169,6 +198,16 @@ def test_at_least_one_take_is_needed(takes: int) -> None:
         BestOfTakes(Voice(), Ears(), takes=takes, suffix="")
 
 
+def test_memory_is_given_back_after_the_choice_even_when_every_take_fails(tmp_path: Path) -> None:
+    tidied: list[bool] = []
+    for voice in (Voice(), Voice(fails=(1, 2, 3))):
+        ears = Ears([("राहुल", 0.9)])
+        chooser = BestOfTakes(voice, ears, takes=3, suffix=SUFFIX, tidy=lambda: tidied.append(True))
+        with contextlib.suppress(RuntimeError):
+            chooser.synthesize(TEXT, tmp_path / "ref.wav", tmp_path / "speech.wav")
+    assert tidied == [True, True]
+
+
 # ---- models and wiring ------------------------------------------------------------------
 
 
@@ -186,5 +225,6 @@ def test_local_mode_makes_three_takes_unless_told_otherwise(tmp_path: Path) -> N
     assert make_settings(tmp_path).voice_takes == 3
     many = build_ai_adapters(make_settings(tmp_path, ai_mode="local"))
     assert isinstance(many.voice, BestOfTakes)
+    many.voice._tidy()  # unloads the listener without failing when nothing is loaded
     one = build_ai_adapters(make_settings(tmp_path, ai_mode="local", voice_takes=1))
     assert isinstance(one.voice, ChatterboxVoiceCloner)

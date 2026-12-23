@@ -195,7 +195,7 @@ class RowRenderer:
         if self._storage.exists(key):
             return key  # the worker died after storing the file but before saving the status
         with (
-            self._video(run, self._speech) as video,
+            self._video(run) as video,
             run.stage(STAGE_PUBLISH),
             video.open("rb") as handle,
         ):
@@ -212,13 +212,19 @@ class RowRenderer:
         try:
             self._ensure_allowed(job)
             key = PREVIEW_KEY.format(batch_id=batch_id)
-            with self._video(run) as video, run.stage(STAGE_PUBLISH), video.open("rb") as handle:
+            with (
+                self._video(run, fresh=True) as video,
+                run.stage(STAGE_PUBLISH),
+                video.open("rb") as handle,
+            ):
                 self._storage.delete(key)  # a new preview replaces the old one
                 stored = self._storage.write(key, handle)
         except Exception as exc:
             kind, code = classify_failure(exc, publishing=run.stage_name == STAGE_PUBLISH)
             if self._config.retry.should_retry(kind, attempt):
                 return RowOutcome(RowOutcomeKind.RETRY, code, self._config.retry.delay_seconds)
+            if self._speech is not None:
+                self._speech.forget_row(job)
             self._preview_sink.preview_failed(batch_id, code)
             clear_stage(self._stage_reporter, batch_id)
             return RowOutcome(RowOutcomeKind.FAILED, code)
@@ -237,13 +243,13 @@ class RowRenderer:
             raise DomainError(FailureCode.CONTENT_LOCK_VIOLATION)
 
     @contextmanager
-    def _video(self, run: Run, speech: VoicesFirst | None = None) -> Iterator[Path]:
+    def _video(self, run: Run, *, fresh: bool = False) -> Iterator[Path]:
         """Produce the finished video in a temporary folder that is always removed."""
         with TemporaryDirectory(prefix="vidgen-row-") as folder:
-            yield self._produce_video(run, Path(folder), speech)
+            yield self._produce_video(run, Path(folder), fresh)
 
-    def _produce_video(self, run: Run, folder: Path, cache: VoicesFirst | None) -> Path:
-        """tts -> lipsync -> encode -> check. Returns the path of the checked output."""
+    def _produce_video(self, run: Run, folder: Path, fresh: bool) -> Path:
+        """tts -> lipsync -> encode -> check. ``fresh``: do not use audio that was kept."""
         job = run.job
         slots = job.template.slots  # sorted by start; the primary slot is one of them
         assert slots  # noqa: S101 - guaranteed by _ensure_allowed
@@ -256,11 +262,8 @@ class RowRenderer:
             shutil.copyfileobj(source, target)  # streamed: a template can be up to 500 MB
         speech = folder / "speech.wav"
         with run.stage("tts"):
-            voice = (
-                self._voice.synthesize
-                if cache is None
-                else cache.for_row(job.batch_id, job.row_id, job.template.video_key)
-            )
+            kept = self._speech
+            voice = kept.for_row(job, fresh=fresh) if kept else self._voice.synthesize
             words = spoken_words(job, self._config.spoken_suffix)
             seconds = synthesize(voice, words, template, speech)
         plans = [slot_plan(slot, seconds, self._config) for slot in slots]

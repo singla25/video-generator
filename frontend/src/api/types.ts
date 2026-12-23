@@ -76,6 +76,8 @@ export interface Preview {
   status: PreviewState;
   approved: boolean;
   stage?: PreviewStage | null;
+  /** Why a failed preview failed, in plain words. Absent from older servers. */
+  message?: string;
   suggested_spoken_name?: string | null;
   spoken_name?: string | null;
   spoken_name_confirmed?: boolean;

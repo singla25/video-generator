@@ -8,7 +8,7 @@ from typing import Annotated, Any
 from pydantic import BaseModel, Field, StrictInt, StringConstraints
 
 from vidgen.domain.stats import StatusCounts
-from vidgen.ports.batches import DayStat, RowView
+from vidgen.ports.batches import PREVIEW_FAILED, DayStat, RowView
 from vidgen.services.batch_queries import failure_message
 from vidgen.services.batch_views import BatchReport, BatchStatus, BatchView, RowsPage
 
@@ -110,6 +110,9 @@ def _preview_json(view: BatchView) -> dict[str, Any]:
         "approved": view.preview_approved,
         "stage": view.preview_stage,
     }
+    failure = view.record.preview.failure_code
+    if failure and view.preview_status == PREVIEW_FAILED:
+        body["message"] = failure_message(failure)
     if not view.spelling_required:
         return body
     spoken = view.record.preview.spoken_name

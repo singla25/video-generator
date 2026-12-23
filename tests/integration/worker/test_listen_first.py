@@ -75,6 +75,28 @@ def test_one_failing_name_does_not_stop_the_others(world) -> None:  # type: igno
     assert world.events[-1] == "voice out"
 
 
+def test_the_video_of_the_preview_row_says_what_the_preview_said(world) -> None:  # type: ignore[no-untyped-def]
+    world.renderer.render_preview(world.batch_id, world.rows[2])
+    assert len(kept(world)) == 1
+    world.renderer.render(world.batch_id, world.rows[2])
+    assert world.voice.texts == ["Asha Verma"]  # spoken once, for the preview
+    assert kept(world) == []
+
+
+def test_a_new_preview_is_spoken_anew_and_replaces_the_audio(world) -> None:  # type: ignore[no-untyped-def]
+    for _ in range(2):
+        world.renderer.render_preview(world.batch_id, world.rows[2])
+    assert world.voice.texts == ["Asha Verma"] * 2
+    assert len(kept(world)) == 1
+
+
+def test_a_failed_preview_keeps_no_audio(world) -> None:  # type: ignore[no-untyped-def]
+    """Audio that does not fit into the video must not make the row fail as well."""
+    world.voice.seconds = 60.0
+    world.renderer.render_preview(world.batch_id, world.rows[2])
+    assert kept(world) == []
+
+
 def test_the_queue_message_reaches_the_voice_job(world) -> None:  # type: ignore[no-untyped-def]
     broker = StubBroker()
     actors = register_actors(broker, world.renderer, WorkerConfig(), voices=world.renderer.speech)

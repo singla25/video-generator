@@ -38,7 +38,8 @@ Model rule: decisions, audits and reviews by Opus or Fable; building and testing
 Not started. See `docs/ROADMAP.md`. The Kaggle proposal is `docs/plans/cloud-gpu-worker.md`.
 
 ## Small backlog
-- **BL-13:** a screen to review and edit the spoken spellings before a batch starts. Design idea in `docs/plans/bl11-spellings-for-all-rows.md`.
+- Names in other scripts (accented Latin, Arabic, CJK, emoji) are rejected today. Keep unless the Admin wants them (was D8).
+- Remove the dead code in `docs/reports/DEAD-CODE-EVIDENCE-2026-12-07.md` (was D9, needs the Admin's yes).
 - A per-template switch for the spoken "जी" (needs a migration).
 - The first auto-delete pass runs while the worker starts, so a very large backlog could delay a shutdown (noted in #69).
 - Clean up the Docker test images `vidgen-t3test-*` in the test teardown (proposed, never started).

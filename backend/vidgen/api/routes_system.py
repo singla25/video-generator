@@ -12,8 +12,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from vidgen.api.deps import container, require_session
 from vidgen.ports import JobQueue
 from vidgen.services.schema_check import SchemaCheck
+from vidgen.settings import Settings
 
 logger = logging.getLogger(__name__)
+
+BYTES_PER_MB = 1024 * 1024
 
 router = APIRouter(prefix="/system", tags=["system"], dependencies=[Depends(require_session)])
 
@@ -52,6 +55,18 @@ def _spoken_suffix(raw: str) -> str:
     return raw.strip()
 
 
+def _limits(settings: Settings) -> dict[str, float]:
+    """What an upload may hold and how long batches are kept, for the Settings page."""
+    return {
+        "min_video_seconds": settings.min_video_seconds,
+        "max_video_seconds": settings.max_video_seconds,
+        "max_video_mb": settings.max_video_bytes // BYTES_PER_MB,
+        "max_sheet_rows": settings.max_sheet_rows,
+        "max_name_characters": settings.max_name_graphemes,
+        "retention_days": settings.retention_days,
+    }
+
+
 @router.get("/status")
 def system_status(request: Request) -> dict[str, Any]:
     """Worker liveness, queue depth, Redis reachability and the schema state."""
@@ -69,6 +84,7 @@ def system_status(request: Request) -> dict[str, Any]:
         "redis_ok": redis_ok,
         "ai_mode": app.settings.ai_mode,
         "spoken_suffix": _spoken_suffix(app.settings.spoken_suffix),
+        "limits": _limits(app.settings),
     }
     if app.settings.lipsync_high_available:  # left out where only the standard one exists
         body["lipsync_high_available"] = True

@@ -23,6 +23,7 @@ MANIFEST_COLUMNS = (
     "render_seconds",
 )
 COMPLETED = "COMPLETED"
+EXCEL_UTF8_MARK = "\ufeff"  # without it Excel shows Hindi names as garbage
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,7 @@ def manifest_row(row: RowView) -> ManifestRow:
 def build_manifest_csv(rows: Iterable[ManifestRow]) -> str:
     """CSV text with a header and one line per row in sheet order; formulas are neutralised."""
     buffer = io.StringIO(newline="")
+    buffer.write(EXCEL_UTF8_MARK)
     writer = csv.writer(buffer, lineterminator="\n")
     writer.writerow(MANIFEST_COLUMNS)
     for row in sorted(rows, key=lambda r: r.row_number):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import string
+import unicodedata
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
@@ -16,6 +17,8 @@ ZWJ = "\u200d"
 _JOINERS = frozenset({ZWJ, ZWNJ})
 _ALLOWED_PUNCTUATION = frozenset(" .-'")
 _ASCII_LETTERS = frozenset(string.ascii_letters)
+# Excel and phones type these instead of a plain apostrophe.
+_APOSTROPHES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u02bc": "'"})
 _DEVANAGARI_START = 0x0900
 _DEVANAGARI_END = 0x097F
 # Danda marks and Devanagari digits are not name characters.
@@ -78,6 +81,21 @@ def count_graphemes(text: str) -> int:
     return sum(1 for _ in _GRAPHEME.finditer(text))
 
 
+def plain_apostrophes(text: str) -> str:
+    """``text`` with typographic apostrophes written as the plain one."""
+    return text.translate(_APOSTROPHES)
+
+
+def _has_letter(text: str) -> bool:
+    """True if there is something to say: at least one letter, not only marks or punctuation."""
+    return any(unicodedata.category(char).startswith("L") for char in text)
+
+
+def _only_punctuation(text: str) -> bool:
+    """True for a name such as "---" or ".": allowed characters, but nothing to say."""
+    return not _has_letter(text) and not _has_bad_characters(text)
+
+
 def effective_spoken_name(name: str, spoken_name: str | None) -> str:
     """Return the trimmed spoken name, falling back to the trimmed name."""
     spoken = (spoken_name or "").strip()
@@ -119,7 +137,7 @@ def _name_faults(text: str, rules: RowRules) -> set[FailureCode]:
 
 def spoken_name_ok(text: str, rules: RowRules) -> bool:
     """True if ``text`` passes the same checks as a spoken name read from the sheet."""
-    return bool(text.strip()) and not _name_faults(text.strip(), rules)
+    return _has_letter(text) and not _name_faults(text.strip(), rules)
 
 
 class RowValidator:
@@ -133,13 +151,16 @@ class RowValidator:
         """Validate ``row`` against the rules and the rows seen so far."""
         name, raw_id = row.name.strip(), row.id_.strip()
         found: set[FailureCode] = set()
-        if not name:
+        if not name or _only_punctuation(name):
             found.add(FailureCode.INVALID_ROW_EMPTY_NAME)
         if not raw_id:
             found.add(FailureCode.INVALID_ROW_EMPTY_ID)
         found |= _name_faults(name, self._rules)
-        if row.spoken_name and row.spoken_name.strip():
-            found |= _name_faults(row.spoken_name.strip(), self._rules)
+        spoken = (row.spoken_name or "").strip()
+        if spoken:
+            found |= _name_faults(spoken, self._rules)
+            if _only_punctuation(spoken):
+                found.add(FailureCode.INVALID_ROW_EMPTY_NAME)
 
         key = id_key(raw_id)
         duplicate_of = self._first_row_by_key.get(key) if raw_id else None

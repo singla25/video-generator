@@ -177,7 +177,7 @@ def test_zip_during_rendering_contains_only_what_is_done_so_far(env: Env, db: En
 
 def read_csv(text: str) -> list[list[str]]:
     """Parse CSV text."""
-    return list(csv.reader(io.StringIO(text)))
+    return list(csv.reader(io.StringIO(text.removeprefix("\ufeff"))))
 
 
 def test_failures_csv_lists_failed_and_skipped_rows_with_code_and_message(

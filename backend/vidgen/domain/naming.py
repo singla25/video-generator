@@ -56,6 +56,12 @@ def output_file_name(raw_id: str) -> str:
     return stem + FILE_EXTENSION
 
 
+def zip_file_name(title: str | None, folder: str | None, batch_id: str) -> str:
+    """Download name of a batch: its own name, else its folder, else its ID."""
+    stem = _sanitise(unicodedata.normalize("NFC", (title or folder or "").strip()))
+    return f"{stem or f'batch-{batch_id}'}.zip"
+
+
 def default_folder_name(day: date, valid_rows: int) -> str:
     """Return ``YYYY-MM-DD-<valid rows>``; a batch needs at least one valid row."""
     if valid_rows < 1:

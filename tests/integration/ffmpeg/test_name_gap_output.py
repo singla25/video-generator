@@ -168,3 +168,10 @@ def test_zero_gap_output_keeps_the_template_length(
     """DD-34 default: gap 0.0 gives the same length as the template, within 50 ms."""
     out = render_with_gap(tmp_path / "nogap", encoder, shared_template, 0.0)
     assert abs(duration_of(out) - duration_of(shared_template)) <= 0.05
+
+
+def test_stretch_audio_shortens_the_speech_by_the_planned_factor(tmp_path: Path) -> None:
+    speech = make_tone_wav(tmp_path / "speech.wav", 2.0)
+    out = tmp_path / "faster.wav"
+    FfmpegVideoEncoder(FFMPEG).stretch_audio(speech, 0.85, out)
+    assert abs(duration_of(out) - 1.7) < 0.03

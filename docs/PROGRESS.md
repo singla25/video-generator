@@ -44,6 +44,7 @@ Add one row to the timeline after every merged PR or real run that matters. Toda
 | 2026-12-22 | Old chats moved into one project. The Admin asked to move the AI off the Mac, to Kaggle; after reading the proposal they chose to ask Kaggle for written permission first | DD-59, #71 |
 | 2026-12-22 | Audit fixes: deleted batches, long-paused batches, spelling check, batch and row editing, log-only quality checks | #73 to #79 |
 | 2026-12-23 | Faster renders, AI mark moved to file metadata, lip sync fix and higher-quality option. The Admin set the three versions | #80 to #83, DD-60 |
+| 2026-12-23 | Whole-app test on the Mac and competitor comparison. Voices first, three tries per name, MediaPipe faces, fixes for rejected videos, mouth freeze, stuck batch, slow preview and dashboard problems. Not yet run together on the Mac | #84 to #93 |
 
 ## Measured numbers
 | What | Result | Source |

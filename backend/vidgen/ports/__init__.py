@@ -1,5 +1,6 @@
 """Port interfaces (Protocols) that services depend on."""
 
+from vidgen.ports.audio import AudioStretcher
 from vidgen.ports.batches import (
     BatchRecord,
     BatchStore,
@@ -44,6 +45,7 @@ from vidgen.ports.rows import PreviewSink, RowStore
 from vidgen.ports.warmup import Warmable
 
 __all__ = [
+    "AudioStretcher",
     "AuditEntry",
     "AuditRepository",
     "BatchRecord",

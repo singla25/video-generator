@@ -97,3 +97,7 @@ Newest first. One entry per task.
 ## 2026-12-23 — Version 1, 2 and 3 plan
 - GOAL, ROADMAP, PLAN, STATE, CHECKPOINTS and PROGRESS now follow the Admin's three versions, checked against `main` (dbeab43) and open PRs #84, #85. Docs only, no tests.
 - Open: the Mac test and competitor findings are not in PLAN yet.
+
+## 2026-12-23 — Status and plan after #84 to #93
+- PLAN now maps the Mac test and competitor findings to what is merged and what is left; STATE, ROADMAP, PROGRESS and CHECKPOINTS updated to `main` adc6f70. Docs only, no tests.
+- Open: combined `main` not run on the Mac; #94, #95, #96 conflict and wait for a Mac check.

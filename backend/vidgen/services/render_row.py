@@ -61,7 +61,7 @@ from vidgen.services.render_support import (
     logger,
     write_manifest,
 )
-from vidgen.services.slot_passes import encode_slots, lip_sync_slots
+from vidgen.services.slot_passes import encode_slots, lip_sync_slots, lipsync_for
 from vidgen.services.spoken_text import spoken_text
 from vidgen.services.storage_cleanup import delete_stored
 
@@ -78,6 +78,7 @@ class RowRenderer:
         storage: Storage,
         voice: VoiceCloner,
         lipsync: LipSyncer,
+        lipsync_high: LipSyncer | None = None,
         encoder: VideoEncoder,
         quality: QualityChecker,
         name_check: Callable[[Path, OutputExpectation, str], None] | None = None,
@@ -92,6 +93,7 @@ class RowRenderer:
         self._storage = storage
         self._voice = voice
         self._lipsync = lipsync
+        self._lipsync_high = lipsync_high
         self._encoder = encoder
         self._quality = quality
         self._name_check = name_check
@@ -247,7 +249,8 @@ class RowRenderer:
             seconds = self._synthesize(spoken, template, speech)
         plans = [self._slot_plan(slot, seconds) for slot in slots]
         with run.stage("lipsync"):
-            synced = lip_sync_slots(self._lipsync, template, speech, slots, folder)
+            lipsync = lipsync_for(job.lipsync_quality, self._lipsync, self._lipsync_high)
+            synced = lip_sync_slots(lipsync, template, speech, slots, folder)
         label = folder / "label.png"
         height = job.template.height
         if self._config.label_style == "band":

@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     modal_rate_per_second: float = Field(default=DEFAULT_MODAL_RATE_PER_SECOND, gt=0)
     local_ai_weights_dir: Path = Path("./models")
     whisper_size: Literal["small", "medium"] = "small"  # local speech-to-text model size
+    latentsync_dir: Path | None = None  # LatentSync home folder; offers the "high" lip sync
     modal_whisper_size: Literal["small", "medium"] = "medium"  # GPU app model size
 
     # Upload limits
@@ -142,6 +143,11 @@ class Settings(BaseSettings):
         if self.min_video_seconds >= self.max_video_seconds:
             raise ValueError("min_video_seconds must be below max_video_seconds")
         return self
+
+    @property
+    def lipsync_high_available(self) -> bool:
+        """Whether a batch may ask for the higher-quality lip sync."""
+        return self.ai_mode == "local" and self.latentsync_dir is not None
 
     def encryption_key_bytes(self) -> bytes:
         """The AES-256 key decoded from its hex setting."""

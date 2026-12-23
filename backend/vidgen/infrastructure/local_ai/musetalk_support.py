@@ -48,7 +48,7 @@ def timed(step: str) -> Iterator[None]:
         log_event(logger, "stage finished", stage=step, duration_ms=duration_ms)
 
 
-def run_tool(command: list[str]) -> str:
+def run_tool(command: list[str], env: dict[str, str] | None = None) -> str:
     """Run an ffmpeg-family command; raise ``LocalAiError`` with a short tail on failure."""
     try:
         done = subprocess.run(  # noqa: S603 - fixed argument list, no shell
@@ -58,6 +58,7 @@ def run_tool(command: list[str]) -> str:
             check=True,
             timeout=TOOL_TIMEOUT_S,
             stdin=subprocess.DEVNULL,
+            env=env,
         )
     except subprocess.CalledProcessError as exc:
         raise LocalAiError(f"{command[0]} failed: {exc.stderr[-STDERR_TAIL_CHARS:]}") from exc

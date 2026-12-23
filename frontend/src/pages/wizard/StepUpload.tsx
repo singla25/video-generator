@@ -10,6 +10,7 @@ import { ErrorState, Skeleton } from '../../components/states';
 import { UploadFeedback } from '../../components/UploadFeedback';
 import { hasDevanagari, templateLabel } from '../../format';
 import { DataClassChoice, dataClassReady, type DataClassState } from './DataClassChoice';
+import { LipSyncChoice } from './LipSyncChoice';
 import { sheetProblem } from './rules';
 
 interface Props {
@@ -17,6 +18,8 @@ interface Props {
   templateId: string;
   dataClass: DataClassState;
   onDataClass: (next: DataClassState) => void;
+  highLipSync: boolean;
+  onHighLipSync: (high: boolean) => void;
   onChange: (file: File | null, templateId: string) => void;
   onInspected: (inspection: SheetInspection) => void;
 }
@@ -29,6 +32,8 @@ export function StepUpload({
   templateId,
   dataClass,
   onDataClass,
+  highLipSync,
+  onHighLipSync,
   onChange,
   onInspected,
 }: Props) {
@@ -126,6 +131,7 @@ export function StepUpload({
         )}
       </div>
       <DataClassChoice value={dataClass} onChange={onDataClass} />
+      <LipSyncChoice high={highLipSync} onChange={onHighLipSync} />
       {problem && (
         <p role="alert" className="text-sm text-status-failed">
           {problem}

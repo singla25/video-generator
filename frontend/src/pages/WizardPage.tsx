@@ -34,6 +34,7 @@ function Wizard({ initial }: { initial: Initial }) {
     dataClass: 'real',
     confirmDemo: false,
   });
+  const [highLipSync, setHighLipSync] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [inspection, setInspection] = useState<SheetInspection | null>(null);
 
@@ -56,6 +57,13 @@ function Wizard({ initial }: { initial: Initial }) {
     setDataClass(next);
   }
 
+  // The lip sync is fixed when the batch is created, so a change means a new batch.
+  function changeLipSync(next: boolean) {
+    setBatchId(null);
+    setReport(null);
+    setHighLipSync(next);
+  }
+
   function validated(batch: Batch) {
     setBatchId(batch.id);
     setReport(batch.report ?? null);
@@ -70,6 +78,8 @@ function Wizard({ initial }: { initial: Initial }) {
           templateId={templateId}
           dataClass={dataClass}
           onDataClass={changeDataClass}
+          highLipSync={highLipSync}
+          onHighLipSync={changeLipSync}
           onChange={changeInputs}
           onInspected={(found) => {
             setInspection(found);
@@ -83,6 +93,7 @@ function Wizard({ initial }: { initial: Initial }) {
           file={file}
           templateId={templateId}
           dataClass={dataClass}
+          highLipSync={highLipSync}
           batchId={batchId}
           report={report}
           onValidated={validated}

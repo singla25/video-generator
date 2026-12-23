@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import gc
 import logging
 import math
 import os
+import sys
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 from vidgen.infrastructure.fakes import (
@@ -15,6 +18,7 @@ from vidgen.infrastructure.fakes import (
     FakeVoiceCloner,
 )
 from vidgen.infrastructure.local_ai.guard import SingleRenderGuard
+from vidgen.infrastructure.local_ai.latentsync import LatentSyncLipSyncer
 from vidgen.infrastructure.local_ai.lipsync import MuseTalkLipSyncer
 from vidgen.infrastructure.local_ai.stt import FasterWhisperSpeechToText
 from vidgen.infrastructure.local_ai.transliterate import QwenTransliterator
@@ -66,6 +70,19 @@ class AiAdapters:
     transliterator: Transliterator
     voice: VoiceCloner
     lipsync: LipSyncer
+    lipsync_high: LipSyncer | None = None
+
+
+def release_models(*models: object) -> None:
+    """Unload every model that can be unloaded and give the graphics memory back."""
+    for model in models:
+        release = getattr(model, "release", None)
+        if callable(release):
+            release()
+    gc.collect()
+    torch = sys.modules.get("torch")
+    if torch is not None and torch.backends.mps.is_available():
+        torch.mps.empty_cache()
 
 
 def build_ai_adapters(settings: Settings) -> AiAdapters:
@@ -79,11 +96,23 @@ def build_ai_adapters(settings: Settings) -> AiAdapters:
         )
     os.environ.update(OFFLINE_ENV)
     root = settings.local_ai_weights_dir
+    guard = SingleRenderGuard()
+    stt = FasterWhisperSpeechToText(whisper_weights_dir(root, settings.whisper_size))
+    voice = ChatterboxVoiceCloner(root / CHATTERBOX_DIR)
+    lipsync = MuseTalkLipSyncer(root / MUSETALK_DIR, guard=guard)
+    high = None
+    if settings.latentsync_dir is not None:
+        high = LatentSyncLipSyncer(
+            settings.latentsync_dir,
+            guard=guard,
+            free_memory=partial(release_models, stt, voice, lipsync),
+        )
     return AiAdapters(
-        stt=FasterWhisperSpeechToText(whisper_weights_dir(root, settings.whisper_size)),
+        stt=stt,
         transliterator=QwenTransliterator(root / QWEN_DIR),
-        voice=ChatterboxVoiceCloner(root / CHATTERBOX_DIR),
-        lipsync=MuseTalkLipSyncer(root / MUSETALK_DIR, guard=SingleRenderGuard()),
+        voice=voice,
+        lipsync=lipsync,
+        lipsync_high=high,
     )
 
 

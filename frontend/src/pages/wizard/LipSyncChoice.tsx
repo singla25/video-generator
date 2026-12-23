@@ -16,9 +16,12 @@ export function LipSyncChoice({ high, demo, onChange }: Props) {
   return (
     <div>
       <label className="flex items-center gap-2 text-sm font-semibold">
-        <input type="checkbox" checked={demo && high}
+        <input
+          type="checkbox"
+          checked={demo && high}
           disabled={!demo}
-          onChange={(e) => onChange(e.target.checked)} />
+          onChange={(e) => onChange(e.target.checked)}
+        />
         {HIGH_LIPSYNC_LABEL}
       </label>
       <p className="pl-6 text-sm text-muted">

@@ -1,44 +1,41 @@
 # PLAN: the next steps
 
-Updated: 2026-12-22. Covers roadmap steps R2 to R7 (`docs/ROADMAP.md`). This is the project's one to-do list; finished steps move to `docs/PROGRESS.md`.
-Model rule (DD-58): decisions, audits and reviews by Opus or Fable; building and testing by Sonnet at medium effort.
+Updated: 2026-12-23. Versions are defined in `docs/GOAL.md` and ordered in `docs/ROADMAP.md`. This is the project's one to-do list; finished steps move to `docs/PROGRESS.md`.
+Model rule: decisions, audits and reviews by Opus or Fable; building and testing by Sonnet at medium effort (DD-58). On 2026-12-23 the Admin asked for the Mac test and competitor threads to use Opus 5.6 at high effort.
 
-## Now: finish the Mac pilot (G1)
-| # | Step | Who | Done when |
-|---|---|---|---|
-| N1 | On the Mac: `git pull`, apply the guard, move the old database backup out of the project folder | Admin | guard active, one normal commit works |
-| N2 | Real run of 10-20 **demo** rows on `vidgen_demo` with `scripts/dev_up.sh` (steps below) | Admin, or a thread connected to the Mac | report in `docs/reports/`; C-03 and C-06 updated |
-| N3 | Fix the stale numbers on the Overview page after login (BL-10), test first | tester, then frontend-dev | PR merged |
-| N4 | Look at the dashboard during N2: design sign-off (C-08), and check that each finished row shows its download link (BL-9) | Admin | yes or a list of changes |
-| N5 | Approve the REQ-001 and ADR-010 wording (D5), then edit both files | Admin yes, then a docs PR | documents match the code |
-| N6 | Re-audit C-01 to C-13 with a strong model | audit thread | G1 called complete, or the gaps listed |
-
-### How to do the real run (N2)
-1. Close other apps. The local AI needs up to about 20 GB and the last run used 15 GB of swap.
-2. `docker compose up -d` (PostgreSQL and Redis only).
-3. `ENV_FILE=.env.demo DB_NAME=vidgen_demo VIDGEN_AI_MODE=local scripts/dev_up.sh`. Never use the `vidgen` database for a test: it holds real data.
-4. Upload the demo template and a sheet of 10-20 made-up names, preview, approve, run.
-5. Write down: false `OUTPUT_CHECK_FAILED` rows, wrong Qwen spellings, time per row, peak memory and swap.
-6. `scripts/dev_down.sh`. If good videos were rejected, set `VIDGEN_OUTPUT_CHECK_MODE=log_only` and tune the limits.
-
-## Next: move the AI off the Mac (G2, demo data only)
-On 2026-12-22 the Admin asked to run the models on Kaggle instead of the Mac and to reach a deployment stage. Kaggle's quoted terms
-allow only personal, non-commercial use, so the Admin chose to **ask Kaggle for written permission first** (DD-59). Nothing is built or
-rented until then. Details: `docs/plans/cloud-gpu-worker.md` ([#71](https://github.com/singla25/video-generator/pull/71)).
-| # | Step | Who | Done when |
-|---|---|---|---|
-| K0 | Send the question to Kaggle. The text is drafted for the Admin in the project thread "Plan Kaggle deployment" | Admin | Kaggle's written answer is recorded as a DD entry |
-| K0b | Decide what to do about the lip-sync weights (D2) | Admin | recorded as a DD entry |
-| After a yes | Steps for the Kaggle route | planning thread | the Admin approves them |
-| After a no | Go back to the options in the plan, including renting a GPU | Admin | a new choice is recorded |
-
-## Later (each needs a decision first)
-| # | Step | Needs |
+## Version 1: left to do without the Admin
+| # | Step | Done when |
 |---|---|---|
-| L1 | Build the quality gate (5-6 days estimated, plus a calibration run) | D6 |
-| L2 | Swap the lip-sync parts for licensed ones (G8) | D3 |
-| L3 | Move template analysis into the worker (ADR-014) | D7 |
-| L4 | Production: deployment, backups, monitoring, 1,000-row run, legal sign-off | G1 and G2 done, Admin |
+| W1 | Full test of the app on the Mac (thread "Test whole app on Mac") | findings added here |
+| W2 | Competitor comparison (thread "Compare app with competitors") | the gaps worth closing added here |
+| W3 | Compare MediaPipe and old face finding on the Mac (#85) | lips and beard compared, result on the PR |
+| W4 | Weak mouth movement and unclear names in the higher-quality option (seen: "Nikhil", "Tara") | better clips, or the limit written down |
+| W5 | 20-name demo batch in `enforce` mode, recording time, memory and swap (C-03, C-06) | report in `docs/reports/` |
+| W6 | Measure the name-heard check (#79, off by default): memory and false alarms | turned on, or left off with the reason |
+| W7 | Replace the non-commercial face models in the higher-quality option (LatentSync, InsightFace) | licensed finder, compared on the Mac. A new dependency needs a yes |
+| W8 | Fix stale Overview numbers after login (BL-10), test first | PR merged |
+| W9 | Showable: update the README, make a demo video from made-up data, list model licences | Admin has watched and read them |
+
+## Version 1: needs the Admin
+| # | What | Why |
+|---|---|---|
+| A1 | Merge #84, then #85 once compared (or allow merging when checks pass) | merges into `main` need a yes |
+| A2 | Watch the demo videos and say if the name and lips are good enough | only the Admin can accept quality |
+| A3 | Say yes to backing up and updating the real app's database (migrations 0004 and 0005) | it holds real data |
+| A4 | Sign off the dashboard design (C-08) | |
+| A5 | Keep `scripts/dev_up.sh` as the way to run, or fix the Docker app (ADR-014, move template analysis into the worker) | decides how others can try it |
+| A6 | Keep or remove the 0.25 s freeze after the name (DD-34) | visible in every video |
+| A7 | Approve the REQ-001 and ADR-010 wording, including the label change | documents should match the code |
+
+### Chores on the Mac (Admin)
+- Apply the hardened guard: `cp docs/patches/guard.hardened.py .claude/hooks/guard.py`, then test one commit.
+- Turn on branch protection for `main` (`python`, `frontend`, `e2e`).
+- Revoke the Modal token pasted in an old chat, if not done.
+- Move `vidgen-backup-before-0003.sql` out of the project folder, if still there.
+- Delete old merged branches (commands below).
+
+## Version 2 and 3
+Not started. See `docs/ROADMAP.md`. The Kaggle proposal is `docs/plans/cloud-gpu-worker.md`.
 
 ## Small backlog
 - **BL-13:** a screen to review and edit the spoken spellings before a batch starts. Design idea in `docs/plans/bl11-spellings-for-all-rows.md`.

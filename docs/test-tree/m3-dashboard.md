@@ -227,6 +227,8 @@ Not covered by automated tests: UI-AC1 visual fidelity (Admin sign-off, F7); UI-
 - ✅ Positive `TT-UI-AC9-P3` [unit] the prefix is /api — `unit/api-prefix.test.tsx`
 - ✅ Positive `TT-UI-AC9-P4` [unit] apiFetch builds <origin>/api/<path> for GET and for state-changing calls — `unit/api-prefix.test.tsx`
 - ✅ Positive `TT-UI-AC9-P5` [unit] every request the app makes while rendering the overview is under /api — `unit/api-prefix.test.tsx`
+- ✅ Positive `TT-UI-AC9-P6` [unit] the eye button shows the password and hides it again — `unit/auth.test.tsx`
+- ⚠️ Edge `TT-UI-AC9-E9` [unit] logging in masks the password again and the eye never submits — `unit/auth.test.tsx`
 - ❌ Negative `TT-UI-AC9-N1` [unit] wrong password shows the API message and stays on login — `unit/auth.test.tsx`
 - ❌ Negative `TT-UI-AC9-N2` [unit] a 429 shows a live countdown and disables the button until it ends — `unit/auth.test.tsx`
 - ❌ Negative `TT-UI-AC9-N3` [unit] a 401 from any call leads to the login screen — `unit/auth.test.tsx`

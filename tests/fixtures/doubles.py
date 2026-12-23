@@ -91,6 +91,11 @@ class InMemoryStorage:
         """Return True if any stored file lives under ``folder`` (T12 adds this to the port)."""
         return any(key.startswith(folder + "/") for key in self.files)
 
+    def delete_speech_folder(self, folder: str) -> None:
+        """Delete the stored audio under ``folder``."""
+        for key in [k for k in self.files if k.startswith(folder + "/") and k.endswith(".wav")]:
+            del self.files[key]
+
 
 class FakeJobQueue:
     """JobQueue double: records what would be handed to the workers."""

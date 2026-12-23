@@ -267,5 +267,6 @@ def suggest_spoken_name(ctx: BatchContext, uow: UnitOfWork, batch: BatchRecord) 
     row = uow.batches.get_row_by_id(batch.id, preview.row_id)
     if row is None:
         return None
-    base = (row.spoken_name or row.name).strip()
-    return ctx.transliterator.transliterate(base, ctx.spoken_script) or None
+    if row.spoken_name:  # the worker spelled it before rendering: no model in the web server
+        return row.spoken_name.strip() or None
+    return ctx.transliterator.transliterate(row.name.strip(), ctx.spoken_script) or None

@@ -9,13 +9,15 @@ from __future__ import annotations
 
 import logging
 import shutil
+import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
 
-from vidgen.domain.name_match import closeness, sound_key
+from vidgen.domain.name_match import closeness
+from vidgen.domain.name_spelling import has_latin
 from vidgen.domain.values import Word
 from vidgen.infrastructure.local_ai._common import atomic_output
 from vidgen.infrastructure.local_ai.gate_speech import best_score
@@ -23,20 +25,34 @@ from vidgen.ports import SpeechToText, VoiceCloner
 
 logger = logging.getLogger(__name__)
 
-NOT_HEARD = (-1.0, 0.0)  # the listener failed: worse than any take it could judge
+Score = tuple[float, float, float]
+NOT_HEARD: Score = (-1.0, 0.0, 0.0)  # the listener failed: worse than any take it could judge
+NUKTA = "\u093c"
 RAMBLING_RATIO = 1.5  # this much longer than the middle take: noise or extra sounds after the name
-CLEAR_CONFIDENCE = 0.8  # a take heard exactly right and this surely needs no further tries
+# A take heard exactly right and at least this surely needs no further tries. Measured on the Mac
+# with six names: Whisper is 0.57 to 0.81 sure of takes it hears exactly right.
+CLEAR_CONFIDENCE = 0.6
 MAX_TAIL_S = 0.5  # sound that goes on longer than this after the last word is not a clean take
 
 
 @dataclass(frozen=True)
 class _Take:
-    """One recording: how close it sounds to the name, then how sure the listener was."""
+    """One recording and how well it was heard.
+
+    The score holds the closeness to the name, then 1.0 if the vowels are right as well
+    (closeness ignores them), then how sure the listener was.
+    """
 
     path: Path
     seconds: float
-    score: tuple[float, float]
+    score: Score
     clear: bool  # nothing but the name was heard, and surely
+
+
+def _letters(text: str) -> str:
+    """Letters and vowel signs only; nukta and the two ways to write a nasal do not matter."""
+    plain = unicodedata.normalize("NFD", text).casefold().replace("ँ", "ं").replace(NUKTA, "")
+    return "".join(char for char in plain if unicodedata.category(char)[0] in "LM")
 
 
 def _best(takes: Sequence[_Take]) -> _Take:
@@ -115,15 +131,13 @@ class BestOfTakes:
                 continue
             score, clear = self._listen(path, name, seconds)
             takes.append(_Take(path, seconds, score, clear))
+            # In the message, because the JSON log drops unknown fields. Numbers only (C5).
             logger.info(
-                "voice take scored",
-                extra={
-                    "take": number,
-                    "score": score[0],
-                    "confidence": score[1],
-                    "seconds": seconds,
-                    "clear": clear,
-                },
+                "voice take %d scored: closeness %.2f, exact %d, confidence %.2f, %.2f s, clear %d",
+                number,
+                *score,
+                seconds,
+                clear,
             )
             if clear:
                 break
@@ -131,29 +145,28 @@ class BestOfTakes:
             raise error
         return takes
 
-    def _listen(self, take: Path, name: str, seconds: float) -> tuple[tuple[float, float], bool]:
+    def _listen(self, take: Path, name: str, seconds: float) -> tuple[Score, bool]:
         try:
             words = self._listener.transcribe(take)  # no hint: it would hide a bad take
         except Exception as exc:
             logger.warning("a voice take was not heard", extra={"error_type": type(exc).__name__})
             return NOT_HEARD, False
         if not words:
-            return (0.0, 0.0), False
+            return (0.0, 0.0, 0.0), False
         confidence = sum(word.confidence for word in words) / len(words)
         score = best_score(name, [word.text for word in words], self._suffix)
-        clear = (
-            confidence >= CLEAR_CONFIDENCE
-            and seconds - words[-1].end_s <= MAX_TAIL_S
-            and self._only_the_name(name, words)
-        )
-        return (score, confidence), clear
+        exact = self._only_the_name(name, words)
+        clear = exact and confidence >= CLEAR_CONFIDENCE and seconds - words[-1].end_s <= MAX_TAIL_S
+        return (score, float(exact), confidence), clear
 
     def _only_the_name(self, name: str, words: Sequence[Word]) -> bool:
-        """True if everything heard together sounds exactly like the name (and honorific)."""
-        said = "".join(word.text.strip() for word in words)
-        if self._suffix and sound_key(said) == sound_key(name.replace(" ", "") + self._suffix):
+        """True if the name (and honorific) was heard, vowels included, and nothing else."""
+        said = _letters("".join(word.text for word in words))
+        wanted = _letters(name)
+        if said in (wanted, wanted + _letters(self._suffix)):
             return True
-        return closeness(name.replace(" ", ""), said) == 1.0
+        # English letters on either side cannot be compared by spelling; the consonants must do.
+        return has_latin(name + said) and closeness(wanted, said) == 1.0
 
     def warm_up(self) -> None:
         """Load the voice model; the listener is warmed up as an adapter of its own."""

@@ -1,25 +1,31 @@
 # STATE: where the project is today
 
-Updated: 2026-12-23, from GitHub (`main` at adc6f70, #93), the [Mac test report](https://claude.ai/artifact/KpucU8pEDEBS9QbNhEk4zQ) and the project notes. Update after every merged PR and every real run.
+Updated: 2026-12-23, late evening UTC, from GitHub (`main` at 3e796b9, #102) and the Mac test work. Update after every merged PR and every real run.
 The story so far is in `docs/PROGRESS.md`. Proof for each line is in `docs/CHECKPOINTS.md`. What is left is in `docs/PLAN.md`.
 
 ## Is Version 1 complete?
-**No.** The flow works on the Mac and most findings are fixed in code, but the combined `main` has not run on the Mac.
+**Not yet.** It runs a full batch on the Mac, but nobody has watched or listened to the results.
 
-| Area | Today |
+| "Version 1 is done when" (`docs/GOAL.md`) | Today |
 |---|---|
-| Flow (upload, preview, approve, render, download) | Worked in the Mac test, before tonight's fixes: 7 of 10 videos finished and 3 were wrongly rejected. Fix merged (#90), short names still open (#94) |
-| Voice | Up to three tries per name and listening before rendering (#88). About 30 s per video against 14 s with one try on the Mac; #95 (open) aims to stop sooner. Nobody has judged by ear yet |
-| Fast lip sync (MuseTalk) | Mouth freeze fixed (#89). Mouth is still soft. Beard blur and overrun fix open (#96). New face finder (#85) gave about the same lips and used less memory; beards not tested |
-| Higher quality (LatentSync, demo batches only) | About 1.5 minutes a video, 20 GB peak. Some mouths barely move. Its face models are non-commercial |
-| Memory | Tight on a 24 GB Mac: about 26 GB held during the first preview in the test. Fix merged (#92), not measured |
-| Databases on the Mac | Demo database at migration 0005. The real one is not updated |
-| Dashboard | Settings, Help, history status and phone layout added (#93); design not signed off |
+| 1. 20 made-up names finish with no errors | Done once: 20 of 20 at 0d641e4 |
+| 2. The Admin accepts name and lips | Waiting for the Admin |
+| 3. Output checks pass in `enforce` mode | Done in the same run |
+| 4. The Mac stays usable | About 16 GB worker peak, 28 s a video, first preview 57 s. Swap not written down yet |
+| 5. Real app backed up and database up to date | Database backed up and updated to 0005. Media files were not part of the backup |
+| 6. Dashboard signed off | Waiting for the Admin |
+| 7. Someone new can see it | Demo video made (1 min 42 s), not yet watched. Licence list not written |
+| 8. Findings fixed or listed | Most fixed; the rest are in `docs/PLAN.md` |
+
+## Known faults
+- The pause after a name is complete silence, while the template has faint room noise (being worked on).
+- "Stuti" is suggested as "स्टूति" instead of "स्तुति". "Fatima" and "S. K." start slightly wrong.
+- The mouth stays weak on very short names, also in the higher-quality option.
+- Until #98 is merged, the higher-quality option uses face models for non-commercial research only.
 
 ## Main branch
-- `main` is at adc6f70 (#93) and its GitHub checks pass.
-- Open: #94, #95 and #96. All three conflict with `main` and wait for a Mac check.
-- Before the next Mac run: `scripts/dev_up.sh`, then `backend/scripts/setup_musetalk.py` (#85).
+- `main` is at 3e796b9 (#102). The full Mac run was on 0d641e4, before #102; #102 was tried with five names, all with the right first sound.
+- Open: #98, waiting for the Admin.
 - Branch protection on `main` is **off** (checked 2026-12-23).
 
 ## Other versions

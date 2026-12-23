@@ -45,6 +45,7 @@ Add one row to the timeline after every merged PR or real run that matters. Toda
 | 2026-12-22 | Audit fixes: deleted batches, long-paused batches, spelling check, batch and row editing, log-only quality checks | #73 to #79 |
 | 2026-12-23 | Faster renders, AI mark moved to file metadata, lip sync fix and higher-quality option. The Admin set the three versions | #80 to #83, DD-60 |
 | 2026-12-23 | Whole-app test on the Mac and competitor comparison. Voices first, three tries per name, MediaPipe faces, fixes for rejected videos, mouth freeze, stuck batch, slow preview and dashboard problems. Not yet run together on the Mac | #84 to #93 |
+| 2026-12-23 | Fixes for short names, spellings, beard, first sounds, the extra "जी", batch page status and long-name stutter. 20 of 20 made-up names passed on the Mac with the output check enforced. Demo video made. Real database backed up and updated to 0005 | #94 to #102 |
 
 ## Measured numbers
 | What | Result | Source |
@@ -52,6 +53,7 @@ Add one row to the timeline after every merged PR or real run that matters. Toda
 | First preview on the Mac, 10.5 s demo template | 109 s cold, 45 s warm | first dashboard run |
 | One row on the Mac | 15 to 17 s; one row took 85 s when memory ran out | first dashboard run |
 | Memory on the Mac | worker 7.5 GB resident, swap up to 15.3 GB | first dashboard run |
+| 20-name batch on the Mac, output check enforced | about 28 s a video, first preview 57 s, worker peak about 16 GB | run at 0d641e4, 2026-12-23 |
 | Voice on a Kaggle T4 | 4.24 s for 3.84 s of audio, 3.2 GB | `docs/kaggle/KAGGLE-T4-TRIAL.md` |
 | Whisper medium on a Kaggle T4 | 0.71 s, 2 GB, more confident than small | same |
 | Lip sync on any GPU | **never measured** | C-23 |

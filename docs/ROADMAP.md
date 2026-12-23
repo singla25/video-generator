@@ -1,6 +1,6 @@
 # ROADMAP: the order of work
 
-Owner: the CEO. Created 2026-12-07, updated 2026-12-22. Goal: `docs/GOAL.md`. Proof: `docs/CHECKPOINTS.md`. Today: `docs/STATE.md`. Next steps in detail: `docs/PLAN.md`.
+Owner: the CEO. Created 2026-12-07, updated 2026-12-23. Goal: `docs/GOAL.md`. Proof: `docs/CHECKPOINTS.md`. Today: `docs/STATE.md`. Next steps in detail: `docs/PLAN.md`.
 Read this file first after a break, then `docs/STATE.md`.
 
 ## Where the project came from (done)
@@ -11,19 +11,33 @@ Read this file first after a break, then `docs/STATE.md`.
 | M2-local | Real AI on the Admin's Mac: Whisper, Qwen spelling pre-fill, Chatterbox voice, MuseTalk lip sync | Built; first real dashboard run 2026-11-22 |
 | Extras | Several name slots, spoken suffix, better name detection, schema check, provider chooser with spend cap, Modal code (parked), output checks BL-14, parallel tests, CI speed-up | Merged up to #70 |
 
-## What comes next (in this order)
-| Step | Finish line | What | Who decides | Status |
-|---|---|---|---|---|
-| R1 | housekeeping | Merge the green PRs; apply the guard on the Mac; delete merged branches | Admin | PRs #56-#62 and #64-#70 merged; guard and branches still open |
-| R2 | G1 | Close the pilot gaps: real 10-20 row check of the output checks and the Qwen spellings (C-03, C-06), BL-10, design sign-off (C-08), decide the BL-4 route (C-13) | Admin for the Mac run, the sign-off and C-13 | **now**; the 30-day auto-delete (C-10) is done (#69) |
-| R3 | G1 | Clean the doc drift: REQ-001 amended for the bubble label and the name gap, ADR-010 status | Admin yes to the wording | most of it done (#70); the wording waits for the Admin |
-| R4 | G1 done | Opus re-audit of C-01 to C-13; then the pilot is called complete | CEO | after R2, R3 |
-| R5 | G3 prep (no cloud needed) | Quality gate on the Mac: Q1 and Q2 (Whisper hears the new name, the rest unchanged), Q4 and Q5 (picture unchanged outside the slot, no seam), wired to `LIPSYNC_LOW_QUALITY`. Q3 (SyncNet) only if the Admin approves a new model | Admin (7 open questions in the memo) | design written (`docs/research/quality-gate-design.md`), not built |
-| R6 | G3 prep | ADR-014: template analysis moves into the worker | Admin | proposal ready |
-| R7 | G2 | Move the AI models to a cloud GPU, demo data only: get Kaggle's written permission, add a GPU (CUDA) path, measure lip sync, speed and first preview (C-20 to C-25) | Admin (provider, lip-sync weights, money) | **waiting for Kaggle's written yes** (DD-59); nothing is being built (`docs/plans/cloud-gpu-worker.md`, #71) |
-| R8 | G3 | Licence gate G8 (C-30), spoken disclosure if needed (C-34), deployment, backups, monitoring (C-35), 1,000-row run (C-36), legal sign-off (C-37) | Admin | not started |
+| M4-M5 | Audit fixes, faster renders, lip sync fix and a higher-quality option | Merged up to #83 |
+
+## Version 1: really good on the Mac (now)
+| Step | What | Who | Status |
+|---|---|---|---|
+| V1.1 | Land the open work: voices first (#84), MediaPipe faces (#85, after a Mac comparison) | threads, Admin merges | open |
+| V1.2 | Test the whole app on the Mac and compare with competitors | two threads | started 2026-12-23 |
+| V1.3 | Fix quality: weak mouth movement, unclear names, output checks, memory | threads | open |
+| V1.4 | Make it showable: README, demo video, licence list, dashboard polish | threads, Admin sign-off | open |
+| V1.5 | Real app: backup and database update | Admin yes first | open |
+| V1.6 | Accept: the 8 points in `docs/GOAL.md` | Admin | not started |
+
+## Version 2: Kaggle (after V1)
+| Step | What | Status |
+|---|---|---|
+| V2.1 | Settle permission: DD-59 (ask Kaggle first) was set aside for one test only | Admin decides when V2 starts |
+| V2.2 | Run the lip sync test notebook (`docs/kaggle/musetalk-t4-test.ipynb`) | not run |
+| V2.3 | GPU (CUDA) path in the model loaders; measure speed and first preview | not built |
+| V2.4 | A notebook that runs the whole demo with made-up data | not built |
+
+## Version 3: paid, only if needed
+Start only if V1 and V2 cannot meet a real need. Options and prices to re-check are in `docs/plans/cloud-gpu-worker.md`.
+
+## Before any real campaign or client use
+Licence gate (C-30), legal sign-off including the AI label (C-37), spoken disclosure if the law needs it (C-34), backups and monitoring (C-35), 1,000-row run (C-36).
 
 ## Rules for this roadmap
-- One finish line at a time: G1 before G3 prep, G3 prep before G2. The Admin asked for the cloud step (R7) on 2026-12-22, so its planning runs beside R2.
+- One version at a time. No Version 2 work until Version 1 is accepted (planning and reading are fine).
 - A step is done only when its checkpoints are PROVEN in `docs/CHECKPOINTS.md`.
 - Update the Status column after every step, and the date at the top of `docs/STATE.md`.

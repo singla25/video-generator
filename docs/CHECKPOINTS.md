@@ -1,6 +1,6 @@
 # CHECKPOINTS: proof that we are on track
 
-Owner: the CEO. Created 2026-12-07, updated 2026-12-22. Evidence: `docs/reports/REQUIREMENTS-AUDIT-2026-12-07.md` (row IDs in brackets).
+Owner: the CEO. Created 2026-12-07, updated 2026-12-23. Evidence: `docs/reports/REQUIREMENTS-AUDIT-2026-12-07.md` (row IDs in brackets).
 Goals and finish lines: `docs/GOAL.md`. Current picture: `docs/STATE.md`.
 
 ## Rules
@@ -8,6 +8,8 @@ Goals and finish lines: `docs/GOAL.md`. Current picture: `docs/STATE.md`.
 - Status words: **PROVEN** · **PARTLY** (some parts proven, the rest listed) · **OPEN** (work or a decision is missing) · **PARKED** (stopped on purpose) · **UNMEASURED** (a number we have never measured).
 - "(stubbed)" means the code is tested with fake models; the real model ran only in a manual Mac run.
 - The CEO re-checks this file after every merged PR and every real run, and updates `docs/STATE.md`. At each finish line the CEO asks an Opus or Fable sub-agent to re-audit the whole list (DD-58: audits are done by a strong model).
+
+Versions (`docs/GOAL.md`): V1 uses the G1 list below plus C-31. V2 uses the G2 list. The G3 list applies before any real campaign or client use.
 
 ## G1: Mac pilot (the Admin runs real batches on the Mac)
 
@@ -21,7 +23,7 @@ Goals and finish lines: `docs/GOAL.md`. Current picture: `docs/STATE.md`.
 | C-06 | Output format, duration and loudness checks (BL-14) [R6.1, Q6, Q7] | PARTLY | tests pass (#49, #64), `log_only` mode exists; **10-20 real rows on the Mac never checked for false failures** |
 | C-07 | Output folder, file names, manifest [R6.2-R6.4] | PROVEN | tests in the audit |
 | C-08 | Dashboard: progress, rows, controls, downloads [R7, AC13-AC15] | PARTLY | Playwright and Vitest green; **design sign-off UI-AC1 (W-4) open**; BL-10 stale numbers open; per-row download exists (`RowsTable.tsx:78`), BL-9 needs a real-run look |
-| C-09 | Consent, AI label (bubble, as amended), metadata, audit log, encryption, no names in logs, content lock [C1-C6] | PROVEN | tests in the audit |
+| C-09 | Consent, AI mark (metadata only since DD-60), metadata, audit log, encryption, no names in logs, content lock [C1-C6] | PROVEN | tests in the audit |
 | C-10 | Auto-delete after 30 days [C5e, AC17] | PROVEN | the worker runs it every hour (#69): `test_retention_schedule.py`, `test_retention_wiring.py`. Not yet observed in a real Mac run |
 | C-11 | Login hardening: session 120 min, login brake before the first migration | PROVEN | #59 and #60: `test_session_lifetime.py`, `test_login_brake_empty_database.py`. Logging out does not revoke a copied cookie |
 | C-12 | Engineering health: CI green on main, coverage at least 85 % new code, guard hook applied | PARTLY | CI green on bfad05d (#70); coverage 97 % at the last baseline; **the hardened guard is in `docs/patches/` but not applied**; branch protection is off |

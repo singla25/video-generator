@@ -16,9 +16,9 @@ Read this file first after a break, then `docs/STATE.md`.
 ## Version 1: really good on the Mac (now)
 | Step | What | Who | Status |
 |---|---|---|---|
-| V1.1 | Land the open work: voices first (#84), MediaPipe faces (#85, after a Mac comparison) | threads, Admin merges | open |
-| V1.2 | Test the whole app on the Mac and compare with competitors | two threads | started 2026-12-23 |
-| V1.3 | Fix quality: weak mouth movement, unclear names, output checks, memory | threads | open |
+| V1.1 | Land the open work: voices first (#84), MediaPipe faces (#85) | threads, Admin merges | done |
+| V1.2 | Test the whole app on the Mac and compare with competitors | two threads | done: both reports written |
+| V1.3 | Fix quality: weak mouth movement, unclear names, output checks, memory | threads | most fixes merged (#88-#93); #94-#96 open; Mac check of `main` pending |
 | V1.4 | Make it showable: README, demo video, licence list, dashboard polish | threads, Admin sign-off | open |
 | V1.5 | Real app: backup and database update | Admin yes first | open |
 | V1.6 | Accept: the 8 points in `docs/GOAL.md` | Admin | not started |

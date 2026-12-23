@@ -154,6 +154,10 @@ class Storage(Protocol):
         """Return True if ``folder`` already exists, so a new batch must not reuse it (R6.2)."""
         ...
 
+    def delete_speech_folder(self, folder: str) -> None:
+        """Delete the audio files directly in ``folder``, then the empty folder."""
+        ...
+
 
 class SheetReader(Protocol):
     """Streams rows from a spreadsheet file."""

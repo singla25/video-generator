@@ -12,6 +12,7 @@ from vidgen.ports.batches import BatchRecord
 from vidgen.services.audit import ACTOR_ADMIN, ACTOR_SYSTEM
 from vidgen.services.batch_support import BatchContext, audit
 from vidgen.services.errors import BatchNotFoundError
+from vidgen.services.speech_cache import drop_speech
 from vidgen.services.storage_cleanup import delete_stored
 
 REASON_RETENTION = "retention"
@@ -56,6 +57,7 @@ class BatchRetention:
             audit(ctx, uow, "BATCH_DELETED", actor=actor, **details)
             uow.commit()
         delete_stored(self._ctx.storage, [key for key in keys if key])
+        drop_speech(self._ctx.storage, batch_id)
         return True
 
     def run_retention(self) -> int:

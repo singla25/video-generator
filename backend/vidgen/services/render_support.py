@@ -10,7 +10,7 @@ import struct
 import time
 import wave
 import zlib
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -184,3 +184,17 @@ def write_manifest(storage: Storage, data: ManifestInput) -> None:
         storage.write(key, io.BytesIO(text.encode("utf-8")))
     except DomainError as exc:
         log_event(logger, "manifest not written", level=logging.ERROR, code=exc.code.value)
+
+
+def synthesize(
+    voice: Callable[[str, Path, Path], float], text: str, sample: Path, out: Path
+) -> float:
+    """Create the new speech; an error, zero length or silence is TTS_FAILED (B2)."""
+    try:
+        seconds = voice(text, sample, out)
+        unusable = seconds <= 0 or is_silent(out)
+    except Exception as exc:
+        raise DomainError(FailureCode.TTS_FAILED) from exc
+    if unusable:
+        raise DomainError(FailureCode.TTS_FAILED)
+    return seconds

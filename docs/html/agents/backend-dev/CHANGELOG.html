@@ -11,6 +11,8 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 .meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
 </style></head><body><div class='wrap'><nav><a href='../../index.html'>← All docs</a></nav><h1>Backend developer — Changelog</h1>
 <p>Newest first. One entry per task.</p>
+<h2>2026-12-24 - ROOM-TONE</h2>
+<ul><li>The pause after a new name was complete silence, which can sound cut. The template's own steady room noise now plays under the new part (new <code>room_tone.py</code>; <code>graph.py</code>, <code>encoder.py</code>). A template without a clean quiet part keeps silence. Tests: test_ffmpeg_room_tone.py, test_room_tone_output.py. Open: templates with music or traffic keep silence.</li></ul>
 <h2>2026-12-24 - SOFT-START-GAP (found by the second 20-name test on the Mac)</h2>
 <ul><li>"Sneha" was spoken as "Neha": the voice leaves 40 to 80 ms of silence after the "S", and the trim from NAME-SOUNDS stopped there. It now looks past a gap of up to 0.1 s, still within 0.2 s before the speech. Of 12 real recordings only the two of "Sneha" change.</li><li>The log now prints the codes the output checks found (<code>issues</code>) and <code>error_type</code>. They were passed but dropped. Every other extra field stays out of the log, because it could be personal.</li><li>Files: <code>local_ai/tts.py</code>, <code>logging.py</code>. Open: the complete silence after a name (<code>AUDIO_NOISE_FLOOR_JUMP</code>).</li></ul>
 <h2>2026-12-24 - NAME-SOUNDS (found by the 20-name test on the Mac)</h2>

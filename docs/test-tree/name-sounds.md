@@ -15,8 +15,13 @@ Feature: only the new name is heard, and all of it
 │   ├── ✅ Positive: the template fades out before the old name begins; the new name starts at the slot
 │   ├── ❌ Negative: the old name's tone is not heard after the slot's start
 │   └── ⚠️ Edge: a slot within 30 ms of the video's start keeps the joint inside the slot
-└── Scenario: the suffix in the template  (test_suffix_in_slot.py, test_template_profile.py, test_name_candidates.py)
-    ├── ✅ Positive: "जी", "जी,", "जि", "ji" right after the name belong to the slot, also for the closest words
-    ├── ❌ Negative: no suffix set, no suffix heard, or another word ("जा", "जो"): the slot is the name only
-    └── ⚠️ Edge: a suffix of two words needs both; one after a pause of over 0.3 s is left alone
+├── Scenario: the suffix in the template  (test_suffix_in_slot.py, test_template_profile.py, test_name_candidates.py)
+│   ├── ✅ Positive: "जी", "जी,", "जि", "ji" right after the name belong to the slot, also for the closest words
+│   ├── ❌ Negative: no suffix set, no suffix heard, or another word ("जा", "जो"): the slot is the name only
+│   └── ⚠️ Edge: a suffix of two words needs both; one after a pause of over 0.3 s is left alone
+└── Scenario: the pause after the name  (test_ffmpeg_room_tone.py, test_room_tone_output.py)
+    ├── ✅ Positive: the pause has the template's own room noise, within 3 dB, all the way through
+    ├── ✅ Positive: the longest steady stretch is used, without 40 ms at each end
+    ├── ❌ Negative: a breath, speech, or a quiet moment inside the old name is never used
+    └── ⚠️ Edge: silent pauses, loud pauses or under 0.3 s of steady noise: the pause stays silent
 ```

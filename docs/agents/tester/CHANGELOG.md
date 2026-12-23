@@ -2,6 +2,9 @@
 
 Newest first. One entry per task.
 
+## 2026-12-24 - ROOM-TONE
+- New: tests/unit/infra/test_ffmpeg_room_tone.py, tests/integration/ffmpeg/test_room_tone_output.py; `room_noise` option in tests/fixtures/templates.py; tree name-sounds.md.
+
 ## 2026-12-24 - SOFT-START-GAP
 - Second 20-name test on the Mac, main with pull requests 96, 99, 100 and 101: 20 of 20 passed, about 28 s per video, worker peak about 16 GB, no still mouth during loud speech in any video. "Sneha" lost its "S".
 - New: three trim cases (gaps of 40 and 80 ms, a sound well before the name) and one log case. The gap cases and the log case fail on the old code. `docs/test-tree/name-sounds.md` updated.

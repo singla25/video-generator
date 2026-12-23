@@ -11,6 +11,7 @@ Video: the slot is slowed by the extension; the frame after the name is held for
 Head/region and region/tail are joined with a crossfade of ``cf`` seconds. The region waits
 ``cf`` seconds, so the new name still starts at ``start``. If there is less template than ``cf``
 before the slot, that joint lies inside the slot instead.
+A new recording has no room behind it, so the template's room noise plays under the region.
 """
 
 from __future__ import annotations
@@ -97,13 +98,26 @@ def audio_graph(
     plan: TimingPlan,
     crossfade_s: float,
     gain_db: float,
+    room_tone: tuple[float, float] | None = None,
 ) -> str:
-    """Filter graph producing ``[aout]``: head + crossfade + region + crossfade + tail."""
+    """Filter graph producing ``[aout]``: head + crossfade + region + crossfade + tail.
+
+    ``room_tone`` is a stretch of the template's room noise to play under the region.
+    """
     start, _ = slot
     resume = min(tail_start(slot, plan), facts.duration_s)
     before = start > crossfade_s  # room to fade out before the slot
     lead = f",{ONSET_FADE},adelay=delays={crossfade_s * 1000:.3f}:all=1" if before else ""
-    parts = [f"[1:a]{region_chain(facts, slot, plan, gain_db)}{lead}[mid]"]
+    region = f"[1:a]{region_chain(facts, slot, plan, gain_db)}{lead}"
+    if room_tone is None:
+        parts = [f"{region}[mid]"]
+    else:
+        length = region_length(slot, plan) + (crossfade_s if before else 0.0)
+        parts = [
+            f"{region}[voice]",
+            *_room_noise(facts, room_tone, length),
+            "[voice][room]amix=inputs=2:duration=first:normalize=0[mid]",
+        ]
     current = "mid"
     fade = f"acrossfade=d={seconds(crossfade_s)}:c1={CROSSFADE_CURVE}:c2={CROSSFADE_CURVE}"
     if start > EPSILON_S:
@@ -120,6 +134,19 @@ def audio_graph(
         current = "final"
     parts.append(f"[{current}]anull[aout]")
     return ";".join(parts)
+
+
+def _room_noise(facts: TemplateFacts, stretch: tuple[float, float], length_s: float) -> list[str]:
+    """Filters producing ``[room]``: the stretch played forward and backward until it is long
+    enough. Turning round at the ends leaves no jump, so the repeat cannot click."""
+    first, last = (round(edge * facts.sample_rate) for edge in stretch)
+    return [
+        f"[0:a]{audio_format(facts)},atrim=start_sample={first}:end_sample={last}"
+        ",asetpts=PTS-STARTPTS,asplit[forth][turn]",
+        "[turn]areverse[back]",
+        f"[forth][back]concat=n=2:v=0:a=1,aloop=loop=-1:size={2 * (last - first)}"
+        f",atrim=end={seconds(length_s)}[room]",
+    ]
 
 
 def _frames_before(time_s: float, fps: Fraction) -> int:

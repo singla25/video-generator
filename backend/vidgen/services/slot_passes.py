@@ -16,7 +16,7 @@ from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.domain.lipsync_quality import LipSyncQuality
 from vidgen.domain.slot_match import Slot
 from vidgen.domain.timing import TimingPlan, plan_timing
-from vidgen.ports import LipSyncer, VideoEncoder
+from vidgen.ports import AudioStretcher, LipSyncer, VideoEncoder
 from vidgen.services.render_support import SECONDS_DIGITS, TRANSPARENT_PNG, RenderConfig
 
 NO_LABEL_NAME = "no-label.png"
@@ -42,8 +42,25 @@ def lipsync_for(quality: str, standard: LipSyncer, high: LipSyncer | None) -> Li
     return high
 
 
+def _heard_speech(speech: Path, plan: TimingPlan | None, stretcher: object, out: Path) -> Path:
+    """The speech as the viewer will hear it: sped up when the plan says so.
+
+    A mouth made from the slower original would still be moving after the name has ended.
+    """
+    if plan is None or plan.stretch_factor >= 1.0 or not isinstance(stretcher, AudioStretcher):
+        return speech
+    stretcher.stretch_audio(speech, plan.stretch_factor, out)
+    return out
+
+
 def lip_sync_slots(
-    lipsync: LipSyncer, template: Path, speech: Path, slots: Sequence[Slot], folder: Path
+    lipsync: LipSyncer,
+    template: Path,
+    speech: Path,
+    slots: Sequence[Slot],
+    folder: Path,
+    plans: Sequence[TimingPlan] | None = None,
+    stretcher: object = None,
 ) -> Path:
     """Lip-sync the template once per slot, ascending; returns the output of the last pass.
 
@@ -55,7 +72,9 @@ def lip_sync_slots(
     for index, slot in enumerate(slots):
         out = folder / _lip_sync_name(index, len(slots))
         key_from = None if index == 0 else template
-        lipsync.sync(current, speech, out, start_s=slot[0], key_from=key_from)
+        plan = plans[index] if plans else None
+        heard = _heard_speech(speech, plan, stretcher, folder / f"lip-speech-{index}.wav")
+        lipsync.sync(current, heard, out, start_s=slot[0], key_from=key_from)
         current = out
     return current
 

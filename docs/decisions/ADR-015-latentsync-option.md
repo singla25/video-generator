@@ -21,6 +21,11 @@ they are replaced or licensed. A batch asking for `high` where it is not set up 
 
 Undo: unset the setting. Stored `high` batches that still have rows to render then fail.
 
+## Added 2026-12-23 (face finder)
+InsightFace is replaced by MediaPipe (`backend/scripts/latentsync_face.py`), so the consequence
+above about its face models no longer applies. The demo and learning limit below stays until the
+Admin lifts it.
+
 ## Added 2026-12-23
 - The higher quality option is accepted only for demo or learning batches, because the face
   models are licensed for non-commercial research only.

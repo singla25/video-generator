@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - G8: LatentSync no longer uses InsightFace
+- `backend/scripts/latentsync_face.py` gives LatentSync its three alignment points from MediaPipe; InsightFace is never imported and left its requirements. The demo-only limit stays.
+- Tests: `tests/unit/ai_local/test_latentsync_face.py`. Open: not run on the Mac yet; the points may need tuning.
+
 ## 2026-12-23 - VOICE-TAKES and LISTEN-FIRST, fixes after the Mac test
 - Mac test of the first version (6 names): 3 tries took about 30 s per video against 14 s with one, worker peak 21 GB against 17 GB.
 - Tries stop once one is heard exactly right (only the name, confidence at least 0.8, at most 0.5 s of sound after it). After the choice Whisper is unloaded and the graphics memory given back, before the lip sync.

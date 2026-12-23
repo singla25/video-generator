@@ -39,14 +39,15 @@ export function TemplateCard({ template }: { template: Template }) {
         className="relative mb-4 grid h-28 place-items-center overflow-hidden rounded-tile bg-mint text-emerald"
       >
         <Film strokeWidth={1.5} className="size-10" />
-        {/* The first frame, on top of the icon that stays visible if the video cannot load. */}
+        {/* The first frame, over the icon that stays visible if the video cannot load. Cropped
+            near the top, where the face is in an upright video. */}
         <video
           src={`${apiUrl(`/templates/${template.id}/video`)}${FIRST_FRAME}`}
           preload="metadata"
           muted
           playsInline
           tabIndex={-1}
-          className="absolute inset-0 size-full object-cover"
+          className="absolute inset-0 size-full object-cover object-[center_15%]"
         />
       </div>
       <h2 className="font-semibold">

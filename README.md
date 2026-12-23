@@ -297,7 +297,7 @@ Optional setting: `VIDGEN_WARM_UP_ON_START` (default off) loads each AI model on
 
 ### Finding the name in the template
 
-Type the name as it is spoken in the template, in Roman letters (for example `Rahul`). The app listens to the template and matches by **sound**, so `Rahul` and the Devanagari word `राहुल` count as the same name. If no word is close enough, the dashboard shows up to **3 closest words** with their time and how close they are; press **Use this word** to mark the slot. You always confirm the slot yourself.
+Type the name as it is spoken in the template, in Roman letters (for example `Rahul`). The app listens to the template and matches by **sound**, so `Rahul` and the Devanagari word `राहुल` count as the same name. If no word is close enough, the dashboard shows up to **3 closest words** with their time and how close they are; press **Use this word** to mark the slot. If the spoken suffix (`जी`) comes right after the name, the slot covers it too, because the voice says its own. A template added before 2026-12-24 keeps its old slot: upload it again, or move the slot's end to after the `जी`. You always confirm the slot yourself.
 
 - Setting: `VIDGEN_NAME_MATCH_THRESHOLD` (default `0.8`, from 0 to 1). Lower finds more but guesses more.
 - To compare Whisper sizes on your own demo templates (offline, no downloads), run `backend/scripts/whisper_size_test.py --weights-root <folder with small/ and medium/ subfolders> --name Rahul --audio <16 kHz mono wav>`. First result: [docs/reports/WHISPER-SIZE-TEST-2026-11-22.md](docs/reports/WHISPER-SIZE-TEST-2026-11-22.md). It is one demo clip, so no default was changed.

@@ -10,6 +10,7 @@ pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto}p
 table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
 .meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
 </style></head><body><div class='wrap'><nav><a href='../index.html'>← All docs</a></nav><h1>Test tree: spoken suffix after the name (DD-39, task SUF-RED)</h1>
+<p>The slot covers the template's own suffix as well (NAME-SOUNDS, 2026-12-24): see <code>name-sounds.md</code>.</p>
 <p>The voice says "&lt;name&gt; &lt;suffix&gt;", for example "राजेश कुमार जी". The suffix is set by <code>Settings.spoken_suffix</code> (env <code>VIDGEN_SPOKEN_SUFFIX</code>, default "जी", max 20 characters, "" switches it off) and reaches the row pipeline through <code>RenderConfig.spoken_suffix</code> (default ""). The text is built by the pure function <code>spoken_text(name, suffix)</code>. The suffix is not added when the last word of the name already equals it (case-insensitive). A confirmed spoken name (DD-38, D3) is the base for the suffix.</p>
 <pre><code>Feature: spoken suffix after the name (DD-39)
 ├── Scenario: the pure text rule  (tests/unit/services/test_spoken_text.py)

@@ -2,6 +2,13 @@
 
 Newest first. One entry per task.
 
+## 2026-12-24 - NAME-SOUNDS (found by the 20-name test on the Mac)
+- Lost first sound ("Satish" heard as "Ratish"): the trim now reaches back up to 0.2 s over sound of at least 2 % of the loudest part; the end cut is unchanged. The joint before the name now lies in the 30 ms before the slot, so the start of the old name is no longer heard. Timing and length do not change.
+- Extra "जी" after short names: when the spoken suffix directly follows the name in the template, the slot covers it too, because the voice says its own. Without a suffix, in the template or in the settings, the slot is as before.
+- Templates added earlier keep their slot: upload again, or move the slot's end to after the "जी".
+- Files: `local_ai/tts.py`, `ffmpeg/graph.py`, `domain/gate.py`, `domain/slot_match.py`, new `services/slot_search.py`, `services/templates.py`, `api/container.py`, Help page, README.
+- Open: the pause after a short name is complete silence, while the template has faint room noise.
+
 ## 2026-12-23 - VOICE-TAKES and LISTEN-FIRST, fixes after the Mac test
 - Mac test of the first version (6 names): 3 tries took about 30 s per video against 14 s with one, worker peak 21 GB against 17 GB.
 - Tries stop once one is heard exactly right (only the name, confidence at least 0.8, at most 0.5 s of sound after it). After the choice Whisper is unloaded and the graphics memory given back, before the lip sync.

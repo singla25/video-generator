@@ -49,6 +49,10 @@ const PROBLEMS: [question: string, answer: string][] = [
     'Pause the batch, edit the row and write the name the way it sounds in “Spoken name”. The video is made again.',
   ],
   [
+    'A second “जी” is heard after short names',
+    'The marked part of an older template ends before the template’s own “जी”. Upload the template again, or move the end of the marked part to after the “जी”.',
+  ],
+  [
     'Some videos failed',
     'The batch page groups them by reason. “Retry failed” makes only those again.',
   ],

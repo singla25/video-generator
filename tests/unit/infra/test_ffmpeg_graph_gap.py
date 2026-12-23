@@ -113,7 +113,7 @@ def test_video_graph_with_gap_and_extension_has_slow_down_and_hold_in_the_slot()
         "trim=start=1.000000:end=2.000000,setpts=(PTS-STARTPTS)*1.500000,"
         "tpad=stop_mode=clone:stop_duration=0.250000"
     ) in graph
-    assert graph.count("tpad") == 1
+    assert graph.count(HOLD) == 1
 
 
 def test_video_graph_without_gap_has_no_hold() -> None:

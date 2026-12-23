@@ -2,6 +2,12 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - OUTPUT-CHECK: good videos were rejected
+- Length: a long name in a short slot, on a 24 fps template, made the picture longer than the sound (up to 138 ms here), because the slow-down multiplied the slot's frame rounding. The slot segment is now cut to an exact frame count (`graph.py`). The check itself is unchanged.
+- Loudness: speech under 400 ms had no measurable loudness, so it got no gain and was rejected. The gain is now measured on the audio padded to the slot, as the check measures it.
+- Tests: `tests/integration/ffmpeg/test_output_length.py`. One assertion in `test_ffmpeg_graph_gap.py` now counts the gap's hold rather than every `tpad`.
+- Open: not yet run on the Mac with real speech, so the two short-name rejections (Om, Kabir) are not confirmed fixed.
+
 ## 2026-12-22 - G8 step 1: the face parser is no longer used
 - Real renders already blend with `composite_mouth`; MuseTalk's face parser (BiSeNet, not cleared for commercial use) was loaded but never used on real frames. It is no longer imported, loaded or downloaded. The S3FD/FAN face detector is still to be replaced.
 

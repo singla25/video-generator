@@ -13,6 +13,9 @@ Head/region and region/tail are joined with a crossfade of ``cf`` seconds.
 
 from __future__ import annotations
 
+import math
+from fractions import Fraction
+
 from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.domain.timing import TimingPlan
 from vidgen.infrastructure.ffmpeg.facts import TemplateFacts
@@ -66,11 +69,22 @@ def region_chain(
     facts: TemplateFacts, slot: tuple[float, float], plan: TimingPlan, gain_db: float
 ) -> str:
     """Full filter chain that turns the new recording into the region audio."""
+    return f"{stretch_chain(facts, plan)},volume={gain_db:.3f}dB,{_fill_region(slot, plan)}"
+
+
+def measure_chain(facts: TemplateFacts, slot: tuple[float, float], plan: TimingPlan) -> str:
+    """The region audio before any gain, so its loudness is measured as the output check does.
+
+    Speech shorter than one 400 ms measuring block has no loudness of its own; padded to the
+    region's length it does.
+    """
+    return f"{stretch_chain(facts, plan)},{_fill_region(slot, plan)}"
+
+
+def _fill_region(slot: tuple[float, float], plan: TimingPlan) -> str:
+    """Pad or cut the audio to exactly the region's length."""
     length = seconds(region_length(slot, plan))
-    return (
-        f"{stretch_chain(facts, plan)},volume={gain_db:.3f}dB,"
-        f"apad=whole_dur={length},atrim=end={length},asetpts=PTS-STARTPTS"
-    )
+    return f"apad=whole_dur={length},atrim=end={length},asetpts=PTS-STARTPTS"
 
 
 def audio_graph(
@@ -102,15 +116,28 @@ def audio_graph(
     return ";".join(parts)
 
 
+def _frames_before(time_s: float, fps: Fraction) -> int:
+    """How many frames of a constant-rate video start before ``time_s``."""
+    return math.ceil(time_s * float(fps) - EPSILON_S)
+
+
 def _video_segments(
     facts: TemplateFacts, slot: tuple[float, float], extension_s: float, gap_s: float
 ) -> list[str]:
     """Trim expressions for the template video, with the slot slowed by the extension (D-11).
 
     The slot's last frame is cloned for ``gap_s`` seconds after the slow-down (DD-34).
+
+    A slot rarely starts and ends exactly on a frame, so the slot segment is measured in whole
+    frames and cut to an exact frame count. Otherwise the slow-down multiplies the rounding and
+    the picture ends up longer than the sound.
     """
     start, end = slot
-    slow = (end - start + extension_s) / (end - start)
+    fps = Fraction(facts.fps)
+    frames = _frames_before(min(end, facts.duration_s), fps) - _frames_before(start, fps)
+    length_s = float(frames / fps)
+    slow = (length_s + extension_s) / length_s
+    wanted = frames + round((extension_s + gap_s) * float(fps))
     segments: list[str] = []
     if start > EPSILON_S:
         segments.append(f"trim=end={seconds(start)},setpts=PTS-STARTPTS")
@@ -119,6 +146,10 @@ def _video_segments(
     )
     if gap_s > EPSILON_S:
         slot_segment += f",tpad=stop_mode=clone:stop_duration={seconds(gap_s)}"
+    # Respace to the output rate, hold the last frame long enough, then keep exactly ``wanted``.
+    slot_segment += f",fps={facts.fps}"
+    slot_segment += f",tpad=stop_mode=clone:stop_duration={seconds(slow / float(fps) + gap_s)}"
+    slot_segment += f",trim=end_frame={wanted},setpts=PTS-STARTPTS"
     segments.append(slot_segment)
     if end < facts.duration_s - EPSILON_S:
         segments.append(f"trim=start={seconds(end)},setpts=PTS-STARTPTS")

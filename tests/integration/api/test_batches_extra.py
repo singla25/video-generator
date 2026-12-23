@@ -68,7 +68,7 @@ def test_two_simultaneous_analyses_leave_one_profile(env: Env, db: Engine) -> No
     assert results == [200, 200]
     assert table_count(db, Template) == 1
     body = env.client.get(f"/templates/{template_id}").json()
-    assert body["slot"] == {"start_s": 1.0, "end_s": 1.4}
+    assert body["slot"] == {"start_s": 1.0, "end_s": 1.5}
 
 
 # ---- AC11-E11, AC17-E6, AC17-E7 -------------------------------------------------------

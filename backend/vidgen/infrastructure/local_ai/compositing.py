@@ -13,12 +13,14 @@ from typing import Any
 Box = tuple[int, int, int, int]
 
 # Mouth ellipse as fractions of the face box (x1, y1, x2, y2 plus the model's bottom margin).
+# The core must cover the original mouth at its widest open: any of it left outside gets the
+# original's fine detail back, which shows as a second pair of lips.
 MOUTH_CENTER_X = 0.50
-MOUTH_CENTER_Y = 0.72
-MOUTH_RADIUS_X = 0.30  # half width: lips plus the corners when the mouth opens wide
-MOUTH_RADIUS_Y = 0.15
-CORE_SHRINK = 0.60  # the inner ellipse (lips and teeth) keeps the generated texture entirely
-FEATHER_FRACTION = 0.10  # Gaussian sigma of the mask edge, as a share of the box width
+MOUTH_CENTER_Y = 0.71
+MOUTH_RADIUS_X = 0.34  # half width: lips plus the corners when the mouth opens wide
+MOUTH_RADIUS_Y = 0.22
+CORE_SHRINK = 0.85  # the inner ellipse (lips and teeth) keeps the generated texture entirely
+FEATHER_FRACTION = 0.05  # Gaussian sigma of the mask edge, as a share of the box width
 DETAIL_SIGMA_FRACTION = 0.015  # low-pass sigma for the texture split, share of the box width
 MIN_SIGMA = 1.0
 MAX_COLOR_SHIFT = 40.0  # never shift colours by more than this per channel (guards bad frames)

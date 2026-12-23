@@ -15,6 +15,8 @@ from vidgen.domain.values import Word
 MAX_SLOTS = 5
 # Neighbouring slots must leave at least this much video between them (seconds).
 MIN_SLOT_GAP_S = 0.2
+# Speech-to-text ends a word a little early, so a suggested slot gets this much extra (seconds).
+WORD_END_PAD_S = 0.1
 
 Slot = tuple[float, float]
 
@@ -49,6 +51,13 @@ def select_target_word(words: Iterable[Word], target: str, threshold: float) -> 
     wanted = _normalise_word(target)
     matches = [w for w in words if w.confidence >= threshold and _normalise_word(w.text) == wanted]
     return min(matches, key=lambda w: (-w.confidence, w.start_s), default=None)
+
+
+def padded_end(word: Word, words: Iterable[Word], duration_s: float) -> float:
+    """End of ``word`` plus the pad, stopping at the next word and at the end of the video."""
+    later = (other.start_s for other in words if other.start_s > word.start_s)
+    limit = min(min(later, default=duration_s), duration_s)
+    return max(word.end_s, min(word.end_s + WORD_END_PAD_S, limit))
 
 
 def validate_slot(start_s: float, end_s: float, duration_s: float) -> None:

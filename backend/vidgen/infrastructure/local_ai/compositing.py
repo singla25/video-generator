@@ -23,6 +23,13 @@ CORE_SHRINK = 0.85  # the inner ellipse (lips and teeth) keeps the generated tex
 FEATHER_FRACTION = 0.05  # Gaussian sigma of the mask edge, as a share of the box width
 DETAIL_SIGMA_FRACTION = 0.015  # low-pass sigma for the texture split, share of the box width
 MIN_SIGMA = 1.0
+# With the lip outline known the mask follows it instead of the ellipse. Margins are shares of the
+# box: little above (the moustache starts there), more below (the jaw drops to open the mouth).
+LIP_MARGIN_UP = 0.02
+LIP_MARGIN_SIDE = 0.04
+LIP_MARGIN_DOWN = 0.09
+LIP_RING = 0.03  # outer mask beyond the core
+LIP_FEATHER_FRACTION = 0.012
 MAX_COLOR_SHIFT = 40.0  # never shift colours by more than this per channel (guards bad frames)
 
 
@@ -43,6 +50,24 @@ def mouth_masks(width: int, height: int) -> tuple[Any, Any]:
     return masks[0], masks[1]
 
 
+def lip_masks(width: int, height: int, lips: list[tuple[int, int]]) -> tuple[Any, Any]:
+    """``(outer, core)`` masks around ``lips`` (points in box coordinates)."""
+    import cv2  # type: ignore[import-not-found,unused-ignore]
+    import numpy as np  # type: ignore[import-not-found,unused-ignore]
+
+    side, up, down = width * LIP_MARGIN_SIDE, height * LIP_MARGIN_UP, height * LIP_MARGIN_DOWN
+    shifts = [(0.0, -up), (-side, 0.0), (side, 0.0), (0.0, down)]
+    points = np.array([(x + dx, y + dy) for x, y in lips for dx, dy in shifts], dtype=np.int32)
+    solid = np.zeros((height, width), dtype=np.uint8)
+    cv2.fillConvexPoly(solid, cv2.convexHull(points), 1)
+    ring = 2 * max(1, round(width * LIP_RING)) + 1
+    wide = cv2.dilate(solid, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (ring, ring)))
+    sigma = max(MIN_SIGMA, width * LIP_FEATHER_FRACTION)
+    outer = cv2.GaussianBlur(wide.astype(np.float32), (0, 0), sigma)
+    core = cv2.GaussianBlur(solid.astype(np.float32), (0, 0), sigma)
+    return outer, np.minimum(core, outer)
+
+
 def _low_pass(image: Any, sigma: float) -> Any:
     import cv2  # type: ignore[import-not-found,unused-ignore]
 
@@ -59,13 +84,16 @@ def _color_shift(original: Any, generated: Any, ring: Any) -> Any:
     return np.clip(shift, -MAX_COLOR_SHIFT, MAX_COLOR_SHIFT)
 
 
-def composite_mouth(original: Any, face: Any, box: Box) -> Any:
+def composite_mouth(
+    original: Any, face: Any, box: Box, lips: list[tuple[int, int]] | None = None
+) -> Any:
     """Return ``original`` with the generated ``face`` blended in around the mouth only.
 
     ``face`` has the size of ``box`` (the crop MuseTalk generated). Outside the outer mouth
     ellipse the result equals ``original`` exactly. Inside it, the low frequencies come from the
     colour-matched generated face and the high frequencies (beard texture) from the original,
-    except in the core where the generated lips and teeth are kept as they are.
+    except in the core where the generated lips and teeth are kept as they are. ``lips`` (the
+    original's lip points in frame coordinates) makes the mask follow them instead.
     """
     import numpy as np  # type: ignore[import-not-found,unused-ignore]
 
@@ -73,7 +101,10 @@ def composite_mouth(original: Any, face: Any, box: Box) -> Any:
     height, width = y2 - y1, x2 - x1
     base = original[y1:y2, x1:x2].astype(np.float32)
     generated = face.astype(np.float32)
-    outer, core = mouth_masks(width, height)
+    if lips:
+        outer, core = lip_masks(width, height, [(x - x1, y - y1) for x, y in lips])
+    else:
+        outer, core = mouth_masks(width, height)
     sigma = max(MIN_SIGMA, width * DETAIL_SIGMA_FRACTION)
     ring = np.clip(outer - core, 0.0, 1.0)
     generated = generated + _color_shift(base, generated, ring)

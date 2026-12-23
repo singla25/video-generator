@@ -14,6 +14,7 @@ from typing import Any
 from vidgen.infrastructure.local_ai import musetalk_support as support
 from vidgen.infrastructure.local_ai.compositing import composite_mouth
 from vidgen.infrastructure.local_ai.errors import LocalAiError
+from vidgen.infrastructure.local_ai.lips import LipCache, Lips, lips_for
 
 WHISPER_COMPUTE_TYPE = "int8"
 QWEN_MAX_NEW_TOKENS = 40
@@ -137,6 +138,7 @@ class _MuseTalkModel:
         self._torch = torch
         self._device = torch.device(pick_device())
         self._cache = support.LandmarkCache(weights_dir.resolve() / support.CACHE_DIR_NAME)
+        self._lip_cache = LipCache(weights_dir.resolve() / support.CACHE_DIR_NAME)
         if str(self._repo) not in sys.path:
             sys.path.insert(0, str(self._repo))
         with _working_dir(self._repo):
@@ -225,6 +227,7 @@ class _MuseTalkModel:
         placeholder = tuple(self._pre.coord_placeholder)
         with support.timed("lipsync.faces"):
             boxes, frames = support.boxes_and_frames(self._cache, self._pre, cache_key, paths)
+            lips = lips_for(self._lip_cache, self._pre, cache_key, frames)
         latents = []
         for box, frame in zip(boxes, frames, strict=False):
             if tuple(box) == placeholder:
@@ -240,6 +243,7 @@ class _MuseTalkModel:
         if not latents:
             raise LocalAiError("no face found in the template")
         frames_cycle, boxes_cycle = frames + frames[::-1], boxes + boxes[::-1]
+        lips_cycle = lips + lips[::-1]
         batches = self._utils.datagen(
             whisper_chunks=chunks,
             vae_encode_latents=latents + latents[::-1],
@@ -259,13 +263,14 @@ class _MuseTalkModel:
                 original = copy.deepcopy(frames_cycle[index % len(frames_cycle)])
                 y2 = min(y2 + MUSETALK_EXTRA_MARGIN, original.shape[0])
                 face = cv2.resize(result.astype(np.uint8), (x2 - x1, y2 - y1))
-                merged = self._paste(original, face, (x1, y1, x2, y2))
+                mouth = lips_cycle[index % len(lips_cycle)]
+                merged = self._paste(original, face, (x1, y1, x2, y2), mouth)
                 cv2.imwrite(str(blended / f"{index:08d}.png"), merged)
                 index += 1
         if index != len(chunks):
             raise LocalAiError("lip sync produced an unexpected number of frames")
 
-    def _paste(self, original: Any, face: Any, box: support.Box) -> Any:
+    def _paste(self, original: Any, face: Any, box: support.Box, lips: Lips = None) -> Any:
         """Put the generated face into the frame: only the mouth changes (L8).
 
         MuseTalk's own blend replaces the whole lower face (beard comes out smooth and lighter),
@@ -273,7 +278,7 @@ class _MuseTalkModel:
         (the unit-test fakes) keeps MuseTalk's own blend.
         """
         if hasattr(original, "astype"):
-            return composite_mouth(original, face, box)
+            return composite_mouth(original, face, box, lips)
         return self._get_image(
             original, face, list(box), mode=MUSETALK_PARSING_MODE, fp=self._parser
         )

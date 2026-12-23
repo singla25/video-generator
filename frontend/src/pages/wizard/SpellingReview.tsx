@@ -4,12 +4,20 @@ import { useState } from 'react';
 import { ApiError, apiFetch } from '../../api/client';
 import type { BatchRow, RowsPage } from '../../api/types';
 import { Pager } from '../../components/Pager';
+import { NameVoiceButtons, NameVoicesBar } from './NameVoice';
+import { useNameVoices, type NameVoices } from './useNameVoices';
 
 const PAGE_SIZE = 20;
 const BUTTON =
   'rounded-full border px-4 py-1.5 text-sm font-semibold hover:bg-mint disabled:opacity-50';
 
-function SpellingRow({ batchId, row }: { batchId: string; row: BatchRow }) {
+interface RowProps {
+  batchId: string;
+  row: BatchRow;
+  voices: NameVoices;
+}
+
+function SpellingRow({ batchId, row, voices }: RowProps) {
   const client = useQueryClient();
   const stored = row.spoken_name ?? '';
   const [text, setText] = useState(stored);
@@ -19,7 +27,10 @@ function SpellingRow({ batchId, row }: { batchId: string; row: BatchRow }) {
         method: 'PUT',
         body: JSON.stringify({ spoken_name: spoken }),
       }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['rows'] }),
+    onSuccess: () => {
+      voices.forget(row.row_number);
+      return client.invalidateQueries({ queryKey: ['rows'] });
+    },
   });
   const trimmed = text.trim();
   return (
@@ -44,6 +55,9 @@ function SpellingRow({ batchId, row }: { batchId: string; row: BatchRow }) {
         >
           Save
         </button>
+        {voices.total > 0 && (
+          <NameVoiceButtons name={row.name} row={row.row_number} voices={voices} />
+        )}
       </div>
       {save.error && (
         <p role="alert" className="text-sm text-status-failed">
@@ -67,10 +81,12 @@ export function SpellingReview({ batchId }: { batchId: string }) {
     enabled: open,
     placeholderData: keepPreviousData,
   });
+  const numbers = query.data?.rows.map((row) => row.row_number) ?? [];
+  const voices = useNameVoices(batchId, open ? numbers : []);
   return (
     <div className="space-y-3">
       <button type="button" aria-expanded={open} className={BUTTON} onClick={() => setOpen(!open)}>
-        Check spoken spellings
+        Check and listen to the names
       </button>
       {open && query.isError && (
         <p role="alert" className="text-sm text-status-failed">
@@ -83,12 +99,14 @@ export function SpellingReview({ batchId }: { batchId: string }) {
             An empty box is spoken as the name is written. The first row is confirmed in the
             preview.
           </p>
+          <NameVoicesBar rows={numbers} voices={voices} />
           <ul className="space-y-2">
             {query.data.rows.map((row) => (
               <SpellingRow
                 key={`${row.row_number}-${row.spoken_name ?? ''}`}
                 batchId={batchId}
                 row={row}
+                voices={voices}
               />
             ))}
           </ul>

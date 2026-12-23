@@ -5,7 +5,7 @@ Pure data and Protocols: no I/O and no framework imports.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
@@ -201,8 +201,14 @@ class WaitingSpeaker:
 class WaitingSpeakerStore(Protocol):
     """The rows still waiting to be spoken."""
 
-    def waiting_speakers(self, batch_id: UUID, limit: int) -> list[WaitingSpeaker]:
-        """QUEUED rows of the batch, ascending by row number."""
+    def waiting_speakers(
+        self, batch_id: UUID, limit: int, only: Collection[UUID] | None = None
+    ) -> list[WaitingSpeaker]:
+        """QUEUED rows of the batch (of ``only``, when given), ascending by row number."""
+        ...
+
+    def preview_job(self, batch_id: UUID, row_id: UUID) -> RowJob | None:
+        """The row with its template, without changing it; None if it is gone."""
         ...
 
 

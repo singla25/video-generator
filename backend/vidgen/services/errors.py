@@ -61,6 +61,7 @@ class StateConflictError(Exception):
     PREVIEW_ROW_SPELLING = "PREVIEW_ROW_SPELLING"
     ROW_BUSY = "ROW_BUSY"
     ROW_ID_TAKEN = "ROW_ID_TAKEN"
+    VOICES_UNAVAILABLE = "VOICES_UNAVAILABLE"
 
     def __init__(self, code: str) -> None:
         self.code = code

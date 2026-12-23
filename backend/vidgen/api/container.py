@@ -213,6 +213,8 @@ def build_container(settings: Settings, deps: AppDeps) -> Container:
             retention_days=settings.retention_days,
             transliterator=ReleasingTransliterator(ai.transliterator),
             require_spelling=settings.ai_mode == "local",
+            spoken_suffix=settings.spoken_suffix,
+            voice_preview=settings.ai_mode != "modal",
             stage_reporter=deps.stage_reporter or default_stage_reporter(settings),
             providers=registry,
             queue_heartbeats=deps.queue_heartbeats or default_queue_heartbeats(settings),

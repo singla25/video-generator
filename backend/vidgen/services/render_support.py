@@ -15,6 +15,7 @@ from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from vidgen.domain.codes import DomainError, FailureCode
@@ -23,7 +24,7 @@ from vidgen.domain.quality import OutputExpectation
 from vidgen.domain.retry import FailureKind, RetryPolicy, classify_exception, failure_code_for
 from vidgen.domain.timing import TimingRules
 from vidgen.logging import log_event
-from vidgen.ports import QualityChecker, Storage
+from vidgen.ports import QualityChecker, Storage, VoiceCloner
 from vidgen.ports.progress import StageReporter
 from vidgen.ports.rows import (
     ClaimDecision,
@@ -34,6 +35,9 @@ from vidgen.ports.rows import (
 )
 from vidgen.services.claim_rules import decide_claim
 from vidgen.services.manifest import build_manifest_csv, manifest_row
+
+if TYPE_CHECKING:  # speech_cache imports this module
+    from vidgen.services.speech_cache import VoicesFirst
 
 logger = logging.getLogger(__name__)
 
@@ -209,6 +213,21 @@ def check_output(
         # Only the codes are logged: they never contain names or paths.
         log_event(logger, "output check failed", level=logging.WARNING, code=",".join(issues))
         raise DomainError(FailureCode.OUTPUT_CHECK_FAILED)
+
+
+def ensure_allowed(job: RowJob) -> None:
+    """Consent and a confirmed slot are required before any work (C1, C6)."""
+    if not job.template.consent_confirmed:
+        raise DomainError(FailureCode.CONSENT_MISSING)
+    if not job.template.slot_confirmed or job.template.slot is None:
+        raise DomainError(FailureCode.CONTENT_LOCK_VIOLATION)
+
+
+def voice_for(
+    speech: VoicesFirst | None, voice: VoiceCloner, job: RowJob, *, fresh: bool
+) -> Callable[[str, Path, Path], float]:
+    """The row's voice: prepared or kept audio when there is a store for it (see VoicesFirst)."""
+    return voice.synthesize if speech is None else speech.for_row(job, fresh=fresh)
 
 
 def synthesize(

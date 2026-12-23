@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { apiFetch } from '../api/client';
 import { EmptyState, ErrorState, Skeleton } from '../components/states';
+import { ScrollRegion } from '../components/ScrollRegion';
 
 interface AuditEntry {
   at: string;
@@ -64,28 +65,30 @@ export function SecurityPage() {
       ) : query.data.entries.length === 0 ? (
         <EmptyState title="No security events" />
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead className="text-muted">
-            <tr>
-              {['Time', 'Actor', 'Event'].map((h) => (
-                <th key={h} scope="col" className="px-3 py-2 font-semibold">
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {query.data.entries.map((entry, i) => (
-              <tr key={`${entry.at}-${i}`} data-action={entry.action} className="border-t">
-                <td className="px-3 py-2">{new Date(entry.at).toLocaleString('en-GB')}</td>
-                <td className="px-3 py-2">{entry.actor}</td>
-                <td className="px-3 py-2" title={eventLabel(entry.action)}>
-                  {entry.action}
-                </td>
+        <ScrollRegion label="Security log table">
+          <table className="w-full text-left text-sm">
+            <thead className="text-muted">
+              <tr>
+                {['Time', 'Actor', 'Event'].map((h) => (
+                  <th key={h} scope="col" className="px-3 py-2 font-semibold">
+                    {h}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {query.data.entries.map((entry, i) => (
+                <tr key={`${entry.at}-${i}`} data-action={entry.action} className="border-t">
+                  <td className="px-3 py-2">{new Date(entry.at).toLocaleString('en-GB')}</td>
+                  <td className="px-3 py-2">{entry.actor}</td>
+                  <td className="px-3 py-2" title={eventLabel(entry.action)}>
+                    {entry.action}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
     </section>
   );

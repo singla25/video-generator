@@ -8,7 +8,7 @@ import type { Batch } from '../../api/types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 const BUTTON =
-  'rounded-full border px-4 py-1.5 text-sm font-semibold hover:bg-mint disabled:opacity-50';
+  'rounded-full border bg-card px-4 py-1.5 text-sm font-semibold hover:bg-mint disabled:opacity-50';
 const ACTIVE = new Set(['RUNNING', 'PAUSED', 'READY']);
 
 function message(error: unknown): string {
@@ -81,14 +81,16 @@ export function BatchActions({ batch }: { batch: Batch }) {
             Resume
           </button>
         )}
-        <button
-          type="button"
-          className={BUTTON}
-          disabled={action.isPending}
-          onClick={() => run('retry-failed')}
-        >
-          Retry failed
-        </button>
+        {batch.counts.failed > 0 && (
+          <button
+            type="button"
+            className={BUTTON}
+            disabled={action.isPending}
+            onClick={() => run('retry-failed')}
+          >
+            Retry failed
+          </button>
+        )}
         {canCancel && (
           <button type="button" className={BUTTON} onClick={() => setAsking('cancel')}>
             Cancel batch

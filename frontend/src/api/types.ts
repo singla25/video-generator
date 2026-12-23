@@ -206,6 +206,18 @@ export interface SystemStatus {
   schema?: SchemaStatus;
   /** Spoken suffix applied to every template; "" when off. Absent from older servers. */
   spoken_suffix?: string;
+  /** Absent from older servers. */
+  limits?: SystemLimits;
+}
+
+/** What an upload may hold and how long batches are kept. */
+export interface SystemLimits {
+  min_video_seconds: number;
+  max_video_seconds: number;
+  max_video_mb: number;
+  max_sheet_rows: number;
+  max_name_characters: number;
+  retention_days: number;
 }
 
 /** Whether the database matches the code (BL-8). */

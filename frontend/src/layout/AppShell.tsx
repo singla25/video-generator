@@ -5,6 +5,7 @@ import {
   FileClock,
   Film,
   LayoutDashboard,
+  Menu,
   type LucideIcon,
   Play,
   Plus,
@@ -12,6 +13,7 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
+import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import logo from '../assets/logo-mark.svg';
@@ -91,15 +93,29 @@ function GroupLabel({ children }: { children: string }) {
 export function AppShell() {
   const { pathname } = useLocation();
   const reduced = useReducedMotion();
+  // Phones only: the menu is closed there until asked for. Wider screens always show it.
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <div data-testid="app-root" data-reduced-motion={String(reduced)} className="flex min-h-screen">
+    <div
+      data-testid="app-root"
+      data-reduced-motion={String(reduced)}
+      className="min-h-screen md:flex"
+    >
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-tile focus:bg-card focus:px-3 focus:py-2"
       >
         Skip to content
       </a>
-      <nav aria-label="Primary" className="w-60 shrink-0 border-r bg-card p-4">
+      <nav
+        id="primary-menu"
+        aria-label="Primary"
+        // Choosing a page closes the menu again on a phone.
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('a')) setMenuOpen(false);
+        }}
+        className={`${menuOpen ? 'block' : 'hidden'} shrink-0 border-b bg-card p-4 md:block md:w-60 md:border-b-0 md:border-r`}
+      >
         <div className="mb-4 flex items-center gap-2 px-3">
           <img src={logo} alt="" className="size-7" />
           <span className="font-bold">VidGen Studio</span>
@@ -123,7 +139,17 @@ export function AppShell() {
         ))}
       </nav>
       <div className="min-w-0 flex-1">
-        <header className="flex items-center gap-3 border-b bg-card px-6 py-4">
+        <header className="flex items-center gap-3 border-b bg-card px-4 py-4 md:px-6">
+          <button
+            type="button"
+            aria-label="Menu"
+            aria-expanded={menuOpen}
+            aria-controls="primary-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="rounded-tile border p-2 md:hidden"
+          >
+            <Menu aria-hidden="true" strokeWidth={1.5} className="size-5" />
+          </button>
           <h1 className="text-xl font-bold">{titleFor(pathname)}</h1>
           <NavLink
             to="/batches/new"
@@ -140,7 +166,7 @@ export function AppShell() {
             <User aria-hidden="true" strokeWidth={1.5} className="size-5" />
           </div>
         </header>
-        <main id="main" className="p-6">
+        <main id="main" className="p-4 md:p-6">
           <SchemaBanner />
           <AiModeBadge />
           <SecurityBanner />

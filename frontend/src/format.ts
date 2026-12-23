@@ -85,7 +85,18 @@ export function templateLabel(template: Template): string {
   return template.display_name || template.original_name;
 }
 
-/** What the user calls a batch: its own name, else the sheet or folder name. */
+/** Day and time without the year, for example "19 Oct, 13:30". */
+function formatDayTime(iso: string): string {
+  return new Date(iso).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/** What the user calls a batch: its own name, else the sheet or folder name, else when it was made. */
 export function batchLabel(batch: Batch): string {
-  return batch.title || batch.sheet_name || batch.folder_name || 'Batch';
+  const named = batch.title || batch.sheet_name || batch.folder_name;
+  return named || `Batch ${formatDayTime(batch.created_at)}`;
 }

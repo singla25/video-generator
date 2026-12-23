@@ -5,7 +5,7 @@ export const FIRST_RUN_NOTE_TEXT =
 /** Shown in fake-AI mode so nobody mistakes the beep for the real name. */
 export const FAKE_NOTE_TEXT = 'Fake AI is on: the video will have a beep instead of the name.';
 
-const SUFFIX_SETTING = '(VIDGEN_SPOKEN_SUFFIX)';
+const WHERE = 'The Settings page says how to change it.';
 
 /** Advisory line inside the Preview panel, announced by screen readers as a note. */
 function PreviewNote({ text, testId }: { text: string; testId?: string }) {
@@ -27,9 +27,9 @@ export function FakeAiNote() {
 /** Note text for a suffix the server sent, already trimmed. "" means the suffix is off. */
 export function spokenSuffixNoteText(suffix: string): string {
   if (suffix === '') {
-    return `No spoken suffix is set. This is a global setting ${SUFFIX_SETTING}.`;
+    return `The voice says only the name, for every template. ${WHERE}`;
   }
-  return `After the name the voice also says: ${suffix}. This is a global setting ${SUFFIX_SETTING} that applies to every template.`;
+  return `After the name the voice also says: ${suffix}. This applies to every template. ${WHERE}`;
 }
 
 /**

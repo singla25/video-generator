@@ -148,4 +148,6 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 <h2>2026-12-23 (mouth freeze)</h2>
 <ul><li>The name-gap frame hold now comes after the name, not at the slot end, so a long name no longer freezes the mouth mid-word. Changed one test in test_ffmpeg_graph_gap.py that expected the old position; added one.</li></ul>
 <h2>2026-12-23 (beard and mouth timing)</h2>
-<ul><li>Original texture stays inside the mouth area where the face did not move (compositing.py). Lip sync now uses the sped-up speech when the plan speeds the name up (slot_passes.py, AudioStretcher). Tests: test_beard_texture.py, test_lip_sync_timing.py. Not checked: names long enough to slow the video.</li></ul></div></body></html>
+<ul><li>Original texture stays inside the mouth area where the face did not move (compositing.py). Lip sync now uses the sped-up speech when the plan speeds the name up (slot_passes.py, AudioStretcher). Tests: test_beard_texture.py, test_lip_sync_timing.py. Not checked: names long enough to slow the video.</li></ul>
+<h2>2026-12-23 (long name stutter)</h2>
+<ul><li>The slowed name part is now filled with in-between pictures (minterpolate) instead of repeated frames. Test: tests/integration/ffmpeg/test_long_name_motion.py (20 repeats before, 0 after). Adds about 1 s per long name on the Mac.</li></ul></div></body></html>

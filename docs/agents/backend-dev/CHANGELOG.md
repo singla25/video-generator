@@ -436,3 +436,6 @@ Newest first. One entry per task.
 
 ## 2026-12-23 (beard and mouth timing)
 - Original texture stays inside the mouth area where the face did not move (compositing.py). Lip sync now uses the sped-up speech when the plan speeds the name up (slot_passes.py, AudioStretcher). Tests: test_beard_texture.py, test_lip_sync_timing.py. Not checked: names long enough to slow the video.
+
+## 2026-12-23 (long name stutter)
+- The slowed name part is now filled with in-between pictures (minterpolate) instead of repeated frames. Test: tests/integration/ffmpeg/test_long_name_motion.py (20 repeats before, 0 after). Adds about 1 s per long name on the Mac.

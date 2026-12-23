@@ -35,6 +35,7 @@ LABEL_INPUT = "2:v"
 PLAIN_PIX_FMTS = ("yuv420p", "yuvj420p")
 REQUIRED_METADATA = ("creator_entity", "generated_on", "batch_id")
 MAX_METADATA_CHARS = 1024
+INTERPOLATION_LOOKAHEAD_FRAMES = 3
 
 
 def seconds(value: float) -> str:
@@ -162,11 +163,14 @@ def _video_segments(facts: TemplateFacts, slot: tuple[float, float], plan: Timin
     if start > EPSILON_S:
         segments.append(f"trim=end={seconds(start)},setpts=PTS-STARTPTS")
     slot_hold = "" if moving_pause else hold
+    respace = f"{slot_hold},fps={facts.fps}"
+    if plan.extension_s > EPSILON_S:
+        respace = _interpolated(facts.fps, slow / float(fps)) + respace
     padding = slow / float(fps) + (0.0 if moving_pause else plan.gap_s)
     # Respace to the output rate, hold the last frame long enough, then keep exactly ``wanted``.
     segments.append(
         f"trim=start={seconds(start)}:end={seconds(end)},setpts=(PTS-STARTPTS)*{slow:.6f}"
-        f"{slot_hold},fps={facts.fps}"
+        f"{respace}"
         f",tpad=stop_mode=clone:stop_duration={seconds(padding)}"
         f",trim=end_frame={wanted},setpts=PTS-STARTPTS"
     )
@@ -177,6 +181,15 @@ def _video_segments(facts: TemplateFacts, slot: tuple[float, float], plan: Timin
     if resume < facts.duration_s - EPSILON_S:
         segments.append(f"trim=start={seconds(resume)},setpts=PTS-STARTPTS")
     return segments
+
+
+def _interpolated(fps: str, slowed_frame_s: float) -> str:
+    """Fill a slowed-down slot with in-between pictures; repeating frames looks like a stutter.
+
+    ``minterpolate`` looks ahead and drops the last frames, so some clones are added first.
+    """
+    spare = seconds(INTERPOLATION_LOOKAHEAD_FRAMES * slowed_frame_s)
+    return f",tpad=stop_mode=clone:stop_duration={spare},minterpolate=fps={fps}:mi_mode=mci"
 
 
 def video_graph(facts: TemplateFacts, slot: tuple[float, float], plan: TimingPlan) -> str:

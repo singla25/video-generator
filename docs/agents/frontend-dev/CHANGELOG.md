@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-24 - BATCH-PAGE-STATUS (found while recording the demo)
+- A batch that finished or paused by itself kept saying "Running" on its page, with Pause and Cancel buttons, until the page was reloaded. The page now asks for the batch again while it runs.
+- Files: `frontend/src/api/queries.ts`. Tests: two cases in `batch-detail.test.tsx`. No open issues.
+
 ## 2026-12-23 - LISTEN-FIRST
 - Last wizard step: "Check spoken spellings" is now "Check and listen to the names". "Listen to these names" has the page spoken, with progress; each name then has Play and Say it again. A corrected spelling must be spoken again. Waiting stops with a message after 3 minutes without a new name.
 - Files: `pages/wizard/useNameVoices.ts`, `pages/wizard/NameVoice.tsx`, `pages/wizard/SpellingReview.tsx`. Tests: `name-voices.test.tsx`, e2e full flow.

@@ -64,7 +64,7 @@ from vidgen.services.spelling_filler import SpellingFiller
 from vidgen.settings import Settings, get_settings
 from vidgen.worker import quality_wiring
 from vidgen.worker.actors import WorkerConfig, register_actors
-from vidgen.worker.model_memory import build_preview_speller, spelling_room
+from vidgen.worker.model_memory import build_preview_speller, spelling_model
 from vidgen.worker.periodic import PeriodicTask
 from vidgen.worker.quality_wiring import (
     add_quality_gate,
@@ -180,8 +180,7 @@ def build_spelling_filler(
     factory = sessionmaker(get_engine(settings.database_url), expire_on_commit=False)
     return SpellingFiller(
         SqlRowStore(factory, cipher),
-        (ai or build_ai_adapters(settings)).transliterator,
-        make_room=None if ai is None else spelling_room(ai),
+        spelling_model(ai or build_ai_adapters(settings)),
     )
 
 

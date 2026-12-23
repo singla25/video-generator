@@ -126,3 +126,7 @@ Newest first. One entry per task.
 
 ## 2026-12-23 (PR 83 follow-up)
 - Higher quality lip sync checkbox is disabled unless the batch is demo or learning data.
+
+## 2026-12-23 LOGIN-EYE
+- Eye button on the login page shows and hides the password; masked again on submit.
+- Files: frontend/src/pages/LoginPage.tsx. Tests: TT-UI-AC9-P6, E9 in tests/frontend/unit/auth.test.tsx. Open issues: docs/html not regenerated (another open PR regenerates it).

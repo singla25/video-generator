@@ -101,6 +101,34 @@ describe('login screen', () => {
     expect(field).toHaveAttribute('autocomplete', 'current-password');
   });
 
+  it('TT-UI-AC9-P6 the eye button shows the password and hides it again', async () => {
+    renderApp('/login');
+    const field = screen.getByLabelText('Password');
+    await userEvent.type(field, 'correct horse');
+    await userEvent.click(screen.getByRole('button', { name: 'Show characters' }));
+    expect(field).toHaveAttribute('type', 'text');
+    expect(field).toHaveValue('correct horse');
+    await userEvent.click(screen.getByRole('button', { name: 'Hide characters' }));
+    expect(field).toHaveAttribute('type', 'password');
+  });
+
+  it('TT-UI-AC9-E9 logging in masks the password again and the eye never submits', async () => {
+    const seen = vi.fn();
+    server.use(
+      http.post('*/auth/login', () => {
+        seen();
+        return apiError(401, 'INVALID_CREDENTIALS', 'The password is not correct.');
+      }),
+    );
+    renderApp('/login');
+    await userEvent.type(screen.getByLabelText('Password'), 'nope');
+    await userEvent.click(screen.getByRole('button', { name: 'Show characters' }));
+    expect(seen).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    await screen.findByRole('alert');
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
+  });
+
   it('TT-UI-AC9-E4 an unreachable server on login shows an error, not a crash', async () => {
     server.use(http.post('*/auth/login', () => HttpResponse.error()));
     renderApp('/login');

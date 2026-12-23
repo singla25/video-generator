@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 
 import { ApiError, apiFetch } from '../api/client';
 import logo from '../assets/logo-mark.svg';
@@ -12,6 +13,7 @@ const TICK_MS = 200;
 export function LoginPage() {
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
+  const [revealed, setRevealed] = useState(false);
   const [problem, setProblem] = useState<Problem>(null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -34,6 +36,8 @@ export function LoginPage() {
       setProblem({ kind: 'error', text: 'Enter the password' });
       return;
     }
+    // Mask again so the password is not left readable on screen while signing in.
+    setRevealed(false);
     setBusy(true);
     setProblem(null);
     try {
@@ -69,14 +73,32 @@ export function LoginPage() {
         <label htmlFor="password" className="mb-1 block text-sm font-semibold">
           Password
         </label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded-tile border px-3 py-2"
-        />
+        <div className="relative">
+          <input
+            id="password"
+            type={revealed ? 'text' : 'password'}
+            autoComplete="current-password"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full rounded-tile border py-2 pr-11 pl-3"
+          />
+          {/* Named without the word "password" so the field stays the only match for that label. */}
+          <button
+            type="button"
+            aria-label={revealed ? 'Hide characters' : 'Show characters'}
+            title={revealed ? 'Hide characters' : 'Show characters'}
+            onClick={() => setRevealed((shown) => !shown)}
+            className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-tile"
+          >
+            {revealed ? (
+              <EyeOff aria-hidden="true" className="size-5" />
+            ) : (
+              <Eye aria-hidden="true" className="size-5" />
+            )}
+          </button>
+        </div>
         {problem?.kind === 'error' && (
           <p role="alert" className="mt-3 text-sm text-status-failed">
             {problem.text}

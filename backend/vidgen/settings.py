@@ -99,6 +99,8 @@ class Settings(BaseSettings):
     name_gap_s: float = Field(default=0.25, ge=0, le=1.0)
     # DD-39: honorific spoken after the name; empty switches it off
     spoken_suffix: str = Field(default="जी", max_length=20)
+    # Local mode: how often each name is spoken; Whisper picks the clearest. 1 switches it off
+    voice_takes: int = Field(default=3, ge=1, le=5)
 
     # Local models: load each once at worker start, then release it (off: nothing stays in memory)
     warm_up_on_start: bool = False

@@ -8,7 +8,7 @@ twice. ``finish`` locks the batch row, so only one worker can complete a batch.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -146,15 +146,15 @@ class SqlRowStore:
                 for r in rows
             ]
 
-    def waiting_speakers(self, batch_id: UUID, limit: int) -> list[WaitingSpeaker]:
+    def waiting_speakers(
+        self, batch_id: UUID, limit: int, only: Collection[UUID] | None = None
+    ) -> list[WaitingSpeaker]:
         """QUEUED rows of the batch with their names, ascending by row number."""
+        query = select(BatchRow).where(BatchRow.batch_id == batch_id, BatchRow.status == "QUEUED")
+        if only is not None:
+            query = query.where(BatchRow.id.in_(only))
         with self._factory() as session:
-            rows = session.execute(
-                select(BatchRow)
-                .where(BatchRow.batch_id == batch_id, BatchRow.status == "QUEUED")
-                .order_by(BatchRow.row_number)
-                .limit(limit)
-            ).scalars()
+            rows = session.execute(query.order_by(BatchRow.row_number).limit(limit)).scalars()
             return [
                 WaitingSpeaker(
                     r.id,

@@ -41,6 +41,20 @@ def test_audio_graph_has_head_and_tail_when_slot_is_in_the_middle() -> None:
     assert graph.endswith("[aout]")
 
 
+def test_the_first_joint_ends_where_the_slot_starts() -> None:
+    """The template is cut at the slot's start and the new audio waits one crossfade."""
+    graph = audio_graph(facts(), (1.0, 2.0), PLAIN, 0.03, 0.0)
+    assert "atrim=end=1.000000,asetpts=PTS-STARTPTS[head]" in graph
+    assert "adelay=delays=30.000:all=1[mid]" in graph
+
+
+def test_a_slot_that_starts_within_one_crossfade_keeps_the_joint_inside_the_slot() -> None:
+    """There is not enough template before such a slot to fade."""
+    graph = audio_graph(facts(), (0.02, 1.0), PLAIN, 0.03, 0.0)
+    assert "atrim=end=0.050000,asetpts=PTS-STARTPTS[head]" in graph
+    assert "adelay" not in graph
+
+
 def test_audio_graph_has_no_head_when_slot_starts_at_zero() -> None:
     """TT-AC9-E5."""
     graph = audio_graph(facts(), (0.0, 1.0), PLAIN, 0.03, 0.0)

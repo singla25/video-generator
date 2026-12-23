@@ -47,7 +47,7 @@ def seam_times(regions: Sequence[SlotRegion], crossfade_s: float, output_s: floa
     for region in regions:
         start, end = region.output
         if start > crossfade_s:
-            seams.append(start + crossfade_s / 2)
+            seams.append(start - crossfade_s / 2)
         if end < output_s - crossfade_s:
             seams.append(end - crossfade_s / 2)
     return seams

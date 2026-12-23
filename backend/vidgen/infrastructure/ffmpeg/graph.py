@@ -4,11 +4,13 @@ Everything here maps a ``TimingPlan`` and the template facts to strings. Nothing
 so it can be tested exhaustively. The engine only executes the plan; it never recomputes it.
 
 Audio layout (template time ``t``; slot = [start, end]):
-  head   = template[0, start + cf]            kept as is
+  head   = template[0, start]                 kept as is, fades out before the old name begins
   region = new name, stretched, padded         replaces [start, end + absorbed + extension + gap]
   tail   = template[end + absorbed - cf, T]    keeps its place, shifted by extension + gap
 Video: the slot is slowed by the extension; the frame after the name is held for the gap (DD-34).
-Head/region and region/tail are joined with a crossfade of ``cf`` seconds.
+Head/region and region/tail are joined with a crossfade of ``cf`` seconds. The region waits
+``cf`` seconds, so the new name still starts at ``start``. If there is less template than ``cf``
+before the slot, that joint lies inside the slot instead.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ VIDEO_CRF = "18"
 AUDIO_CODEC = "aac"
 AUDIO_BITRATE = "128k"
 CROSSFADE_CURVE = "qsin"  # equal-power fade: no dip in level at the joint
+ONSET_FADE = "afade=t=in:d=0.005"  # no click if the new recording starts at full level
 LABEL_INPUT = "2:v"
 PLAIN_PIX_FMTS = ("yuv420p", "yuvj420p")
 REQUIRED_METADATA = ("creator_entity", "generated_on", "batch_id")
@@ -97,11 +100,13 @@ def audio_graph(
     """Filter graph producing ``[aout]``: head + crossfade + region + crossfade + tail."""
     start, _ = slot
     resume = min(tail_start(slot, plan), facts.duration_s)
-    parts = [f"[1:a]{region_chain(facts, slot, plan, gain_db)}[mid]"]
+    before = start > crossfade_s  # room to fade out before the slot
+    lead = f",{ONSET_FADE},adelay=delays={crossfade_s * 1000:.3f}:all=1" if before else ""
+    parts = [f"[1:a]{region_chain(facts, slot, plan, gain_db)}{lead}[mid]"]
     current = "mid"
     fade = f"acrossfade=d={seconds(crossfade_s)}:c1={CROSSFADE_CURVE}:c2={CROSSFADE_CURVE}"
     if start > EPSILON_S:
-        head_end = seconds(start + crossfade_s)
+        head_end = seconds(start if before else start + crossfade_s)
         parts.append(f"[0:a]{audio_format(facts)},atrim=end={head_end},asetpts=PTS-STARTPTS[head]")
         parts.append(f"[head][{current}]{fade}[joined]")
         current = "joined"

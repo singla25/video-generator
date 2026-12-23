@@ -60,6 +60,12 @@ def test_low_confidence_close_word_is_a_candidate_not_a_slot(env: Env) -> None:
     ]
 
 
+def test_a_candidate_includes_the_ji_after_it(env: Env) -> None:
+    body = run(env, [word("Krishan", 1.0, 0.3), word("जी", 1.4)])
+    (candidate,) = body["candidates"]
+    assert (candidate["text"], candidate["start_s"], candidate["end_s"]) == ("Krishan", 1.0, 1.8)
+
+
 def test_candidates_are_best_first_at_most_three_with_the_agreed_fields(env: Env) -> None:
     words = [word("Krishan", float(i), 0.1 + i / 100) for i in range(5)]
     body = run(env, words)

@@ -17,6 +17,9 @@ MAX_SLOTS = 5
 MIN_SLOT_GAP_S = 0.2
 # Speech-to-text ends a word a little early, so a suggested slot gets this much extra (seconds).
 WORD_END_PAD_S = 0.1
+# A suffix that starts later than this after the name belongs to the next sentence (seconds).
+MAX_SUFFIX_GAP_S = 0.3
+JI_SPELLINGS = frozenset({"जी", "जि", "ji", "jee"})
 
 Slot = tuple[float, float]
 
@@ -61,6 +64,30 @@ def padded_end(word: Word, words: Iterable[Word], duration_s: float) -> float:
     later = (other.start_s for other in words if other.start_s > word.start_s)
     limit = min(min(later, default=duration_s), duration_s)
     return max(word.end_s, min(word.end_s + WORD_END_PAD_S, limit))
+
+
+def through_suffix(name: Word, words: Iterable[Word], suffix: str) -> Word:
+    """The last word the slot must cover: the spoken suffix if it directly follows ``name``.
+
+    The voice says the suffix itself (DD-39), so the template's own one has to go with the name.
+    Compared by spelling, not by sound: "जा" sounds much like "जी" but starts something else.
+    """
+    wanted = [_suffix_word(part) for part in suffix.split()]
+    later = sorted((w for w in words if w.start_s > name.start_s), key=lambda w: w.start_s)
+    last = name
+    for expected, heard in itertools.zip_longest(wanted, later[: len(wanted)]):
+        if heard is None or _suffix_word(heard.text) != expected:
+            return name
+        if heard.start_s - last.end_s > MAX_SUFFIX_GAP_S:
+            return name
+        last = heard
+    return last
+
+
+def _suffix_word(text: str) -> str:
+    """Comparison form of a suffix word; every usual spelling of "ji" is the same word."""
+    plain = _normalise_word(text)
+    return "जी" if plain in JI_SPELLINGS else plain
 
 
 def validate_slot(start_s: float, end_s: float, duration_s: float) -> None:

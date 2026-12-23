@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 Box = tuple[int, int, int, int]
 
 MUSETALK_FPS = 25  # the rate MuseTalk v1.5 was validated at (S6)
-CACHE_VERSION = "v1"  # bump when the cropping logic changes
+CACHE_VERSION = "v2"  # bump when the cropping logic changes
 FINGERPRINT_CHUNK = 1 << 20
 TOOL_TIMEOUT_S = 600.0
 CRF = "18"

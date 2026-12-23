@@ -1,9 +1,8 @@
 """The per-row render pipeline (AC8-AC12, AC17, AC18, C1-C3, D16, DD-6).
 
 Stages: tts -> lipsync -> encode -> check -> publish. Rows are claimed with a row lock, so two
-workers never render one row twice. Failures are classified (B8): crashes, timeouts and
-storage errors get one automatic retry, everything else is final. Personal data lives only in
-local variables of one job; logs carry ids, codes and timings (C5).
+workers never render one row twice. Crashes, timeouts and storage errors get one automatic
+retry, all else is final (B8). Personal data stays in one job; logs carry ids and codes (C5).
 """
 
 from __future__ import annotations
@@ -35,15 +34,14 @@ from vidgen.ports import (
 )
 from vidgen.ports.progress import StageReporter
 from vidgen.ports.rows import (
-    ClaimDecision,
-    ClaimSnapshot,
     PreviewSink,
     RowGoneError,
     RowJob,
+    RowLeases,
     RowStore,
     RowUpdate,
 )
-from vidgen.services.claim_rules import decide_claim, decide_completion
+from vidgen.services.claim_rules import decide_completion
 from vidgen.services.provider_guard import ProviderGuard
 from vidgen.services.render_support import (
     AI_MARK,
@@ -53,10 +51,15 @@ from vidgen.services.render_support import (
     RowOutcome,
     Run,
     band_height,
+    check_output,
+    claim_decider,
     classify_failure,
     clear_stage,
+    ensure_allowed,
+    held,
     logger,
     synthesize,
+    voice_for,
     write_manifest,
 )
 from vidgen.services.slot_passes import encode_slots, lip_sync_slots, lipsync_for, slot_plan
@@ -88,6 +91,7 @@ class RowRenderer:
         provider_guard: ProviderGuard | None = None,
         preview_speller: Callable[[RowJob], RowJob] | None = None,
         speech: VoicesFirst | None = None,
+        leases: RowLeases | None = None,
     ) -> None:
         self._store = row_store_factory()
         self._storage = storage
@@ -105,23 +109,34 @@ class RowRenderer:
         self._guard = provider_guard
         self._preview_speller = preview_speller
         self._speech = speech
+        self._leases = leases
+
+    @property
+    def speech(self) -> VoicesFirst | None:
+        """The prepared audio this renderer uses, shared with the voice job."""
+        return self._speech
 
     # ---- rows --------------------------------------------------------------------------
 
     def render(self, batch_id: UUID, row_id: UUID) -> RowOutcome:
         """Handle one delivery of a row job."""
         config, started = self._config, self._clock.now()
-
-        def decide(snapshot: ClaimSnapshot) -> ClaimDecision:
-            return decide_claim(snapshot, started, config.stale_after)
-
+        decide = claim_decider(config, self._leases, row_id, started)
         if self._guard is None:  # today's behaviour: the store is called exactly as before
             claim = self._store.claim(batch_id, row_id, decide, started)
         else:
             claim = self._store.claim(batch_id, row_id, decide, started, gate=self._guard)
         if claim.job is None:
             return RowOutcome(claim.outcome)
-        run = Run(claim.job)
+        with held(self._leases, row_id):
+            return self._render_claimed(batch_id, row_id, claim.job, started)
+
+    def _render_claimed(
+        self, batch_id: UUID, row_id: UUID, job: RowJob, started: datetime
+    ) -> RowOutcome:
+        """Render a row this worker has claimed and record how it ended."""
+        config = self._config
+        run = Run(job)
         try:
             key = self._produce_output(run)
         except Exception as exc:
@@ -187,12 +202,12 @@ class RowRenderer:
         job = run.job
         if job.attempts > self._config.retry.total_attempts:
             raise DomainError(FailureCode.INTERNAL_ERROR)  # a worker died on every attempt
-        self._ensure_allowed(job)
+        ensure_allowed(job)
         key = f"{job.folder_name}/{output_file_name(job.voter_id)}"
         if self._storage.exists(key):
             return key  # the worker died after storing the file but before saving the status
         with (
-            self._video(run, self._speech) as video,
+            self._video(run) as video,
             run.stage(STAGE_PUBLISH),
             video.open("rb") as handle,
         ):
@@ -207,17 +222,23 @@ class RowRenderer:
             return RowOutcome(RowOutcomeKind.NOOP)
         run = Run(job, self._stage_reporter)
         try:
-            self._ensure_allowed(job)
+            ensure_allowed(job)
             if self._preview_speller is not None:
                 run.job = self._preview_speller(job)
             key = PREVIEW_KEY.format(batch_id=batch_id)
-            with self._video(run) as video, run.stage(STAGE_PUBLISH), video.open("rb") as handle:
+            with (
+                self._video(run, fresh=True) as video,
+                run.stage(STAGE_PUBLISH),
+                video.open("rb") as handle,
+            ):
                 self._storage.delete(key)  # a new preview replaces the old one
                 stored = self._storage.write(key, handle)
         except Exception as exc:
             kind, code = classify_failure(exc, publishing=run.stage_name == STAGE_PUBLISH)
             if self._config.retry.should_retry(kind, attempt):
                 return RowOutcome(RowOutcomeKind.RETRY, code, self._config.retry.delay_seconds)
+            if self._speech is not None:
+                self._speech.forget_row(run.job)
             self._preview_sink.preview_failed(batch_id, code)
             clear_stage(self._stage_reporter, batch_id)
             return RowOutcome(RowOutcomeKind.FAILED, code)
@@ -227,25 +248,17 @@ class RowRenderer:
 
     # ---- pipeline ----------------------------------------------------------------------
 
-    @staticmethod
-    def _ensure_allowed(job: RowJob) -> None:
-        """Consent and a confirmed slot are required before any work (C1, C6)."""
-        if not job.template.consent_confirmed:
-            raise DomainError(FailureCode.CONSENT_MISSING)
-        if not job.template.slot_confirmed or job.template.slot is None:
-            raise DomainError(FailureCode.CONTENT_LOCK_VIOLATION)
-
     @contextmanager
-    def _video(self, run: Run, speech: VoicesFirst | None = None) -> Iterator[Path]:
+    def _video(self, run: Run, *, fresh: bool = False) -> Iterator[Path]:
         """Produce the finished video in a temporary folder that is always removed."""
         with TemporaryDirectory(prefix="vidgen-row-") as folder:
-            yield self._produce_video(run, Path(folder), speech)
+            yield self._produce_video(run, Path(folder), fresh)
 
-    def _produce_video(self, run: Run, folder: Path, cache: VoicesFirst | None) -> Path:
-        """tts -> lipsync -> encode -> check. Returns the path of the checked output."""
+    def _produce_video(self, run: Run, folder: Path, fresh: bool) -> Path:
+        """tts -> lipsync -> encode -> check. ``fresh``: do not use audio that was kept."""
         job = run.job
         slots = job.template.slots  # sorted by start; the primary slot is one of them
-        assert slots  # noqa: S101 - guaranteed by _ensure_allowed
+        assert slots  # noqa: S101 - guaranteed by ensure_allowed
         template = folder / "template.mp4"
         with (
             run.stage("fetch"),
@@ -255,11 +268,7 @@ class RowRenderer:
             shutil.copyfileobj(source, target)  # streamed: a template can be up to 500 MB
         speech = folder / "speech.wav"
         with run.stage("tts"):
-            voice = (
-                self._voice.synthesize
-                if cache is None
-                else cache.for_row(job.batch_id, job.row_id, job.template.video_key)
-            )
+            voice = voice_for(self._speech, self._voice, job, fresh=fresh)
             words = spoken_words(job, self._config.spoken_suffix)
             seconds = synthesize(voice, words, template, speech)
         plans = [slot_plan(slot, seconds, self._config) for slot in slots]
@@ -284,13 +293,7 @@ class RowRenderer:
             )
         with run.stage("check"):
             expected = expected_output(slots, plans)
-            issues = self._quality.check(template, output, expected)
-            if issues:
-                # Only the codes are logged: they never contain names or paths.
-                log_event(
-                    logger, "output check failed", level=logging.WARNING, code=",".join(issues)
-                )
-                raise DomainError(FailureCode.OUTPUT_CHECK_FAILED)
+            check_output(self._quality, template, output, expected)
             if self._name_check:
                 said = effective_spoken_name(job.name, job.spoken_name)
                 self._name_check(output, expected, said)

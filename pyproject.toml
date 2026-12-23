@@ -43,7 +43,7 @@ local-ai = [
     "pykakasi==2.3.0",
     "pyloudnorm==0.2.0",
     "omegaconf==2.0.6",
-    "face-alignment==1.5.0",
+    "mediapipe==1.5.0",
     "opencv-python-headless==5.0.0.93",
     "numpy==1.26.4",
     "soundfile==0.14.0",
@@ -112,6 +112,8 @@ override-dependencies = [
     "numpy==1.26.4",
     # Never installed: we use opencv-python-headless; pre-commit/virtualenv are dev tooling pulled in by chatterbox deps.
     "opencv-python; sys_platform == 'never'",
+    # mediapipe asks for the contrib build; the headless one provides the same ``cv2``.
+    "opencv-contrib-python; sys_platform == 'never'",
     "virtualenv; sys_platform == 'never'",
     "pre-commit; sys_platform == 'never'",
 ]

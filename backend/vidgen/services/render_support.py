@@ -11,21 +11,33 @@ import time
 import wave
 import zlib
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.domain.outcomes import RowOutcomeKind
+from vidgen.domain.quality import OutputExpectation
 from vidgen.domain.retry import FailureKind, RetryPolicy, classify_exception, failure_code_for
 from vidgen.domain.timing import TimingRules
 from vidgen.logging import log_event
-from vidgen.ports import Storage
+from vidgen.ports import QualityChecker, Storage, VoiceCloner
 from vidgen.ports.progress import StageReporter
-from vidgen.ports.rows import ManifestInput, RowJob
+from vidgen.ports.rows import (
+    ClaimDecision,
+    ClaimSnapshot,
+    ManifestInput,
+    RowJob,
+    RowLeases,
+)
+from vidgen.services.claim_rules import decide_claim
 from vidgen.services.manifest import build_manifest_csv, manifest_row
+
+if TYPE_CHECKING:  # speech_cache imports this module
+    from vidgen.services.speech_cache import VoicesFirst
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +90,7 @@ class RenderConfig:
     retry: RetryPolicy = field(default_factory=RetryPolicy)
     label_band_share: float = 0.10  # share of the frame height covered by the AI label (C2)
     stale_margin_s: float = 60.0  # a PROCESSING row older than timeout + margin is abandoned
+    lease_grace_s: float = 30.0  # a new claim has this long to show its lease
     label_style: str = "bubble"  # "bubble", "band" or "none" (DD-32, DD-60)
     name_gap_s: float = 0.0  # DD-34: extra silence and held frame after the new name
     spoken_suffix: str = ""  # DD-39: honorific spoken after the name; "" speaks the name only
@@ -85,6 +98,11 @@ class RenderConfig:
     def __post_init__(self) -> None:
         if self.label_style not in LABEL_STYLES:
             raise ValueError(f"unknown label_style {self.label_style!r}; use one of {LABEL_STYLES}")
+
+    @property
+    def abandoned_after(self) -> timedelta:
+        """How old a PROCESSING row without a lease must be before it is taken over."""
+        return timedelta(seconds=self.lease_grace_s)
 
     @property
     def stale_after(self) -> timedelta:
@@ -186,6 +204,32 @@ def write_manifest(storage: Storage, data: ManifestInput) -> None:
         log_event(logger, "manifest not written", level=logging.ERROR, code=exc.code.value)
 
 
+def check_output(
+    quality: QualityChecker, template: Path, output: Path, expected: OutputExpectation
+) -> None:
+    """Reject a finished video that the quality checker finds fault with."""
+    issues = quality.check(template, output, expected)
+    if issues:
+        # Only the codes are logged: they never contain names or paths.
+        log_event(logger, "output check failed", level=logging.WARNING, code=",".join(issues))
+        raise DomainError(FailureCode.OUTPUT_CHECK_FAILED)
+
+
+def ensure_allowed(job: RowJob) -> None:
+    """Consent and a confirmed slot are required before any work (C1, C6)."""
+    if not job.template.consent_confirmed:
+        raise DomainError(FailureCode.CONSENT_MISSING)
+    if not job.template.slot_confirmed or job.template.slot is None:
+        raise DomainError(FailureCode.CONTENT_LOCK_VIOLATION)
+
+
+def voice_for(
+    speech: VoicesFirst | None, voice: VoiceCloner, job: RowJob, *, fresh: bool
+) -> Callable[[str, Path, Path], float]:
+    """The row's voice: prepared or kept audio when there is a store for it (see VoicesFirst)."""
+    return voice.synthesize if speech is None else speech.for_row(job, fresh=fresh)
+
+
 def synthesize(
     voice: Callable[[str, Path, Path], float], text: str, sample: Path, out: Path
 ) -> float:
@@ -198,3 +242,21 @@ def synthesize(
     if unusable:
         raise DomainError(FailureCode.TTS_FAILED)
     return seconds
+
+
+def claim_decider(
+    config: RenderConfig, leases: RowLeases | None, row_id: UUID, now: datetime
+) -> Callable[[ClaimSnapshot], ClaimDecision]:
+    """The claim rule for one delivery; a row nobody holds a lease on is taken over sooner."""
+
+    def decide(snapshot: ClaimSnapshot) -> ClaimDecision:
+        abandoned = leases is not None and not leases.held(row_id)
+        limit = config.abandoned_after if abandoned else None
+        return decide_claim(snapshot, now, config.stale_after, abandoned_after=limit)
+
+    return decide
+
+
+def held(leases: RowLeases | None, row_id: UUID) -> AbstractContextManager[None]:
+    """Hold the row's lease for the block; without leases this does nothing."""
+    return nullcontext() if leases is None else leases.hold(row_id)

@@ -93,3 +93,7 @@ Newest first. One entry per task.
 
 ## 2026-10-18 — SETUP
 - Agent created.
+
+## 2026-12-23 — Version 1, 2 and 3 plan
+- GOAL, ROADMAP, PLAN, STATE, CHECKPOINTS and PROGRESS now follow the Admin's three versions, checked against `main` (dbeab43) and open PRs #84, #85. Docs only, no tests.
+- Open: the Mac test and competitor findings are not in PLAN yet.

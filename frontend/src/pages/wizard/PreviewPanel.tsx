@@ -144,7 +144,9 @@ export function PreviewPanel({ batch }: { batch: Batch }) {
         <p className="text-sm text-status-skipped">The preview is out of date</p>
       )}
       {state === 'FAILED' && (
-        <p className="text-sm text-status-failed">The preview could not be made. Try again.</p>
+        <p className="text-sm text-status-failed">
+          The preview could not be made. {batch.preview?.message} Try again.
+        </p>
       )}
       {state === 'READY' && (
         <video

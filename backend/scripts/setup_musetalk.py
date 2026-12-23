@@ -3,16 +3,18 @@
 Usage: python backend/scripts/setup_musetalk.py <weights_dir>
 
 Creates ``<weights_dir>/musetalk/`` with the pinned upstream clone in ``repo/`` (patched for
-Apple silicon, see ``musetalk_mac.patch``), the model files in ``repo/models/`` and the face
-detector weights in the torch cache. After this the app runs fully offline (ADR-012).
+Apple silicon, see ``musetalk_mac.patch``) and the model files, the face model included, in
+``repo/models/``. After this the app runs fully offline (ADR-012).
 Every step is skipped when already done, so the script is safe to run again.
-Pilot weights only, this Mac (DD-31): the face detector weights have no verified licence.
+Pilot use, this Mac (DD-31), until the face model licence is confirmed (ADR-012).
 """
 
 from __future__ import annotations
 
+import hashlib
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 REPO_URL = "https://github.com/TMElyralab/MuseTalk.git"
@@ -28,6 +30,13 @@ HF_JOBS = [
         ["config.json", "pytorch_model.bin", "preprocessor_config.json"],
     ),
 ]
+
+
+FACE_MODEL_URL = (
+    "https://storage.googleapis.com/mediapipe-models/face_landmarker/"
+    "face_landmarker/float16/1/face_landmarker.task"
+)
+FACE_MODEL_SHA256 = "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
 
 
 def run(*command: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
@@ -62,12 +71,23 @@ def download_models(models: Path) -> None:
         print("ok", repo_id)
 
 
-def warm_face_detector() -> None:
-    """Instantiate the landmark model once so its weights are cached for offline use."""
-    import face_alignment
+def download_face_model(models: Path) -> None:
+    """Fetch MediaPipe's face landmarker once and check it is the file we tested (G8)."""
+    target = models / "mediapipe" / "face_landmarker.task"
+    if target.is_file() and _sha256(target) == FACE_MODEL_SHA256:
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    part = target.with_suffix(".part")
+    urllib.request.urlretrieve(FACE_MODEL_URL, part)  # noqa: S310 - fixed https address
+    if _sha256(part) != FACE_MODEL_SHA256:
+        part.unlink()
+        sys.exit("the face model download does not match the expected checksum")
+    part.replace(target)
+    print("face model downloaded")
 
-    face_alignment.FaceAlignment(face_alignment.LandmarksType.TWO_D, device="cpu")
-    print("face detector weights cached")
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def main() -> None:
@@ -79,7 +99,7 @@ def main() -> None:
     root.mkdir(parents=True, exist_ok=True)
     clone_and_patch(repo)
     download_models(repo / "models")
-    warm_face_detector()
+    download_face_model(repo / "models")
     print(f"MuseTalk ready in {root}")
 
 

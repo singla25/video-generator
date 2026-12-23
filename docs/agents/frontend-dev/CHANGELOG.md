@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - LISTEN-FIRST
+- Last wizard step: "Check spoken spellings" is now "Check and listen to the names". "Listen to these names" has the page spoken, with progress; each name then has Play and Say it again. A corrected spelling must be spoken again. Waiting stops with a message after 3 minutes without a new name.
+- Files: `pages/wizard/useNameVoices.ts`, `pages/wizard/NameVoice.tsx`, `pages/wizard/SpellingReview.tsx`. Tests: `name-voices.test.tsx`, e2e full flow.
+
 ## 2026-12-23 - V1-POLISH (problems found by the Mac test)
 - Settings (read only: what is set, limits, health, how to change it) and Help pages replace "coming soon".
 - History has a Status column and no success rate while a batch runs. A batch without a name shows its day and time.

@@ -9,12 +9,12 @@ from __future__ import annotations
 import signal
 import threading
 from collections.abc import Callable
-from functools import partial
 from pathlib import Path
 
 import dramatiq
 from dramatiq import Worker
 from dramatiq.brokers.redis import RedisBroker
+from redis import Redis
 from sqlalchemy.orm import sessionmaker
 
 import vidgen
@@ -41,7 +41,6 @@ from vidgen.infrastructure.local_ai.factory import (
     build_ai_adapters,
     effective_worker_threads,
     log_startup_warning,
-    release_models,
     warmable_adapters,
 )
 from vidgen.infrastructure.modal_ai.factory import build_modal_adapters
@@ -52,6 +51,7 @@ from vidgen.infrastructure.queue.redis_heartbeat import (
     RedisQueueHeartbeats,
     RedisWorkerHeartbeat,
 )
+from vidgen.infrastructure.queue.redis_leases import RedisRowLeases
 from vidgen.infrastructure.storage.local import LocalStorage
 from vidgen.logging import configure_logging
 from vidgen.ports.progress import StageReporter
@@ -64,7 +64,7 @@ from vidgen.services.spelling_filler import SpellingFiller
 from vidgen.settings import Settings, get_settings
 from vidgen.worker import quality_wiring
 from vidgen.worker.actors import WorkerConfig, register_actors
-from vidgen.worker.model_memory import build_preview_speller, build_voices_first
+from vidgen.worker.model_memory import build_preview_speller, spelling_room
 from vidgen.worker.periodic import PeriodicTask
 from vidgen.worker.quality_wiring import (
     add_quality_gate,
@@ -74,12 +74,15 @@ from vidgen.worker.quality_wiring import (
 )
 from vidgen.worker.retention_wiring import build_retention_job
 from vidgen.worker.schema_log import report_schema_at_start
+from vidgen.worker.voice_wiring import build_speech
 from vidgen.worker.warm_up import warm_up_if_enabled
 
 FONT_DIR = Path(vidgen.__file__).parent / "assets" / "fonts"
 DEVANAGARI_FONT = "NotoSansDevanagari-Bold.ttf"
 LATIN_FONT = "NotoSans-Bold.ttf"
 FFMPEG = quality_wiring.FFMPEG
+# Per million queue commands: recovers a dead worker's jobs in about 1 minute, not 5.
+QUEUE_MAINTENANCE_CHANCE = 100_000
 
 
 def render_config(settings: Settings) -> RenderConfig:
@@ -104,6 +107,14 @@ def render_config(settings: Settings) -> RenderConfig:
     )
 
 
+def _cipher(settings: Settings) -> AesGcmCipher:
+    return AesGcmCipher(
+        keys={settings.encryption_key_id: settings.encryption_key_bytes()},
+        active_key_id=settings.encryption_key_id,
+        index_key=settings.index_key_bytes(),
+    )
+
+
 def build_renderer(
     settings: Settings,
     sink: PreviewSink,
@@ -119,16 +130,12 @@ def build_renderer(
         else build_ai_adapters(settings)
     )
     factory = sessionmaker(get_engine(settings.database_url), expire_on_commit=False)
-    cipher = AesGcmCipher(
-        keys={settings.encryption_key_id: settings.encryption_key_bytes()},
-        active_key_id=settings.encryption_key_id,
-        index_key=settings.index_key_bytes(),
-    )
+    cipher = _cipher(settings)
     storage = LocalStorage(settings.storage_root)
     return RowRenderer(
         row_store_factory=lambda: SqlRowStore(factory, cipher),
         storage=storage,
-        speech=build_voices_first(settings, ai, storage, SqlRowStore(factory, cipher)),
+        speech=build_speech(settings, ai, storage, SqlRowStore(factory, cipher)),
         voice=ai.voice,
         lipsync=ai.lipsync,
         lipsync_high=getattr(ai, "lipsync_high", None),
@@ -149,6 +156,7 @@ def build_renderer(
         preview_sink=sink,
         preview_speller=build_preview_speller(settings, ai, SqlRowStore(factory, cipher)),
         stage_reporter=stage_reporter,
+        leases=RedisRowLeases(Redis.from_url(settings.redis_url)),
         provider_guard=ProviderGuard(
             load_registry(
                 settings.providers_file,
@@ -168,16 +176,12 @@ def build_spelling_filler(
     """The spelling job (BL-11); only local mode has a transliterator to run it."""
     if settings.ai_mode != "local":
         return None
-    cipher = AesGcmCipher(
-        keys={settings.encryption_key_id: settings.encryption_key_bytes()},
-        active_key_id=settings.encryption_key_id,
-        index_key=settings.index_key_bytes(),
-    )
+    cipher = _cipher(settings)
     factory = sessionmaker(get_engine(settings.database_url), expire_on_commit=False)
     return SpellingFiller(
         SqlRowStore(factory, cipher),
         (ai or build_ai_adapters(settings)).transliterator,
-        make_room=None if ai is None else partial(release_models, ai.voice, ai.lipsync),
+        make_room=None if ai is None else spelling_room(ai),
     )
 
 
@@ -259,7 +263,9 @@ def run() -> None:  # pragma: no cover
     log_startup_warning(settings)
     if settings.ai_mode == "local":
         warm_up_if_enabled(settings, warmable_adapters(build_ai_adapters(settings)))
-    broker = RedisBroker(url=settings.redis_url)  # type: ignore[no-untyped-call]
+    broker = RedisBroker(  # type: ignore[no-untyped-call]
+        url=settings.redis_url, maintenance_chance=QUEUE_MAINTENANCE_CHANCE
+    )
     dramatiq.set_broker(broker)
     sink = build_container(settings, AppDeps(schema_reader=default_schema_reader(settings))).batches
     ai = build_ai_adapters(settings) if settings.ai_mode == "local" else None  # shared models
@@ -269,6 +275,7 @@ def run() -> None:  # pragma: no cover
         renderer,
         WorkerConfig.from_settings(settings),
         spelling_filler=build_spelling_filler(settings, ai),
+        voices=renderer.speech,
     )
     queue = settings.queue_name
     worker = Worker(broker, worker_threads=effective_worker_threads(settings))

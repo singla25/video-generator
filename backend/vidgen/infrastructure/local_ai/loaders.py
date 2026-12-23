@@ -11,6 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
+from vidgen.infrastructure.local_ai import face_points
 from vidgen.infrastructure.local_ai import musetalk_support as support
 from vidgen.infrastructure.local_ai.compositing import composite_mouth
 from vidgen.infrastructure.local_ai.errors import LocalAiError
@@ -143,12 +144,13 @@ class _MuseTalkModel:
             self._load_models()
 
     def _load_models(self) -> None:
-        from musetalk.utils import preprocessing, utils  # type: ignore[import-not-found,unused-ignore]
+        from musetalk.utils import utils  # type: ignore[import-not-found,unused-ignore]
         from musetalk.utils.audio_processor import AudioProcessor  # type: ignore[import-not-found,unused-ignore]
         from transformers import WhisperModel  # type: ignore[import-not-found,unused-ignore]
 
-        self._utils, self._pre = utils, preprocessing
         models = Path("models")
+        # Not MuseTalk's ``preprocessing``: importing it loads the S3FD and FAN weights (G8).
+        self._utils, self._pre = utils, face_points.FaceFinder(models / face_points.MODEL_FILE)
         self._vae, self._unet, self._pe = utils.load_all_model(
             unet_model_path=str(models / "musetalkV15" / "unet.pth"),
             vae_type="sd-vae",

@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from vidgen.infrastructure.local_ai import loaders
+from vidgen.infrastructure.local_ai import face_points, loaders
 from vidgen.infrastructure.local_ai import musetalk_support as support
 from vidgen.infrastructure.local_ai.errors import LocalAiError
 
@@ -165,7 +165,8 @@ def install(monkeypatch: pytest.MonkeyPatch, world: World, *, mps: bool = False)
         def requires_grad_(self, flag: bool) -> None: ...
 
     module("transformers", WhisperModel=Whisper)
-    assert pre is not None and util is not None
+    monkeypatch.setattr(face_points, "FaceFinder", lambda model: pre)
+    assert util is not None
 
     def extract(
         video: Path, folder: Path, count: int, ffmpeg: str = "ffmpeg", *, start_s: float = 0.0

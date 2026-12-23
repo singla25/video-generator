@@ -76,6 +76,8 @@ export interface Preview {
   status: PreviewState;
   approved: boolean;
   stage?: PreviewStage | null;
+  /** Why a failed preview failed, in plain words. Absent from older servers. */
+  message?: string;
   suggested_spoken_name?: string | null;
   spoken_name?: string | null;
   spoken_name_confirmed?: boolean;
@@ -169,6 +171,11 @@ export interface BatchRow {
   message: string | null;
   render_seconds: number | null;
   has_video: boolean;
+}
+
+/** Which waiting names can be listened to; the preview row is left out. */
+export interface RowVoices {
+  voices: { row_number: number; ready: boolean }[];
 }
 
 export interface RowsPage {

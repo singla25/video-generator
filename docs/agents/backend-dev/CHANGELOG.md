@@ -2,6 +2,41 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - VOICE-TAKES and LISTEN-FIRST, fixes after the Mac test
+- Mac test of the first version (6 names): 3 tries took about 30 s per video against 14 s with one, worker peak 21 GB against 17 GB.
+- Tries stop once one is heard exactly right (only the name, confidence at least 0.8, at most 0.5 s of sound after it). After the choice Whisper is unloaded and the graphics memory given back, before the lip sync.
+- A try more than 1.5 times as long as the middle one is passed over: noise after the name made a preview fail as "too long to speak".
+- The audio of a preview is kept, so the video of that row says exactly what was approved. A new preview speaks anew; a failed one keeps nothing.
+- A failed preview returns `preview.message` and the wizard shows it.
+- Open: the gain in time and memory is not measured yet.
+
+## 2026-12-23 - LISTEN-FIRST (approved by the Admin: "Better voice and mouth")
+- `POST /batches/{id}/voices` has the worker speak waiting rows (draft or paused batch, at most 50 at a time, `again` replaces the audio), `GET /batches/{id}/voices?row=` says which can be heard, `GET /batches/{id}/rows/{row}/voice` streams the audio (never cached by the browser). The render uses that same audio.
+- Builds on the VOICES-FIRST cache: same files, same deletion rules. Whether a row can be heard is read from storage, so there is no migration. Consent is checked before anything is spoken. The preview row is left out: it is heard in the preview.
+- New: `services/voice_preview.py`, `api/routes_batch_voices.py`, `worker/voice_wiring.py`, the `speak_rows` queue job. Not available in Modal mode (409 `VOICES_UNAVAILABLE`).
+- Tests: `test_batch_voices.py`, `test_listen_first.py`, `test_voice_wiring.py`. No dependency.
+- Open: not tried with the real voice model on the Mac. The job waits behind a batch that is running.
+
+## 2026-12-23 - VOICE-TAKES (approved by the Admin: "Better voice and mouth")
+- In local mode each name is spoken 3 times (`VIDGEN_VOICE_TAKES`, 1 to 5; 1 switches it off) and Whisper picks the clearest take: closest to the name first, then most certain. New `local_ai/takes.py` wraps the voice adapter. Failed or empty takes are skipped; a listener that fails never fails a row. Only scores are logged.
+- Tests: `tests/unit/ai_local/test_best_of_takes.py`. No migration, no dependency.
+- Open: time and memory are not measured on the Mac (Whisper now stays loaded beside the lip sync), and nobody has listened to the result yet.
+
+## 2026-12-23 - STUCK-BATCH: a crashed worker no longer stalls a batch for 15 minutes
+- A worker now keeps a 30 s lease in Redis on each row it renders. A row without one is taken over after 30 s, not after the row timeout plus a minute (11 min).
+- The queue hands a dead worker's waiting jobs back far more often (measured here: 276 s before, 66 s after).
+- Tests: `test_abandoned_row.py`, `test_row_leases.py`. No migration. Open: not yet repeated on the Mac.
+
+## 2026-12-23 - G8 step 2: MediaPipe finds the face for MuseTalk (approved by the Admin)
+- `local_ai/face_points.py` replaces MuseTalk's `preprocessing` (S3FD/FAN) with MediaPipe's face landmarker, mapped to the same 68 points. `face-alignment` removed, `mediapipe` added (contrib OpenCV never installed). Cached boxes are recomputed (`CACHE_VERSION` v2). Run `backend/scripts/setup_musetalk.py` again to fetch the model.
+- Not tried with MuseTalk on the Mac. LatentSync still uses its non-commercial InsightFace models.
+
+## 2026-12-23 - OUTPUT-CHECK: good videos were rejected
+- Length: a long name in a short slot, on a 24 fps template, made the picture longer than the sound (up to 138 ms here), because the slow-down multiplied the slot's frame rounding. The slot segment is now cut to an exact frame count (`graph.py`). The check itself is unchanged.
+- Loudness: speech under 400 ms had no measurable loudness, so it got no gain and was rejected. The gain is now measured on the audio padded to the slot, as the check measures it.
+- Tests: `tests/integration/ffmpeg/test_output_length.py`. One assertion in `test_ffmpeg_graph_gap.py` now counts the gap's hold rather than every `tpad`.
+- Open: not yet run on the Mac with real speech, so the two short-name rejections (Om, Kabir) are not confirmed fixed.
+
 ## 2026-12-23 - V1-POLISH (problems found by the Mac test)
 - Names without a letter ("---", ".") are skipped as empty; curly apostrophes are stored as plain ones, in sheets and in row edits.
 - Refused videos and sheets keep their codes but say the real reason (no sound, no picture, length, size, codec; no rows, one column, empty first row, wrong text encoding, too many rows). A bad manual slot says what is wrong with it.
@@ -379,3 +414,6 @@ Newest first. One entry per task.
 
 ## 2026-12-23 (PR 83 follow-up)
 - Merged main (PR 82); higher quality lip sync limited to demo batches; time estimates split by lip sync quality. Tests: tests/integration/api/test_lipsync_quality_api.py.
+
+## 2026-12-23 (mouth freeze)
+- The name-gap frame hold now comes after the name, not at the slot end, so a long name no longer freezes the mouth mid-word. Changed one test in test_ffmpeg_graph_gap.py that expected the old position; added one.

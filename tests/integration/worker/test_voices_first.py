@@ -41,8 +41,8 @@ def test_no_speech_is_left_when_the_batch_is_done(make_world: WorldFactory) -> N
     assert not world.storage.folder_exists(speech_folder(world.batch_id))
 
 
-def test_a_preview_keeps_no_speech(make_world: WorldFactory) -> None:
+def test_a_preview_keeps_only_its_own_speech(make_world: WorldFactory) -> None:
     world = with_voices_first(make_world(PEOPLE))
     world.renderer.render_preview(world.batch_id, world.rows[2])
     assert world.order.count("tts") == 1
-    assert not world.storage.folder_exists(speech_folder(world.batch_id))
+    assert len([k for k in world.storage.files if k.startswith("speech/")]) == 1

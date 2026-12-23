@@ -53,3 +53,15 @@ def test_exception_text_is_never_printed_only_its_type() -> None:
     line = JsonFormatter().format(record)
     assert "Rajesh" not in line
     assert "ValueError" in line
+
+
+def test_issue_codes_and_error_types_are_printed_and_other_extras_are_not() -> None:
+    """The output checks pass their codes as ``issues``; anything not on the list stays out."""
+    record = logging.LogRecord("vidgen.test", logging.WARNING, __file__, 1, "checked", None, None)
+    record.issues = "AUDIO_CLICK,AUDIO_NOISE_FLOOR_JUMP"
+    record.error_type = "ValueError"
+    record.spoken_name = "Rajesh"
+    payload = json.loads(JsonFormatter().format(record))
+    assert payload["issues"] == "AUDIO_CLICK,AUDIO_NOISE_FLOOR_JUMP"
+    assert payload["error_type"] == "ValueError"
+    assert "Rajesh" not in json.dumps(payload)

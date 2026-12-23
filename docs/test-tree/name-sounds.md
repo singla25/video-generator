@@ -7,6 +7,8 @@ Found by the 20-name test on the Mac: "Satish" was heard as "Ratish", and after 
 Feature: only the new name is heard, and all of it
 ├── Scenario: the voice recording is trimmed  (tests/unit/ai_local/test_tts_trim_and_release.py)
 │   ├── ✅ Positive: a soft first consonant (5 % of the loudest part) is kept
+│   ├── ✅ Positive: a first consonant with a gap of 40 or 80 ms after it is kept ("Sneha")
+│   ├── ❌ Negative: a soft sound 140 ms before the name is removed
 │   ├── ❌ Negative: faint noise (1 %) before the name is still removed; babble after it too
 │   └── ⚠️ Edge: a long soft noise is kept for 0.2 s at most
 ├── Scenario: the joint before the name  (test_ffmpeg_graph.py, test_audio_splice.py, test_gate_audio.py)

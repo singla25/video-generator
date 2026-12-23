@@ -11,6 +11,8 @@ from uuid import UUID
 
 _CONTEXT_ATTR = "context"
 _HANDLER_MARK = "_vidgen_handler"
+# Extras that hold only codes or class names. Any other extra stays out: it could be personal.
+_SAFE_EXTRAS = ("issues", "error_type")
 
 
 class JsonFormatter(logging.Formatter):
@@ -24,6 +26,7 @@ class JsonFormatter(logging.Formatter):
             "logger": record.name,
             "message": record.getMessage(),
         }
+        payload.update({k: getattr(record, k) for k in _SAFE_EXTRAS if hasattr(record, k)})
         payload.update(getattr(record, _CONTEXT_ATTR, {}))
         if record.exc_info and record.exc_info[0] is not None:
             # Type only: exception messages may contain personal data.

@@ -31,16 +31,19 @@ def make_template(
     sample_rate: int = 16000,
     channels: int = 1,
     container: str | None = None,
+    room_noise: float = 0.0,
 ) -> Path:
     """Template video: moving test picture + speech-like audio with a slot and a pause.
 
     Audio: 440 Hz speech, an 880 Hz "name" at 1.0-2.0 s, silence 2.0-2.6 s (the pause).
+    ``room_noise`` adds steady noise of that peak level under everything, as a real room has.
     """
     width, height = size
+    sound = f"{_SPEECH_EXPR}+{room_noise}*(2*random(0)-1)" if room_noise else _SPEECH_EXPR
     cmd = [
         FFMPEG, "-y", "-v", "error",
         "-f", "lavfi", "-i", f"testsrc2=size={width}x{height}:rate={fps}:duration={seconds}",
-        "-f", "lavfi", "-i", f"aevalsrc='{_SPEECH_EXPR}':s={sample_rate}:d={seconds}",
+        "-f", "lavfi", "-i", f"aevalsrc='{sound}':s={sample_rate}:d={seconds}",
         *_VIDEO_ENC[vcodec], "-c:a", "aac", "-b:a", "128k", "-ac", str(channels),
     ]  # fmt: skip
     if container is not None:

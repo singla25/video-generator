@@ -2,6 +2,9 @@
 
 Newest first. One entry per task.
 
+## 2026-12-24 - ROOM-TONE
+- The pause after a new name was complete silence, which can sound cut. The template's own steady room noise now plays under the new part (new `room_tone.py`; `graph.py`, `encoder.py`). A template without a clean quiet part keeps silence. Tests: test_ffmpeg_room_tone.py, test_room_tone_output.py. Open: templates with music or traffic keep silence.
+
 ## 2026-12-24 - SOFT-START-GAP (found by the second 20-name test on the Mac)
 - "Sneha" was spoken as "Neha": the voice leaves 40 to 80 ms of silence after the "S", and the trim from NAME-SOUNDS stopped there. It now looks past a gap of up to 0.1 s, still within 0.2 s before the speech. Of 12 real recordings only the two of "Sneha" change.
 - The log now prints the codes the output checks found (`issues`) and `error_type`. They were passed but dropped. Every other extra field stays out of the log, because it could be personal.

@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 from vidgen.domain.timing import TimingPlan, TimingRules
 from vidgen.infrastructure.ffmpeg import graph, loudness
 from vidgen.infrastructure.ffmpeg.facts import TemplateFacts, read_template_facts, sibling_ffprobe
+from vidgen.infrastructure.ffmpeg.room_tone import find_room_tone
 from vidgen.infrastructure.ffmpeg.runner import run_tool
 
 DEFAULT_TIMEOUT_S = 600.0
@@ -121,10 +122,11 @@ class FfmpegVideoEncoder:
         gain_db: float,
     ) -> list[str]:
         """The render command without the output path."""
+        room_tone = find_room_tone(self._ffmpeg, template, slot, self._timeout)
         filters = ";".join(
             [
                 graph.video_graph(facts, slot, plan),
-                graph.audio_graph(facts, slot, plan, self._crossfade_s, gain_db),
+                graph.audio_graph(facts, slot, plan, self._crossfade_s, gain_db, room_tone),
             ]
         )
         return [

@@ -77,6 +77,21 @@ class FfmpegVideoEncoder:
         ]  # fmt: skip
         run_tool(command, self._timeout)
 
+    def slow_slot(
+        self, template: Path, slot: tuple[float, float], extension_s: float, out: Path
+    ) -> None:
+        """Write ``template`` with ``slot`` slowed to last ``extension_s`` longer, sound moved."""
+        facts = read_template_facts(self._ffprobe, template, self._timeout)
+        command = [
+            self._ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(template),
+            "-filter_complex", graph.slow_graph(facts, slot, extension_s),
+            "-map", "[vout]", "-map", "[aout]",
+            *graph.codec_args(facts, graph.STEP_CRF), "-pix_fmt", facts.pix_fmt,
+            "-c:a", graph.AUDIO_CODEC, "-b:a", graph.STEP_AUDIO_BITRATE,
+            "-f", OUTPUT_FORMAT, str(out),
+        ]  # fmt: skip
+        run_tool(command, self._timeout)
+
     def _check_stretch(self, plan: TimingPlan) -> None:
         """Refuse a plan that stretches speech by more than the allowed ratio (R3.5)."""
         if abs(plan.stretch_factor - 1.0) > self._max_stretch + graph.EPSILON_S:

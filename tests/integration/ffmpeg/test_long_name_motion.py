@@ -32,7 +32,7 @@ def test_the_slowed_part_keeps_moving(tmp_path: Path) -> None:
     )
     fps = fps_of(out)
     frames = rgb_frames(out)
-    first, last = round(SLOT[0] * fps), round((SLOT[1] + plan.extension_s) * fps) - 3
+    first, last = round(SLOT[0] * fps), round((SLOT[1] + plan.extension_s) * fps)
     repeats = sum(
         pixel_difference(frames[i], frames[i + 1]) < REPEAT_MAX_DIFF for i in range(first, last)
     )

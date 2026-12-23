@@ -28,6 +28,8 @@ H264 = "h264"
 HEVC = "hevc"
 VIDEO_PRESET = "veryfast"
 VIDEO_CRF = "18"
+STEP_CRF = "12"  # a file between two steps is encoded again, so it keeps more detail
+STEP_AUDIO_BITRATE = "320k"
 AUDIO_CODEC = "aac"
 AUDIO_BITRATE = "128k"
 CROSSFADE_CURVE = "qsin"  # equal-power fade: no dip in level at the joint
@@ -195,8 +197,10 @@ def _video_segments(facts: TemplateFacts, slot: tuple[float, float], plan: Timin
         respace = _interpolated(facts.fps, slow / float(fps)) + respace
     padding = slow / float(fps) + (0.0 if moving_pause else plan.gap_s)
     # Respace to the output rate, hold the last frame long enough, then keep exactly ``wanted``.
+    # The last slowed picture needs the one after the slot to move towards, or it stands still.
+    source_end = end + 1 / float(fps) if plan.extension_s > EPSILON_S else end
     segments.append(
-        f"trim=start={seconds(start)}:end={seconds(end)},setpts=(PTS-STARTPTS)*{slow:.6f}"
+        f"trim=start={seconds(start)}:end={seconds(source_end)},setpts=(PTS-STARTPTS)*{slow:.6f}"
         f"{respace}"
         f",tpad=stop_mode=clone:stop_duration={seconds(padding)}"
         f",trim=end_frame={wanted},setpts=PTS-STARTPTS"
@@ -219,17 +223,41 @@ def _interpolated(fps: str, slowed_frame_s: float) -> str:
     return f",tpad=stop_mode=clone:stop_duration={spare},minterpolate=fps={fps}:mi_mode=mci"
 
 
-def video_graph(facts: TemplateFacts, slot: tuple[float, float], plan: TimingPlan) -> str:
-    """Filter graph producing ``[vout]``: optional slow-down and hold, fps, label overlay."""
+def slow_graph(facts: TemplateFacts, slot: tuple[float, float], extension_s: float) -> str:
+    """Filter graph producing ``[vout]`` and ``[aout]``: the slot slowed, nothing else changed.
+
+    Silence of the same length goes in where the slot starts. The new name replaces it later.
+    """
+    plan = TimingPlan(1.0, 0.0, extension_s, 0.0, slot[1] - slot[0] + extension_s)
+    cut = seconds(slot[0])
+    sound = [
+        f"[0:a]{audio_format(facts)},asplit[a0][a1]",
+        f"[a0]atrim=end={cut},apad=pad_dur={seconds(extension_s)},asetpts=PTS-STARTPTS[before]",
+        f"[a1]atrim=start={cut},asetpts=PTS-STARTPTS[after]",
+        "[before][after]concat=n=2:v=0:a=1[aout]",
+    ]
+    if slot[0] <= EPSILON_S:  # nothing before the slot to add the silence to
+        delay = f"adelay=delays={extension_s * 1000:.3f}:all=1"
+        sound = [f"[0:a]{audio_format(facts)},{delay}[aout]"]
+    picture = f"{_timed_video(facts, slot, plan)};[base]format={facts.pix_fmt}[vout]"
+    return ";".join([picture, *sound])
+
+
+def _timed_video(facts: TemplateFacts, slot: tuple[float, float], plan: TimingPlan) -> str:
+    """Filters producing ``[base]``: the template picture with the planned slow-down and hold."""
     if plan.extension_s > EPSILON_S or plan.gap_s > EPSILON_S:
         segments = _video_segments(facts, slot, plan)
         names = [f"[s{i}]" for i in range(len(segments))]
         split = f"[0:v]split={len(segments)}" + "".join(f"[i{i}]" for i in range(len(segments)))
         trims = [f"[i{i}]{seg}{names[i]}" for i, seg in enumerate(segments)]
         join = f"{''.join(names)}concat=n={len(segments)}:v=1:a=0,fps={facts.fps}[base]"
-        base = ";".join([split, *trims, join])
-    else:
-        base = f"[0:v]fps={facts.fps}[base]"
+        return ";".join([split, *trims, join])
+    return f"[0:v]fps={facts.fps}[base]"
+
+
+def video_graph(facts: TemplateFacts, slot: tuple[float, float], plan: TimingPlan) -> str:
+    """Filter graph producing ``[vout]``: optional slow-down and hold, fps, label overlay."""
+    base = _timed_video(facts, slot, plan)
     # format=auto converts every full frame to draw a small badge (about 4x slower), so it is
     # only used when the default 4:2:0 blend would lose precision the template has.
     blend = "" if facts.pix_fmt in PLAIN_PIX_FMTS else ":format=auto"
@@ -237,12 +265,12 @@ def video_graph(facts: TemplateFacts, slot: tuple[float, float], plan: TimingPla
     return f"{base};{overlay}"
 
 
-def codec_args(facts: TemplateFacts) -> list[str]:
+def codec_args(facts: TemplateFacts, crf: str = VIDEO_CRF) -> list[str]:
     """Video encoder options that keep the template's codec family."""
     if facts.video_codec == H264:
-        return ["-c:v", "libx264", "-preset", VIDEO_PRESET, "-crf", VIDEO_CRF]
+        return ["-c:v", "libx264", "-preset", VIDEO_PRESET, "-crf", crf]
     if facts.video_codec == HEVC:
-        return ["-c:v", "libx265", "-preset", VIDEO_PRESET, "-crf", VIDEO_CRF,
+        return ["-c:v", "libx265", "-preset", VIDEO_PRESET, "-crf", crf,
                 "-tag:v", "hvc1", "-x265-params", "log-level=error"]  # fmt: skip
     raise DomainError(FailureCode.UNSUPPORTED_VIDEO)
 

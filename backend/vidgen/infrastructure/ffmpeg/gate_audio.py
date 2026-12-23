@@ -33,8 +33,9 @@ CLICK_RATIO = 6.0
 CLICK_FLOOR = 0.05
 LEVEL_FRAME_S = 0.02
 LEVEL_JUMP_DB = 15.0
-NOISE_SIDE_S = 0.4
 NOISE_JUMP_DB = 10.0
+NOISE_HOLE_S = 0.1  # shorter holes sit between two sounds of a word
+NOISE_SILENT_DB = -75.0  # nobody hears a difference below this
 
 
 def _dot(first: Sequence[float], second: Sequence[float]) -> float:
@@ -137,20 +138,25 @@ def _level_jumps(samples: array[float], seam: float) -> bool:
     return audible and abs(after - before) > LEVEL_JUMP_DB
 
 
-def _noise_floor_db(samples: Sequence[float]) -> float:
+def _sorted_levels(samples: Sequence[float]) -> list[float]:
+    """The level of every 20 ms, quietest first; silence counts as ``NOISE_SILENT_DB``."""
     frame = _count(LEVEL_FRAME_S)
-    levels = sorted(
-        _level_db(samples[i : i + frame]) for i in range(0, len(samples) - frame + 1, frame)
-    )
-    return levels[len(levels) // 10] if levels else -math.inf
+    starts = range(0, len(samples) - frame + 1, frame)
+    return sorted(max(_level_db(samples[i : i + frame]), NOISE_SILENT_DB) for i in starts)
 
 
-def _noise_jumps(samples: array[float], seam: float) -> bool:
-    centre, side = _count(seam), _count(NOISE_SIDE_S)
-    before = _noise_floor_db(samples[max(centre - side, 0) : centre])
-    after = _noise_floor_db(samples[centre : centre + side])
-    low = max(min(before, after), -90.0)  # digital silence counts as -90, not minus infinity
-    return max(before, after) - low > NOISE_JUMP_DB
+def _noise_differs(template: Sequence[float], part: Sequence[float]) -> bool:
+    """True if the new part has holes in the template's background noise, or noise of its own.
+
+    The background is what is heard between words. Speech next to a joint says nothing about it,
+    so the whole new part is compared with the whole template.
+    """
+    usual, new = _sorted_levels(template), _sorted_levels(part)
+    if not usual or not new:
+        return False
+    background = usual[len(usual) // 10]
+    hole = sum(level < background - NOISE_JUMP_DB for level in new) * LEVEL_FRAME_S
+    return hole >= NOISE_HOLE_S or new[0] > background + NOISE_JUMP_DB
 
 
 def audio_issues(
@@ -172,8 +178,11 @@ def audio_issues(
     for code, found in (
         (GateIssue.AUDIO_CLICK, _clicks),
         (GateIssue.AUDIO_LEVEL_JUMP, _level_jumps),
-        (GateIssue.AUDIO_NOISE_FLOOR_JUMP, _noise_jumps),
     ):
         if any(found(after, seam) for seam in seams):
             issues.append(code)
+    parts = [after[_count(start) : _count(end - crossfade_s)] for start, end in
+             (region.output for region in expected.regions)]  # fmt: skip
+    if any(_noise_differs(before, part) for part in parts):
+        issues.append(GateIssue.AUDIO_NOISE_FLOOR_JUMP)
     return [str(code) for code in issues]

@@ -14,6 +14,7 @@ from pathlib import Path
 import dramatiq
 from dramatiq import Worker
 from dramatiq.brokers.redis import RedisBroker
+from redis import Redis
 from sqlalchemy.orm import sessionmaker
 
 import vidgen
@@ -49,6 +50,7 @@ from vidgen.infrastructure.queue.redis_heartbeat import (
     RedisQueueHeartbeats,
     RedisWorkerHeartbeat,
 )
+from vidgen.infrastructure.queue.redis_leases import RedisRowLeases
 from vidgen.infrastructure.storage.local import LocalStorage
 from vidgen.logging import configure_logging
 from vidgen.ports.progress import StageReporter
@@ -76,6 +78,9 @@ FONT_DIR = Path(vidgen.__file__).parent / "assets" / "fonts"
 DEVANAGARI_FONT = "NotoSansDevanagari-Bold.ttf"
 LATIN_FONT = "NotoSans-Bold.ttf"
 FFMPEG = quality_wiring.FFMPEG
+# Out of a million queue commands, how many also hand back the jobs of dead workers. The
+# library's 1000 took about 5 minutes after a crash on an idle worker; this takes about one.
+QUEUE_MAINTENANCE_CHANCE = 100_000
 
 
 def render_config(settings: Settings) -> RenderConfig:
@@ -139,6 +144,7 @@ def build_renderer(
         config=render_config(settings),
         preview_sink=sink,
         stage_reporter=stage_reporter,
+        leases=RedisRowLeases(Redis.from_url(settings.redis_url)),
         provider_guard=ProviderGuard(
             load_registry(
                 settings.providers_file,
@@ -246,7 +252,9 @@ def run() -> None:  # pragma: no cover
     log_startup_warning(settings)
     if settings.ai_mode == "local":
         warm_up_if_enabled(settings, warmable_adapters(build_ai_adapters(settings)))
-    broker = RedisBroker(url=settings.redis_url)  # type: ignore[no-untyped-call]
+    broker = RedisBroker(  # type: ignore[no-untyped-call]
+        url=settings.redis_url, maintenance_chance=QUEUE_MAINTENANCE_CHANCE
+    )
     dramatiq.set_broker(broker)
     sink = build_container(settings, AppDeps(schema_reader=default_schema_reader(settings))).batches
     renderer = build_renderer(settings, sink, default_stage_reporter(settings))

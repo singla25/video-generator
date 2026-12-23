@@ -35,15 +35,14 @@ from vidgen.ports import (
 )
 from vidgen.ports.progress import StageReporter
 from vidgen.ports.rows import (
-    ClaimDecision,
-    ClaimSnapshot,
     PreviewSink,
     RowGoneError,
     RowJob,
+    RowLeases,
     RowStore,
     RowUpdate,
 )
-from vidgen.services.claim_rules import decide_claim, decide_completion
+from vidgen.services.claim_rules import decide_completion
 from vidgen.services.provider_guard import ProviderGuard
 from vidgen.services.render_support import (
     AI_MARK,
@@ -53,8 +52,10 @@ from vidgen.services.render_support import (
     RowOutcome,
     Run,
     band_height,
+    claim_decider,
     classify_failure,
     clear_stage,
+    held,
     is_silent,
     logger,
     write_manifest,
@@ -86,6 +87,7 @@ class RowRenderer:
         preview_sink: PreviewSink,
         stage_reporter: StageReporter | None = None,
         provider_guard: ProviderGuard | None = None,
+        leases: RowLeases | None = None,
     ) -> None:
         self._store = row_store_factory()
         self._storage = storage
@@ -101,23 +103,29 @@ class RowRenderer:
         self._preview_sink = preview_sink
         self._stage_reporter = stage_reporter
         self._guard = provider_guard
+        self._leases = leases
 
     # ---- rows --------------------------------------------------------------------------
 
     def render(self, batch_id: UUID, row_id: UUID) -> RowOutcome:
         """Handle one delivery of a row job."""
         config, started = self._config, self._clock.now()
-
-        def decide(snapshot: ClaimSnapshot) -> ClaimDecision:
-            return decide_claim(snapshot, started, config.stale_after)
-
+        decide = claim_decider(config, self._leases, row_id, started)
         if self._guard is None:  # today's behaviour: the store is called exactly as before
             claim = self._store.claim(batch_id, row_id, decide, started)
         else:
             claim = self._store.claim(batch_id, row_id, decide, started, gate=self._guard)
         if claim.job is None:
             return RowOutcome(claim.outcome)
-        run = Run(claim.job)
+        with held(self._leases, row_id):
+            return self._render_claimed(batch_id, row_id, claim.job, started)
+
+    def _render_claimed(
+        self, batch_id: UUID, row_id: UUID, job: RowJob, started: datetime
+    ) -> RowOutcome:
+        """Render a row this worker has claimed and record how it ended."""
+        config = self._config
+        run = Run(job)
         try:
             key = self._produce_output(run)
         except Exception as exc:

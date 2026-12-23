@@ -6,6 +6,7 @@ Pure data and Protocols: no I/O and no framework imports.
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
@@ -185,6 +186,18 @@ class SpellingStore(Protocol):
 
     def set_spoken_name(self, row_id: UUID, spoken: str) -> bool:
         """Store ``spoken`` encrypted if the row is still QUEUED and has none; True if stored."""
+        ...
+
+
+class RowLeases(Protocol):
+    """Tells whether the worker rendering a row is still running."""
+
+    def hold(self, row_id: UUID) -> AbstractContextManager[None]:
+        """Keep the row marked as being rendered for as long as the block runs."""
+        ...
+
+    def held(self, row_id: UUID) -> bool:
+        """True while a running worker holds the row, or when that cannot be told."""
         ...
 
 

@@ -21,4 +21,8 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 <ul><li>The app's models are released before it starts; they load again on the next use.</li><li>Offered only when <code>VIDGEN_LATENTSYNC_DIR</code> is set in local mode.</li></ul>
 <h2>Consequences</h2>
 <p>InsightFace face models are non-commercial research only: this option is for learning use until they are replaced or licensed. A batch asking for <code>high</code> where it is not set up fails with <code>LIPSYNC_UNAVAILABLE</code>, never with a silently lower quality.</p>
-<p>Undo: unset the setting. Stored <code>high</code> batches that still have rows to render then fail.</p></div></body></html>
+<p>Undo: unset the setting. Stored <code>high</code> batches that still have rows to render then fail.</p>
+<h2>Added 2026-12-23</h2>
+<ul><li>The higher quality option is accepted only for demo or learning batches, because the face</li></ul>
+<p>  models are licensed for non-commercial research only.</p>
+<ul><li>Time estimates use only finished rows rendered with the same lip sync quality.</li></ul></div></body></html>

@@ -21,12 +21,18 @@ def declared_data_class(fields: dict[str, str]) -> DataClass:
     return declared
 
 
-def chosen_lipsync_quality(fields: dict[str, str], high_available: bool) -> LipSyncQuality:
-    """The chosen lip sync; "standard" when absent, "high" only if it is set up here."""
+def chosen_lipsync_quality(
+    fields: dict[str, str], high_available: bool, data_class: DataClass
+) -> LipSyncQuality:
+    """The chosen lip sync; "standard" when absent.
+
+    "high" only if it is set up here and the batch is demo data: its face models are licensed
+    for non-commercial research only (ADR-015).
+    """
     try:
         chosen = LipSyncQuality(fields.get("lipsync_quality", LipSyncQuality.STANDARD))
     except ValueError:
         raise ApiError(422, VALIDATION_ERROR) from None
-    if chosen is LipSyncQuality.HIGH and not high_available:
+    if chosen is LipSyncQuality.HIGH and not (high_available and data_class is DataClass.DEMO):
         raise ApiError(422, VALIDATION_ERROR)
     return chosen

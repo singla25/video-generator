@@ -100,7 +100,7 @@ export function StepMap({
     form.append('data_class', dataClass.dataClass);
     if (dataClass.dataClass === 'demo') form.append('confirm_demo', 'true');
     if (spoken) form.append('spoken_name_column', spoken);
-    if (highLipSync) form.append('lipsync_quality', 'high');
+    if (highLipSync && dataClass.dataClass === 'demo') form.append('lipsync_quality', 'high');
     void validate.start((options) => apiUpload<Batch>('/batches', form, options));
   }
 

@@ -20,3 +20,8 @@ they are replaced or licensed. A batch asking for `high` where it is not set up 
 `LIPSYNC_UNAVAILABLE`, never with a silently lower quality.
 
 Undo: unset the setting. Stored `high` batches that still have rows to render then fail.
+
+## Added 2026-12-23
+- The higher quality option is accepted only for demo or learning batches, because the face
+  models are licensed for non-commercial research only.
+- Time estimates use only finished rows rendered with the same lip sync quality.

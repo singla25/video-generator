@@ -2,6 +2,9 @@
 
 Newest first. One entry per task.
 
+## 2026-12-22 - G8 step 1: the face parser is no longer used
+- Real renders already blend with `composite_mouth`; MuseTalk's face parser (BiSeNet, not cleared for commercial use) was loaded but never used on real frames. It is no longer imported, loaded or downloaded. The S3FD/FAN face detector is still to be replaced.
+
 ## 2026-12-22 - QUALITY-GATE step 2: picture, log-only
 - Frames away from the name are compared with the template (top 70 % of the frame, so the label never counts). Codes are logged only. Mouth-area check (Q4b) and name-heard check (Q1) are not built yet.
 
@@ -354,3 +357,6 @@ Newest first. One entry per task.
 - 2026-12-23 LIP-2: the paste follows the original's lip points (lips.py, cached per template) so the moustache is kept; the ellipse stays as the fallback. The first render of a template runs one extra face-point search. Tests: test_lip_mask.py. Open: not tried on the Mac with the real model yet.
 - 2026-12-23 LIP-3 (ADR-015): optional LatentSync 1.5 lip sync chosen per batch (migration 0005, not yet run anywhere but CI-style databases; runner in backend/scripts). Tests: test_latentsync.py, test_migration_0005_lipsync.py. Open: not tried through the app on the Mac.
 - 2026-12-23 LIP-4: splicing lip-sync frames back counts whole frames; one frame was lost after the name (picture 1/24 s ahead of the sound). Test: test_splice_frame_count.py.
+
+## 2026-12-23 (PR 83 follow-up)
+- Merged main (PR 82); higher quality lip sync limited to demo batches; time estimates split by lip sync quality. Tests: tests/integration/api/test_lipsync_quality_api.py.

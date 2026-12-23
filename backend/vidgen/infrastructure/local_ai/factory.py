@@ -42,10 +42,7 @@ WHISPER_DIRS = {"small": "whisper-small", "medium": "whisper-medium"}
 QWEN_DIR, CHATTERBOX_DIR, MUSETALK_DIR = "qwen", "chatterbox", "musetalk"
 FAKE_BANNER = "Fake AI: beep stands in"
 LOCAL_BANNER = "Local AI"
-UNVERIFIED_WEIGHTS = (
-    "S3FD face-detector weights (no licence stated)",
-    "face-parse-bisent weights (no terms; research-oriented training data)",
-)
+UNVERIFIED_WEIGHTS = ("S3FD face-detector weights (no licence stated)",)
 
 
 def whisper_weights_dir(weights_root: Path, size: str) -> Path:

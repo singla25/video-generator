@@ -138,8 +138,7 @@ def install(monkeypatch: pytest.MonkeyPatch, world: World, *, mps: bool = False)
         load_all_model=lambda **k: (Vae(), Unet(), Tensor()),
         datagen=lambda **k: [(Tensor(), Tensor())],
     )
-    module("musetalk.utils.blending", get_image=lambda *a, **k: Frame())
-    module("musetalk.utils.face_parsing", FaceParsing=lambda **k: object())
+    monkeypatch.setattr(loaders, "composite_mouth", lambda original, face, box, lips=None: original)
 
     class Audio:
         def __init__(self, feature_extractor_path: str) -> None: ...

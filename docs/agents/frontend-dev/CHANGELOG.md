@@ -123,3 +123,6 @@ Newest first. One entry per task.
 - 2026-11-22 D-F1 (BL-5): ProviderChooser shows a role=note about the spend-cap overshoot when an offered provider has a cap (frontend/src/pages/wizard/ProviderChooser.tsx); Vitest 682/682.
 - 2026-11-22 BL12-F1 (BL-12): SpokenSuffixNote shows the role=note spoken-suffix text in the Preview panel once status is loaded (frontend/src/pages/wizard/PreviewNotes.tsx, PreviewPanel.tsx; api/types.ts adds spoken_suffix). Vitest 702/702 across 35 files; the new spoken-suffix-note test file passes 20/20.
 - 2026-12-23 LIP-3: 'Higher quality lip sync' checkbox on the upload step, shown where set up. Test: lipsync-choice.test.tsx.
+
+## 2026-12-23 (PR 83 follow-up)
+- Higher quality lip sync checkbox is disabled unless the batch is demo or learning data.

@@ -32,6 +32,11 @@ def spell(name: str) -> list[str | None]:
         ("ADITYA singh", ["आदित्य", "सिंह"]),
         ("Dr. Mohd. Asif", ["डॉक्टर", "मोहम्मद", "आसिफ"]),
         ("Om", ["ओम"]),
+        # What the model got wrong on the Mac:
+        ("Vinod Chhikara", ["विनोद", "छिकारा"]),
+        ("Tejpal Sangwan", ["तेजपाल", "सांगवान"]),
+        ("Omvati Kharb", ["ओमवती", "खरब"]),
+        ("Jyotsna Bhadoria", ["ज्योत्स्ना", "भदौरिया"]),
         ("OM PRAKASH", ["ओम", "प्रकाश"]),
         ("राहुल Sharma", ["राहुल", "शर्मा"]),
     ],

@@ -27,13 +27,18 @@ def test_initials_and_common_names_never_load_the_model() -> None:
 
 
 def test_only_the_unknown_part_is_asked_for() -> None:
-    model = FakeTransliterator({"Kejriwal": "केजरीवाल"})
-    assert spell("ARVIND KEJRIWAL", model) == "अरविंद केजरीवाल"
-    assert model.calls == [("Kejriwal", "devanagari")]
+    model = FakeTransliterator({"Kadian": "कादियान"})
+    assert spell("SURENDER KADIAN", model) == "सुरेंदर कादियान"
+    assert model.calls == [("Kadian", "devanagari")]
 
 
 def test_the_usual_mistake_for_sh_is_repaired() -> None:
     assert spell("Mahesha", FakeTransliterator({"Mahesha": "महेस्हा"})) == "महेशा"
+
+
+@pytest.mark.parametrize("answer", ["चिपा", "छिपा"])
+def test_chh_is_never_spelled_as_a_plain_ch(answer: str) -> None:
+    assert spell("Chhipa", FakeTransliterator({"Chhipa": answer})) == "छिपा"
 
 
 @pytest.mark.parametrize("answer", ["जयंत", "Kadian", "", "का8"])

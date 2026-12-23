@@ -73,7 +73,24 @@ _FIRST_NAMES = """
 विराट=virat वीरेंद्र=virendra,virender विशाल=vishal विष्णु=vishnu विवेक=vivek
 हरप्रीत=harpreet हरि=hari हरीश=harish हर्ष=harsh हर्षित=harshit हेमंत=hemant हेमा=hema
 हिमांशु=himanshu हितेश=hitesh हिना=hina,heena लक्ष्मी=lakshmi,laxmi लता=lata
-लक्ष्मण=lakshman,laxman ललित=lalit ललिता=lalita लोकेश=lokesh
+लक्ष्मण=lakshman,laxman ललित=lalit ललिता=lalita लोकेश=lokesh सतबीर=satbir
+सतवीर=satveer,satvir सतपाल=satpal सत्यपाल=satyapal सत्यवान=satyawan,satyavan
+रणबीर=ranbir बलवान=balwan बलबीर=balbir बलविंदर=balwinder लखविंदर=lakhwinder
+कुलविंदर=kulwinder परमजीत=paramjit,paramjeet अमरजीत=amarjeet,amarjit सुखविंदर=sukhwinder
+सुखदेव=sukhdev तेजपाल=tejpal तेजिंदर=tejinder धर्मपाल=dharampal,dharmpal रामपाल=rampal
+राजपाल=rajpal महिपाल=mahipal यशपाल=yashpal ओमपाल=ompal ओमवती=omvati,omwati
+महावीर=mahavir,mahaveer जयप्रकाश=jaiprakash,jayprakash रामकुमार=ramkumar
+रामनिवास=ramniwas रामेश्वर=rameshwar कृष्ण=krishan जगबीर=jagbir जगमोहन=jagmohan
+सोमबीर=sombir प्रताप=pratap भगवान=bhagwan भीम=bhim सुमित्रा=sumitra सावित्री=savitri
+बिमला=bimla राजबाला=rajbala शकुंतला=shakuntala दर्शना=darshana रोशनी=roshni रोशन=roshan
+ज्योत्स्ना=jyotsna अंकुश=ankush मयंक=mayank हार्दिक=hardik ऋषभ=rishabh,rishab
+शिवांगी=shivangi श्रुति=shruti सृष्टि=srishti इशिता=ishita अदिति=aditi अनिकेत=aniket
+अंशुल=anshul अंशु=anshu प्रांजल=pranjal पलक=palak मुस्कान=muskan विहान=vihaan,vihan
+रुद्र=rudra अर्णव=arnav देवांश=devansh अथर्व=atharv कृष=krish सुहानी=suhani वैभव=vaibhav
+वैशाली=vaishali विभा=vibha बृजेश=brijesh बृजमोहन=brijmohan
+चंद्रशेखर=chandrashekhar,chandrasekhar चंद्रकांत=chandrakant दयानंद=dayanand
+हनुमान=hanuman इंद्रजीत=inderjeet,inderjit,indrajit नंदकिशोर=nandkishore,nandkishor
+सूरज=suraj सूर्या=surya उदय=uday
 """
 
 _SURNAMES = """
@@ -96,13 +113,24 @@ _SURNAMES = """
 बेगम=begum बिष्ट=bisht बोस=bose भारद्वाज=bharadwaj,bhardwaj भाटिया=bhatia भट्ट=bhatt
 भट्टाचार्य=bhattacharya भंडारी=bhandari मल्होत्रा=malhotra मलिक=malik मौर्य=maurya
 मेहरा=mehra मेहता=mehta मिश्रा=mishra,misra मित्तल=mittal मोदी=modi मुखर्जी=mukherjee
-नागपाल=nagpal यादव=yadav राणा=rana रानी=rani राठौर=rathore,rathod राठी=rathi रावत=rawat
+नागपाल=nagpal यादव=yadav राणा=rana रानी=rani राठौर=rathore राठौड़=rathod राठी=rathi रावत=rawat
 रस्तोगी=rastogi राव=rao राय=rai रेड्डी=reddy लाल=lal वर्मा=verma,varma
 वशिष्ठ=vashisth,vashishth व्यास=vyas शाह=shah शर्मा=sharma शेख=sheikh,shaikh
 शेखावत=shekhawat शिंदे=shinde शुक्ला=shukla श्रीवास्तव=srivastava,shrivastava,srivastav
 सिंह=singh सिंधिया=scindia सक्सेना=saxena,saksena सैनी=saini सेन=sen सेठी=sethi सेठ=seth
 सिन्हा=sinha सोलंकी=solanki सोनी=soni सूद=sood सूरी=suri हुड्डा=hooda
-हुसैन=hussain,husain
+हुसैन=hussain,husain छिकारा=chhikara,chikara सांगवान=sangwan खरब=kharb
+भदौरिया=bhadoria,bhadauria,bhadouria केजरीवाल=kejriwal बराड़=brar ढिल्लों=dhillon
+सिद्धू=sidhu,siddhu संधू=sandhu ग्रेवाल=grewal बाजवा=bajwa चीमा=cheema मान=mann,maan
+दलाल=dalal देशवाल=deswal,deshwal नैन=nain पूनिया=punia,poonia श्योराण=sheoran
+सहरावत=sehrawat,sherawat ढुल=dhull गुलिया=gulia जाखड़=jakhar बेनीवाल=beniwal
+गोदारा=godara बिश्नोई=bishnoi चहल=chahal ढांडा=dhanda नांदल=nandal सिहाग=sihag
+तोमर=tomar परमार=parmar भाटी=bhati चंदेल=chandel सिसोदिया=sisodia राजपूत=rajput
+निषाद=nishad पासवान=paswan मांझी=manjhi महतो=mahto मंडल=mandal लोधी=lodhi सोनकर=sonkar
+वाल्मीकि=valmiki जांगड़ा=jangra रोहिल्ला=rohilla पांचाल=panchal कंबोज=kamboj
+गुज्जर=gujjar मेघवाल=meghwal अधिकारी=adhikari रावल=rawal ओझा=ojha पांड्या=pandya
+पारीक=pareek मेनन=menon पिल्लई=pillai नायडू=naidu गौड़ा=gowda शेट्टी=shetty
+कांबले=kamble गायकवाड़=gaikwad सावंत=sawant भोसले=bhosale,bhosle
 """
 
 _TITLES = """

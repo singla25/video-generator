@@ -50,6 +50,8 @@ class CarefulTransliterator:
         # Capitals make the model read letters one by one.
         answer = self._from_model(part.title(), target_script).strip()
         answer = answer.replace(MODEL_SH, "श")
+        if "chh" in part.casefold() and "छ" not in answer:
+            answer = answer.replace("च", "छ", 1)  # measured: Chhikara became चिकरा
         if sounds_like(part, answer):
             return answer
         logger.warning("a suggested spelling did not sound like the name")  # never the name (C5)

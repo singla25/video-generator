@@ -9,6 +9,7 @@ from __future__ import annotations
 import signal
 import threading
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 import dramatiq
@@ -36,9 +37,11 @@ from vidgen.infrastructure.db.uow import SqlUnitOfWork, get_engine, uow_factory
 from vidgen.infrastructure.ffmpeg.encoder import FfmpegVideoEncoder
 from vidgen.infrastructure.ffmpeg.label import build_label_renderer
 from vidgen.infrastructure.local_ai.factory import (
+    AiAdapters,
     build_ai_adapters,
     effective_worker_threads,
     log_startup_warning,
+    release_models,
     warmable_adapters,
 )
 from vidgen.infrastructure.modal_ai.factory import build_modal_adapters
@@ -61,6 +64,7 @@ from vidgen.services.spelling_filler import SpellingFiller
 from vidgen.settings import Settings, get_settings
 from vidgen.worker import quality_wiring
 from vidgen.worker.actors import WorkerConfig, register_actors
+from vidgen.worker.model_memory import build_preview_speller, build_voices_first
 from vidgen.worker.periodic import PeriodicTask
 from vidgen.worker.quality_wiring import (
     add_quality_gate,
@@ -101,12 +105,15 @@ def render_config(settings: Settings) -> RenderConfig:
 
 
 def build_renderer(
-    settings: Settings, sink: PreviewSink, stage_reporter: StageReporter | None = None
+    settings: Settings,
+    sink: PreviewSink,
+    stage_reporter: StageReporter | None = None,
+    ai: AiAdapters | None = None,
 ) -> RowRenderer:
     """The row renderer; AI adapters follow ``ai_mode`` (fake or local), the engine is real."""
     if settings.ai_backend != "fake":
         raise RuntimeError("Real AI adapters arrive in M2; set VIDGEN_AI_MODE=local instead.")
-    ai = (
+    ai = ai or (
         build_modal_adapters(settings)
         if settings.ai_mode == "modal"
         else build_ai_adapters(settings)
@@ -117,9 +124,11 @@ def build_renderer(
         active_key_id=settings.encryption_key_id,
         index_key=settings.index_key_bytes(),
     )
+    storage = LocalStorage(settings.storage_root)
     return RowRenderer(
         row_store_factory=lambda: SqlRowStore(factory, cipher),
-        storage=LocalStorage(settings.storage_root),
+        storage=storage,
+        speech=build_voices_first(settings, ai, storage, SqlRowStore(factory, cipher)),
         voice=ai.voice,
         lipsync=ai.lipsync,
         lipsync_high=getattr(ai, "lipsync_high", None),
@@ -138,6 +147,7 @@ def build_renderer(
         clock=SystemClock(),
         config=render_config(settings),
         preview_sink=sink,
+        preview_speller=build_preview_speller(settings, ai, SqlRowStore(factory, cipher)),
         stage_reporter=stage_reporter,
         provider_guard=ProviderGuard(
             load_registry(
@@ -152,7 +162,9 @@ def build_renderer(
     )
 
 
-def build_spelling_filler(settings: Settings) -> SpellingFiller | None:  # pragma: no cover
+def build_spelling_filler(
+    settings: Settings, ai: AiAdapters | None = None
+) -> SpellingFiller | None:  # pragma: no cover
     """The spelling job (BL-11); only local mode has a transliterator to run it."""
     if settings.ai_mode != "local":
         return None
@@ -164,7 +176,8 @@ def build_spelling_filler(settings: Settings) -> SpellingFiller | None:  # pragm
     factory = sessionmaker(get_engine(settings.database_url), expire_on_commit=False)
     return SpellingFiller(
         SqlRowStore(factory, cipher),
-        build_ai_adapters(settings).transliterator,
+        (ai or build_ai_adapters(settings)).transliterator,
+        make_room=None if ai is None else partial(release_models, ai.voice, ai.lipsync),
     )
 
 
@@ -249,12 +262,13 @@ def run() -> None:  # pragma: no cover
     broker = RedisBroker(url=settings.redis_url)  # type: ignore[no-untyped-call]
     dramatiq.set_broker(broker)
     sink = build_container(settings, AppDeps(schema_reader=default_schema_reader(settings))).batches
-    renderer = build_renderer(settings, sink, default_stage_reporter(settings))
+    ai = build_ai_adapters(settings) if settings.ai_mode == "local" else None  # shared models
+    renderer = build_renderer(settings, sink, default_stage_reporter(settings), ai)
     register_actors(
         broker,
         renderer,
         WorkerConfig.from_settings(settings),
-        spelling_filler=build_spelling_filler(settings),
+        spelling_filler=build_spelling_filler(settings, ai),
     )
     queue = settings.queue_name
     worker = Worker(broker, worker_threads=effective_worker_threads(settings))

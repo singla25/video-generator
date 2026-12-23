@@ -10,6 +10,17 @@ Newest first. One entry per task.
 - `GET /system/status` has `limits` for the new Settings page.
 - Tests: `test_nothing_to_say.py`, `test_clear_refusals.py`, `test_v1_polish.py`. No migration, no new dependency.
 
+## 2026-12-23 - PREVIEW-MEMORY (from the Version 1 test on the Mac)
+- The web server loaded the spelling model while answering a poll, beside the worker's voice and lip sync models. The worker now spells the preview row before rendering it, after unloading the other models; the web server uses that stored spelling.
+- The batch spelling job also unloads the voice and lip sync models before it loads the spelling model.
+- The web server can still load the model if the worker's spelling failed, or when a row is edited. Not yet measured on the Mac.
+- Tests: `tests/unit/services/test_preview_spelling.py`, `tests/integration/api/test_preview_suggestion_no_model.py`.
+## 2026-12-23 - VOICES-FIRST (approved by the Admin)
+- Local mode: the first row that needs speech also speaks up to 25 waiting rows, then the voice model is unloaded before the lip sync. Off by default; `VIDGEN_VOICES_FIRST=true` turns it on. The preview is unchanged.
+- The audio is a cache under `speech/<batch>/` in app storage. It is deleted with its row or batch (finish, cancel, delete); a missing file is spoken again. No migration, no queue change.
+- The first row of each group includes the preparation in its `render_seconds`. Measured on the Mac (15 names): wall 4m07s (before 4m18s), first video 100 s (before 40 s), worker peak 20 GB (before 17). So it is off by default.
+- Tests: `tests/unit/services/test_speech_cache.py`, `tests/integration/worker/test_voices_first.py`.
+
 ## 2026-12-22 - G8 step 1: the face parser is no longer used
 - Real renders already blend with `composite_mouth`; MuseTalk's face parser (BiSeNet, not cleared for commercial use) was loaded but never used on real frames. It is no longer imported, loaded or downloaded. The S3FD/FAN face detector is still to be replaced.
 

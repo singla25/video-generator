@@ -188,6 +188,23 @@ class SpellingStore(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class WaitingSpeaker:
+    """A QUEUED row whose speech can be prepared. Names are decrypted: never log them."""
+
+    row_id: UUID
+    name: str
+    spoken_name: str | None
+
+
+class WaitingSpeakerStore(Protocol):
+    """The rows still waiting to be spoken."""
+
+    def waiting_speakers(self, batch_id: UUID, limit: int) -> list[WaitingSpeaker]:
+        """QUEUED rows of the batch, ascending by row number."""
+        ...
+
+
 class PreviewSink(Protocol):
     """Receives the result of a preview render."""
 

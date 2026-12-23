@@ -55,12 +55,12 @@ from vidgen.services.render_support import (
     band_height,
     classify_failure,
     clear_stage,
-    is_silent,
     logger,
+    synthesize,
     write_manifest,
 )
 from vidgen.services.slot_passes import encode_slots, lip_sync_slots, lipsync_for, slot_plan
-from vidgen.services.spoken_text import spoken_text
+from vidgen.services.speech_cache import VoicesFirst, spoken_words
 from vidgen.services.storage_cleanup import delete_stored
 
 __all__ = ["RenderConfig", "RowOutcome", "RowOutcomeKind", "RowRenderer"]
@@ -86,6 +86,8 @@ class RowRenderer:
         preview_sink: PreviewSink,
         stage_reporter: StageReporter | None = None,
         provider_guard: ProviderGuard | None = None,
+        preview_speller: Callable[[RowJob], RowJob] | None = None,
+        speech: VoicesFirst | None = None,
     ) -> None:
         self._store = row_store_factory()
         self._storage = storage
@@ -101,6 +103,8 @@ class RowRenderer:
         self._preview_sink = preview_sink
         self._stage_reporter = stage_reporter
         self._guard = provider_guard
+        self._preview_speller = preview_speller
+        self._speech = speech
 
     # ---- rows --------------------------------------------------------------------------
 
@@ -152,10 +156,14 @@ class RowRenderer:
                 batch_id, row_id, update, self._clock.now(), decide_completion
             )
         except RowGoneError:  # nothing points at the video, so nothing else would remove it
+            if self._speech is not None:
+                self._speech.forget_batch(batch_id)
             delete_stored(self._storage, [update.output_key] if update.output_key else [])
             return RowOutcome(RowOutcomeKind.NOOP)
         if manifest is not None:
             write_manifest(self._storage, manifest)
+        if self._speech is not None:
+            self._speech.forget_finished(run.job, update, batch_done=manifest is not None)
         return outcome
 
     def _failed(self, code: FailureCode, started: datetime, job: RowJob) -> RowUpdate:
@@ -183,7 +191,11 @@ class RowRenderer:
         key = f"{job.folder_name}/{output_file_name(job.voter_id)}"
         if self._storage.exists(key):
             return key  # the worker died after storing the file but before saving the status
-        with self._video(run) as video, run.stage(STAGE_PUBLISH), video.open("rb") as handle:
+        with (
+            self._video(run, self._speech) as video,
+            run.stage(STAGE_PUBLISH),
+            video.open("rb") as handle,
+        ):
             return self._storage.write(key, handle)
 
     # ---- previews ----------------------------------------------------------------------
@@ -196,6 +208,8 @@ class RowRenderer:
         run = Run(job, self._stage_reporter)
         try:
             self._ensure_allowed(job)
+            if self._preview_speller is not None:
+                run.job = self._preview_speller(job)
             key = PREVIEW_KEY.format(batch_id=batch_id)
             with self._video(run) as video, run.stage(STAGE_PUBLISH), video.open("rb") as handle:
                 self._storage.delete(key)  # a new preview replaces the old one
@@ -222,12 +236,12 @@ class RowRenderer:
             raise DomainError(FailureCode.CONTENT_LOCK_VIOLATION)
 
     @contextmanager
-    def _video(self, run: Run) -> Iterator[Path]:
+    def _video(self, run: Run, speech: VoicesFirst | None = None) -> Iterator[Path]:
         """Produce the finished video in a temporary folder that is always removed."""
         with TemporaryDirectory(prefix="vidgen-row-") as folder:
-            yield self._produce_video(run, Path(folder))
+            yield self._produce_video(run, Path(folder), speech)
 
-    def _produce_video(self, run: Run, folder: Path) -> Path:
+    def _produce_video(self, run: Run, folder: Path, cache: VoicesFirst | None) -> Path:
         """tts -> lipsync -> encode -> check. Returns the path of the checked output."""
         job = run.job
         slots = job.template.slots  # sorted by start; the primary slot is one of them
@@ -241,10 +255,13 @@ class RowRenderer:
             shutil.copyfileobj(source, target)  # streamed: a template can be up to 500 MB
         speech = folder / "speech.wav"
         with run.stage("tts"):
-            spoken = spoken_text(
-                effective_spoken_name(job.name, job.spoken_name), self._config.spoken_suffix
+            voice = (
+                self._voice.synthesize
+                if cache is None
+                else cache.for_row(job.batch_id, job.row_id, job.template.video_key)
             )
-            seconds = self._synthesize(spoken, template, speech)
+            words = spoken_words(job, self._config.spoken_suffix)
+            seconds = synthesize(voice, words, template, speech)
         plans = [slot_plan(slot, seconds, self._config) for slot in slots]
         with run.stage("lipsync"):
             lipsync = lipsync_for(job.lipsync_quality, self._lipsync, self._lipsync_high)
@@ -278,14 +295,3 @@ class RowRenderer:
                 said = effective_spoken_name(job.name, job.spoken_name)
                 self._name_check(output, expected, said)
         return output
-
-    def _synthesize(self, text: str, sample: Path, out: Path) -> float:
-        """Create the new speech; an error, zero length or silence is TTS_FAILED (B2)."""
-        try:
-            seconds = self._voice.synthesize(text, sample, out)
-            unusable = seconds <= 0 or is_silent(out)
-        except Exception as exc:
-            raise DomainError(FailureCode.TTS_FAILED) from exc
-        if unusable:
-            raise DomainError(FailureCode.TTS_FAILED)
-        return seconds

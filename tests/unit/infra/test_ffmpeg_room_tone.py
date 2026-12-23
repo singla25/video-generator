@@ -39,6 +39,18 @@ def test_the_old_name_is_never_a_source() -> None:
     assert quiet_stretch(levels, (1.0, 2.0)) == pytest.approx((3.04, 3.46))
 
 
+def test_silence_added_for_a_long_name_does_not_hide_the_room_noise() -> None:
+    """Edge: a slowed slot holds silence; it may be more than a tenth of the whole template."""
+    levels = [*SPEECH, *[float("-inf")] * 75, *SPEECH, *[-55.0] * 50, *SPEECH]
+    assert quiet_stretch(levels, (1.0, 2.5)) == pytest.approx((3.54, 4.46))
+
+
+def test_silence_added_in_another_slot_does_not_hide_it_either() -> None:
+    """Edge: with two names, the other slowed slot is still silent when this one is made."""
+    levels = [*SPEECH, *[-90.0] * 75, *SPEECH, *[-55.0] * 50, *SPEECH]
+    assert quiet_stretch(levels, (4.5, 5.0)) == pytest.approx((3.54, 4.46))
+
+
 @pytest.mark.parametrize(
     "levels",
     [

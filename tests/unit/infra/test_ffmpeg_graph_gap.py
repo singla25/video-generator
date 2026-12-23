@@ -109,7 +109,8 @@ def test_video_graph_with_gap_uses_the_split_and_concat_branch() -> None:
 def test_the_hold_comes_after_the_name_not_at_the_slot_end() -> None:
     """A name running 0.6 s into the pause keeps the mouth moving; the hold follows it."""
     graph = video_graph(facts(), SLOT, extended_gap())
-    assert "trim=start=1.000000:end=2.000000,setpts=(PTS-STARTPTS)*1.500000," in graph
+    # one frame more than the slot, so the last slowed picture has something to move towards
+    assert "trim=start=1.000000:end=2.040000,setpts=(PTS-STARTPTS)*1.500000," in graph
     assert f"trim=start=2.000000:end=2.600000,setpts=PTS-STARTPTS,{HOLD}[s2]" in graph
     assert "trim=start=2.600000,setpts=PTS-STARTPTS[s3]" in graph
     assert graph.count(HOLD) == 1

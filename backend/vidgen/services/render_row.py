@@ -62,7 +62,7 @@ from vidgen.services.render_support import (
     voice_for,
     write_manifest,
 )
-from vidgen.services.slot_passes import encode_slots, lip_sync_slots, lipsync_for, slot_plan
+from vidgen.services.slot_passes import encode_slots, lip_sync_names, lipsync_for, slot_plan
 from vidgen.services.speech_cache import VoicesFirst, spoken_words
 from vidgen.services.storage_cleanup import delete_stored
 
@@ -274,7 +274,7 @@ class RowRenderer:
         plans = [slot_plan(slot, seconds, self._config) for slot in slots]
         with run.stage("lipsync"):
             lipsync = lipsync_for(job.lipsync_quality, self._lipsync, self._lipsync_high)
-            synced = lip_sync_slots(lipsync, template, speech, slots, folder, plans, self._encoder)
+            made = lip_sync_names(lipsync, template, speech, slots, folder, plans, self._encoder)
         label = folder / "label.png"
         height = job.template.height
         if self._config.label_style == "band":
@@ -288,9 +288,7 @@ class RowRenderer:
             **AI_MARK,
         }
         with run.stage("encode"):
-            encode_slots(
-                self._encoder, synced, speech, slots, plans, label, metadata, folder, output
-            )
+            encode_slots(self._encoder, made, speech, label, metadata, folder, output)
         with run.stage("check"):
             expected = expected_output(slots, plans)
             check_output(self._quality, template, output, expected)

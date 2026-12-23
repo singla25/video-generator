@@ -3,7 +3,7 @@
 Newest first. One entry per task.
 
 ## 2026-12-24 - LONG-NAME-LIPS
-- New: tests/unit/services/test_slow_slots.py, tests/integration/ffmpeg/test_long_name_lips.py, three noise cases in test_gate_audio.py. test_long_name_motion.py no longer allows still frames at the end. The lips, still frame and speech-at-a-joint cases fail on the old code. Changed one expected filter in test_ffmpeg_graph_gap.py (one frame more).
+- New: tests/unit/services/test_slow_slots.py, tests/integration/ffmpeg/test_long_name_lips.py, three noise cases in test_gate_audio.py, two search cases in test_ffmpeg_room_tone.py and one render for the room noise after a very long name. test_long_name_motion.py no longer allows still frames at the end. The lips, still frame and speech-at-a-joint cases fail on the old code. Changed one expected filter in test_ffmpeg_graph_gap.py (one frame more).
 - Mac test: two very long and two normal names, no findings in the log, no still mouth during speech.
 
 ## 2026-12-24 - ROOM-TONE

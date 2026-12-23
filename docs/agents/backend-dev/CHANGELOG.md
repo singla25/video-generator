@@ -5,6 +5,7 @@ Newest first. One entry per task.
 ## 2026-12-24 - LONG-NAME-LIPS (found by the picture check on a very long name)
 - The lips were made on the original timeline and then slowed with the picture, so in a name that needs a longer video they fell behind the voice and went on after it. The slot is now slowed first (`slow_slots`, `FfmpegVideoEncoder.slow_slot`), then the lips are made. Names that fit are not affected.
 - The last slowed picture stood still for 2 frames. It now moves towards the frame after the slot.
+- The room noise is searched without the slot and without silence. The silence added for a very long name hid it, so the pause went silent again (found by the check with LatentSync).
 - `AUDIO_NOISE_FLOOR_JUMP` compares the whole new part with the whole template. Before, 0.4 s of speech at a joint was taken for noise.
 - Open: a very long name gets one more encode and its own face search (Mac: 56 s against 50 s before, one name). With a name gap of 0 and a name that fills its slot without any pause, the noise check can still be wrong.
 

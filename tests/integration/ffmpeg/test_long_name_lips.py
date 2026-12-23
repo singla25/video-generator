@@ -16,7 +16,7 @@ from tests.fixtures.analysis import (
     rms_dbfs,
     window,
 )
-from tests.fixtures.templates import make_label_png, make_tone_wav
+from tests.fixtures.templates import make_label_png, make_template, make_tone_wav
 from tests.integration.ffmpeg.test_name_gap_output import METADATA, rgb_frames
 from vidgen.domain.timing import TimingRules, plan_timing
 from vidgen.infrastructure.ffmpeg.encoder import FfmpegVideoEncoder
@@ -70,6 +70,25 @@ def test_the_mouth_moves_exactly_while_the_name_is_heard(
     # The last picture of the name is held for the gap, so the box ends with the gap.
     assert white[-1] == pytest.approx(SLOT[0] + plan.final_audio_s + plan.gap_s, abs=2.5 / fps)
     assert duration_of(out) == pytest.approx(4.0 + plan.duration_delta_s, abs=0.1)
+
+
+def test_the_pause_after_the_longest_name_keeps_the_room_noise(
+    tmp_path: Path, encoder: FfmpegVideoEncoder
+) -> None:
+    """The silence added while slowing must not hide the room noise from the search."""
+    template = make_template(tmp_path / "noisy.mp4", room_noise=0.004)
+    speech = make_tone_wav(tmp_path / "speech.wav", 3.5)
+    label = make_label_png(tmp_path / "label.png", 320, 24)
+    plan = plan_timing(1.0, PAUSE_S, 3.5, TimingRules(), gap_s=0.25)
+    assert plan.extension_s > 1.3
+    made = lip_sync_names(WhiteMouth(), template, speech, [SLOT], tmp_path, [plan], encoder)
+    out = tmp_path / "out.mp4"
+    encode_slots(encoder, made, speech, label, METADATA, tmp_path, out)
+    end = SLOT[0] + plan.final_audio_s
+    sound = decode_pcm(out)
+    room = rms_dbfs(window(decode_pcm(template), 2.1, 2.5))
+    levels = [rms_dbfs(window(sound, end + at, end + at + 0.05)) for at in (0.03, 0.08, 0.13)]
+    assert all(abs(level - room) < 3.0 for level in levels), (room, levels)
 
 
 def test_a_slowed_template_is_longer_and_keeps_the_sound_around_the_slot(

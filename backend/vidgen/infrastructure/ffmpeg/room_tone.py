@@ -38,16 +38,19 @@ def quiet_stretch(
     levels: Sequence[float], slot: tuple[float, float] | None
 ) -> tuple[float, float] | None:
     """Start and end of the longest steady quiet part outside ``slot``, or None."""
-    if not levels:
-        return None
-    floor = sorted(levels)[int(len(levels) * FLOOR_SHARE)]
-    if not MIN_FLOOR_DB <= floor <= MAX_FLOOR_DB:
+
+    def outside(index: int) -> bool:
+        start = index * FRAME_S
+        return slot is None or start >= slot[1] or start + FRAME_S <= slot[0]
+
+    # A slot slowed for a long name holds added silence. It says nothing about the room.
+    heard = sorted(level for i, level in enumerate(levels) if outside(i) and level >= MIN_FLOOR_DB)
+    floor = heard[int(len(heard) * FLOOR_SHARE)] if heard else MIN_FLOOR_DB
+    if not MIN_FLOOR_DB < floor <= MAX_FLOOR_DB:
         return None
 
     def usable(index: int) -> bool:
-        start = index * FRAME_S
-        in_slot = slot is not None and start < slot[1] and start + FRAME_S > slot[0]
-        return not in_slot and abs(levels[index] - floor) <= STEADY_DB
+        return outside(index) and abs(levels[index] - floor) <= STEADY_DB
 
     runs = [list(group) for quiet, group in groupby(range(len(levels)), usable) if quiet]
     longest = max(runs, key=len, default=[])[EDGE_FRAMES:-EDGE_FRAMES]

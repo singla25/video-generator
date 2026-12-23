@@ -38,6 +38,7 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 │   ├── ✅ Positive: two slots: the last is slowed first, and later slots move along
 │   ├── ❌ Negative: a name that fits is not slowed; the steps are the same as before
 │   └── ⚠️ Edge: a slot at the very start of the video
+├── Scenario: the pause after the longest name keeps the room noise  (test_ffmpeg_room_tone.py, test_long_name_lips.py)
 ├── Scenario: no still picture at the end of the slowed part  (test_long_name_motion.py)
 └── Scenario: the noise check  (test_gate_audio.py)
     ├── ❌ Negative: speech right up to a joint is not taken for noise

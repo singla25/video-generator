@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import logging
 import wave
 from pathlib import Path
@@ -14,6 +15,7 @@ from vidgen.domain.values import Word
 from vidgen.infrastructure.local_ai.factory import build_ai_adapters
 from vidgen.infrastructure.local_ai.takes import BestOfTakes
 from vidgen.infrastructure.local_ai.tts import ChatterboxVoiceCloner
+from vidgen.logging import JsonFormatter
 from vidgen.ports.warmup import Warmable
 
 NAME = "राहुल"
@@ -91,7 +93,7 @@ def test_the_take_closest_to_the_name_is_kept(tmp_path: Path) -> None:
 
 
 def test_equally_close_takes_are_ranked_by_how_sure_the_listener_is(tmp_path: Path) -> None:
-    ears = Ears([("राहुल", 0.5)], [("राहुल", 0.7)], [("Rahul", 0.9)])
+    ears = Ears([("राहुल", 0.3)], [("राहुल", 0.4)], [("Rahul", 0.5)])
     assert speak(Voice(), ears, tmp_path) == 3
 
 
@@ -101,7 +103,7 @@ def test_the_first_take_wins_a_tie(tmp_path: Path) -> None:
 
 
 def test_the_listener_is_never_told_the_name(tmp_path: Path) -> None:
-    ears = Ears(*[[("राहुल", 0.7)]] * 3)
+    ears = Ears(*[[("राहुल", 0.5)]] * 3)
     speak(Voice(), ears, tmp_path)
     assert ears.hints == [None, None, None]
 
@@ -113,8 +115,23 @@ def test_the_honorific_does_not_count_as_the_name(tmp_path: Path) -> None:
 
 def test_a_take_heard_exactly_and_surely_ends_the_tries(tmp_path: Path) -> None:
     voice = Voice()
-    assert speak(voice, Ears([("राहुल", 0.6)], [("राहुल", 0.9), ("जी", 0.9)]), tmp_path) == 2
+    assert speak(voice, Ears([("राहुल", 0.5)], [("राहुल", 0.6), ("जी", 0.6)]), tmp_path) == 2
     assert voice.calls == 2
+
+
+def test_a_wrong_vowel_neither_ends_the_tries_nor_wins(tmp_path: Path) -> None:
+    """The consonants of रहूल are right, so the closeness is full; the name is still wrong."""
+    voice = Voice()
+    ears = Ears([("रहूल", 0.95)], [("राहुल", 0.5)], [("रहूल", 0.9)])
+    assert speak(voice, ears, tmp_path) == 2
+    assert voice.calls == 3
+
+
+@pytest.mark.parametrize("heard", ["राहुलजी", "राहुल जी।", " राहुल "])
+def test_spaces_and_punctuation_do_not_matter(tmp_path: Path, heard: str) -> None:
+    voice = Voice()
+    assert speak(voice, Ears([(heard, 0.9)]), tmp_path) == 1
+    assert voice.calls == 1
 
 
 def test_a_take_with_extra_sounds_is_not_clear_enough_to_stop(tmp_path: Path) -> None:
@@ -141,7 +158,7 @@ def test_a_take_that_fails_is_skipped(tmp_path: Path) -> None:
 
 
 def test_an_empty_take_is_skipped(tmp_path: Path) -> None:
-    ears = Ears([("राहुल", 0.7)], [("राहुल", 0.8)])
+    ears = Ears([("राहुल", 0.4)], [("राहुल", 0.5)])
     assert speak(Voice(empty=(1,)), ears, tmp_path) == 3
 
 
@@ -206,6 +223,15 @@ def test_memory_is_given_back_after_the_choice_even_when_every_take_fails(tmp_pa
         with contextlib.suppress(RuntimeError):
             chooser.synthesize(TEXT, tmp_path / "ref.wav", tmp_path / "speech.wav")
     assert tidied == [True, True]
+
+
+def test_the_scores_survive_the_json_log(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO):
+        speak(Voice(), Ears([("राहुल", 0.75)]), tmp_path)
+    lines = [json.loads(JsonFormatter().format(record))["message"] for record in caplog.records]
+    assert lines == [
+        "voice take 1 scored: closeness 1.00, exact 1, confidence 0.75, 0.10 s, clear 1"
+    ]
 
 
 # ---- models and wiring ------------------------------------------------------------------

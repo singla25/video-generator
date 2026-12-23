@@ -17,6 +17,7 @@ from vidgen.infrastructure.fakes import (
     FakeTransliterator,
     FakeVoiceCloner,
 )
+from vidgen.infrastructure.local_ai.careful_spelling import CarefulTransliterator
 from vidgen.infrastructure.local_ai.guard import SingleRenderGuard
 from vidgen.infrastructure.local_ai.latentsync import LatentSyncLipSyncer
 from vidgen.infrastructure.local_ai.lipsync import MuseTalkLipSyncer
@@ -117,7 +118,7 @@ def build_ai_adapters(settings: Settings) -> AiAdapters:
         )
     return AiAdapters(
         stt=stt,
-        transliterator=QwenTransliterator(root / QWEN_DIR),
+        transliterator=CarefulTransliterator(QwenTransliterator(root / QWEN_DIR)),
         voice=voice,
         lipsync=lipsync,
         lipsync_high=high,

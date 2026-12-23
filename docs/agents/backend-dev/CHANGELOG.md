@@ -2,6 +2,14 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - SPELLING-RULES (item 6 of the Mac test report)
+- "S. K. Iyer" was suggested as "एस एक्स आयर". Initials are now read letter by letter and about 640 English spellings of common names, surnames and titles come from a hand-written list (`domain/common_names.py`). Qwen is asked only for the other words, one at a time, and is not loaded at all when there are none; the voice and lip sync models then stay loaded too.
+- An answer that does not have the consonants of the name, or is not pure Devanagari, is dropped: the box stays empty instead of holding a wrong spelling. A wrong vowel in a name outside the list is not detected.
+- Voice tries: the check "heard exactly right" ignored vowels, so रहूल passed for राहुल. Vowels now count, for stopping early and for choosing.
+- Second Mac test: none of 45 tries reached the confidence limit of 0.8 (exact ones had 0.57 to 0.81), so no name ever stopped early. The limit is 0.6 now. The scores are in the log message, because the JSON log drops `extra` fields.
+- Tests: `test_name_spelling.py`, `test_careful_spelling.py`, `test_best_of_takes.py`. No migration, no dependency, no new model.
+- Open: Qwen's answers for single words are not measured on the Mac.
+
 ## 2026-12-23 - VOICE-TAKES and LISTEN-FIRST, fixes after the Mac test
 - Mac test of the first version (6 names): 3 tries took about 30 s per video against 14 s with one, worker peak 21 GB against 17 GB.
 - Tries stop once one is heard exactly right (only the name, confidence at least 0.8, at most 0.5 s of sound after it). After the choice Whisper is unloaded and the graphics memory given back, before the lip sync.

@@ -6,7 +6,7 @@
 
 **One template video. Thousands of personalised videos.**
 
-Upload a video and a sheet of names. VidGen Studio replaces the spoken name, re-syncs the lips, labels every clip as AI-generated and hands you a folder of ready-to-send MP4s.
+Upload a video and a sheet of names. VidGen Studio replaces the spoken name, re-syncs the lips, marks every file as AI-generated in its metadata and hands you a folder of ready-to-send MP4s.
 
 [![CI](https://github.com/singla25/video-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/singla25/video-generator/actions/workflows/ci.yml)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
@@ -27,7 +27,7 @@ Upload a video and a sheet of names. VidGen Studio replaces the spoken name, re-
 |---|---|
 | **Batch personalisation** | Upload a template (MP4/MOV) and a `.xlsx`/`.csv` sheet. Only the name slot changes; the rest of the audio and video is untouched. |
 | **Hindi and Latin names** | Devanagari support with transliteration and a per-row *spoken name* override. |
-| **Safe by design** | Consent file required before a template can be used. Every frame carries an "AI-Generated / एआई-जनित" label and the file metadata records the creator and date. |
+| **Safe by design** | Consent file required before a template can be used. The file metadata marks every video as AI-generated and records the creator, date and batch. A visible label is off by default (`VIDGEN_LABEL_STYLE=bubble` or `band` turns it on). |
 | **Preview gate** | Row 1 is rendered first; the batch starts only after you approve it. |
 | **Reliable queue** | Each row is an independent job with one automatic retry. Pause, resume, cancel and retry-failed at any time. |
 | **Clear results** | Live progress and ETA, failure breakdown by reason, batch history, per-video download, ZIP of all outputs and a failures CSV. |
@@ -67,7 +67,7 @@ flowchart LR
     S --> D[(PostgreSQL)]
     S -->|enqueue row jobs| Q[(Redis queue)]
     Q --> W[Dramatiq worker]
-    W --> F[FFmpeg<br/>splice · label · encode]
+    W --> F[FFmpeg<br/>splice · mark · encode]
     W --> M[AI adapters<br/>speech · voice · lip sync]
     W --> ST[(File storage)]
     A --> ST

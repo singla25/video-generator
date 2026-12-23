@@ -1,6 +1,6 @@
 # PROGRESS: what has been done so far
 
-Updated: 2026-12-22. This is the story of the project: what was built, what was decided, and what we learned.
+Updated: 2026-12-23. This is the story of the project: what was built, what was decided, and what we learned.
 Add one row to the timeline after every merged PR or real run that matters. Today's status is in `docs/STATE.md`, the to-do list in `docs/PLAN.md`.
 
 ## In one minute
@@ -42,6 +42,8 @@ Add one row to the timeline after every merged PR or real run that matters. Toda
 | 2026-12-21 | Session limit of 120 minutes, login brake, template streaming, smaller dashboard download, CI retries, output-check follow-ups | #56 to #62, #64, #66, #67 |
 | 2026-12-22 | Auto-delete after 30 days now runs in the worker. The 100,000-row memory test covers the real path (13.1 MB peak). Quality-gate design written | #68, #69, #70 |
 | 2026-12-22 | Old chats moved into one project. The Admin asked to move the AI off the Mac, to Kaggle; after reading the proposal they chose to ask Kaggle for written permission first | DD-59, #71 |
+| 2026-12-22 | Audit fixes: deleted batches, long-paused batches, spelling check, batch and row editing, log-only quality checks | #73 to #79 |
+| 2026-12-23 | Faster renders, AI mark moved to file metadata, lip sync fix and higher-quality option. The Admin set the three versions | #80 to #83, DD-60 |
 
 ## Measured numbers
 | What | Result | Source |

@@ -11,10 +11,14 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 .meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
 </style></head><body><div class='wrap'><nav><a href='../../index.html'>← All docs</a></nav><h1>Backend developer — Changelog</h1>
 <p>Newest first. One entry per task.</p>
+<h2>2026-12-23 - VOICES-FIRST (approved by the Admin)</h2>
+<ul><li>Local mode: the first row that needs speech also speaks up to 25 waiting rows, then the voice model is unloaded before the lip sync. <code>VIDGEN_VOICES_FIRST=false</code> turns it off. The preview is unchanged.</li><li>The audio is a cache under <code>speech/&lt;batch&gt;/</code> in app storage. It is deleted with its row or batch (finish, cancel, delete); a missing file is spoken again. No migration, no queue change.</li><li>The first row of each group includes the preparation in its <code>render_seconds</code>. Memory and speed are not measured yet.</li><li>Tests: <code>tests/unit/services/test_speech_cache.py</code>, <code>tests/integration/worker/test_voices_first.py</code>.</li></ul>
 <h2>2026-12-22 - QUALITY-GATE step 2: picture, log-only</h2>
 <ul><li>Frames away from the name are compared with the template (top 70 % of the frame, so the label never counts). Codes are logged only. Mouth-area check (Q4b) and name-heard check (Q1) are not built yet.</li></ul>
 <h2>2026-12-22 - LOUDNESS-SHORT (approved by the Admin)</h2>
 <ul><li>Name stretches under 3 s may differ by up to 6 LU (<code>VIDGEN_LOUDNESS_TOLERANCE_SHORT_LU</code>); longer ones keep 1 LU. Silence is still rejected. Older loudness tests now switch the allowance off explicitly.</li></ul>
+<h2>2026-12-22 - QUALITY-GATE step 3: name heard, log-only</h2>
+<ul><li>Whisper listens to each name slot and logs <code>NAME_NOT_HEARD</code> with a score; it never fails a row. Off by default (<code>VIDGEN_QUALITY_GATE_NAME_CHECK=true</code> turns it on, local AI only) until its memory cost is measured on the Mac.</li></ul>
 <h2>2026-12-22 - EDIT-NAMES (template dropdown name, row editing, batch rename)</h2>
 <ul><li><code>templates.display_name</code> (unique ignoring case) and <code>batches.title</code>: migration 0004, additive. Not run on any real database yet.</li><li><code>GET /templates/display-name</code>, <code>PUT /templates/{id}/display-name</code>, <code>PATCH /batches/{id}</code>, <code>PUT /batches/{id}/rows/{row}</code> (draft, paused or completed; a made video is deleted and made again).</li><li>Tests: <code>test_template_display_name.py</code>, <code>test_row_edit.py</code>, <code>test_batch_rename.py</code>, <code>test_migration_0004_names.py</code>. <code>docs/html</code> regenerated after merging PR 75.</li></ul>
 <h2>2026-12-22 - QUALITY-GATE step 1: audio, log-only (approved by the Admin)</h2>

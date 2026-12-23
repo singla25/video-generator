@@ -9,6 +9,7 @@ from __future__ import annotations
 import signal
 import threading
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 import dramatiq
@@ -39,6 +40,7 @@ from vidgen.infrastructure.local_ai.factory import (
     build_ai_adapters,
     effective_worker_threads,
     log_startup_warning,
+    release_models,
     warmable_adapters,
 )
 from vidgen.infrastructure.modal_ai.factory import build_modal_adapters
@@ -57,6 +59,7 @@ from vidgen.services.provider_guard import ProviderGuard
 from vidgen.services.render_row import RenderConfig, RowRenderer
 from vidgen.services.requeue import requeue_stuck_rows
 from vidgen.services.schema_check import SchemaCheck
+from vidgen.services.speech_cache import VoicesFirst
 from vidgen.services.spelling_filler import SpellingFiller
 from vidgen.settings import Settings, get_settings
 from vidgen.worker import quality_wiring
@@ -117,9 +120,21 @@ def build_renderer(
         active_key_id=settings.encryption_key_id,
         index_key=settings.index_key_bytes(),
     )
+    storage = LocalStorage(settings.storage_root)
+    speech = None
+    if settings.ai_mode == "local" and settings.voices_first:
+        speech = VoicesFirst(
+            storage=storage,
+            store=SqlRowStore(factory, cipher),
+            voice=ai.voice,
+            suffix=settings.spoken_suffix,
+            before=partial(release_models, ai.lipsync),
+            after=partial(release_models, ai.voice),
+        )
     return RowRenderer(
         row_store_factory=lambda: SqlRowStore(factory, cipher),
-        storage=LocalStorage(settings.storage_root),
+        storage=storage,
+        speech=speech,
         voice=ai.voice,
         lipsync=ai.lipsync,
         lipsync_high=getattr(ai, "lipsync_high", None),

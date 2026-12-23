@@ -2,6 +2,12 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - VOICES-FIRST (approved by the Admin)
+- Local mode: the first row that needs speech also speaks up to 25 waiting rows, then the voice model is unloaded before the lip sync. `VIDGEN_VOICES_FIRST=false` turns it off. The preview is unchanged.
+- The audio is a cache under `speech/<batch>/` in app storage. It is deleted with its row or batch (finish, cancel, delete); a missing file is spoken again. No migration, no queue change.
+- The first row of each group includes the preparation in its `render_seconds`. Memory and speed are not measured yet.
+- Tests: `tests/unit/services/test_speech_cache.py`, `tests/integration/worker/test_voices_first.py`.
+
 ## 2026-12-22 - QUALITY-GATE step 2: picture, log-only
 - Frames away from the name are compared with the template (top 70 % of the frame, so the label never counts). Codes are logged only. Mouth-area check (Q4b) and name-heard check (Q1) are not built yet.
 

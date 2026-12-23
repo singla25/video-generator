@@ -17,10 +17,10 @@ Versions (`docs/GOAL.md`): V1 uses the G1 list below plus C-31. V2 uses the G2 l
 |---|---|---|---|
 | C-01 | Upload and validation of video and sheet [R1, AC1-AC4] | PROVEN | tests in the audit, rows R1.1-R1.5; 100,000 rows on the real path peak at 13.1 MB (`test_sheet_scale.py`, #68). Names may use only ASCII and Devanagari letters; other scripts are rejected (Admin may change this) |
 | C-02 | Template analysis finds the name slot; manual slot; several slots [R2] | PROVEN (stubbed) | name-detection tests (0 of 252 false positives); real run 2026-11-22 found the slot (0.80) |
-| C-03 | Cloned voice, spelling pre-fill (Qwen), spoken-name override, "जी" suffix [R3.1-R3.3] | PARTLY | tests pass (stubbed); voice judged by ear in the real run; **Qwen spellings for every row (BL-11) never checked in a real run** |
+| C-03 | Cloned voice, spelling pre-fill (Qwen), spoken-name override, "जी" suffix [R3.1-R3.3] | PARTLY | tests pass (stubbed); 20-name Mac run judged by tools, not by ear; known faults: "Stuti" spelling, "Fatima" and "S. K." onsets; run report not yet in `docs/reports/` |
 | C-04 | Splice only the slot, crossfade, loudness, timing rules [R3.4, R3.5] | PARTLY | timing and splice tested; **no music separation**, so background music under the slot is not kept (Demucs never built) |
 | C-05 | Lip sync changes the mouth only [R4.1] | PROVEN (stubbed) | real run judged by eye; no automatic quality score (see C-31) |
-| C-06 | Output format, duration and loudness checks (BL-14) [R6.1, Q6, Q7] | PARTLY | tests pass (#49, #64, #90); the Mac test rejected 3 good videos of 10, fixed in #90 and #94 (open); **not re-run on the Mac** |
+| C-06 | Output format, duration and loudness checks (BL-14) [R6.1, Q6, Q7] | PARTLY | tests pass (#49, #64, #90, #94); 20 of 20 passed in `enforce` mode on the Mac at 0d641e4; run report not yet in `docs/reports/` |
 | C-07 | Output folder, file names, manifest [R6.2-R6.4] | PROVEN | tests in the audit |
 | C-08 | Dashboard: progress, rows, controls, downloads [R7, AC13-AC15] | PARTLY | Playwright and Vitest green; **design sign-off UI-AC1 (W-4) open**; BL-10 stale numbers open; per-row download exists (`RowsTable.tsx:78`), BL-9 needs a real-run look |
 | C-09 | Consent, AI mark (metadata only since DD-60), metadata, audit log, encryption, no names in logs, content lock [C1-C6] | PROVEN | tests in the audit |

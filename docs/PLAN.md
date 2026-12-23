@@ -7,7 +7,7 @@ Model rule: decisions, audits and reviews by Opus or Fable; building and testing
 | # | Step | Done when |
 |---|---|---|
 | W1 | Full test of the app on the Mac (thread "Test whole app on Mac") | findings added here |
-| W2 | Competitor comparison (thread "Compare app with competitors") | the gaps worth closing added here |
+| W2 | Competitor comparison (thread "Compare app with competitors") | [report](https://claude.ai/artifact/JMGkmhnHJipn2SknVpNr1Z) written; the Admin picks what to build first, then it is added here |
 | W3 | Compare MediaPipe and old face finding on the Mac (#85) | lips and beard compared, result on the PR |
 | W4 | Weak mouth movement and unclear names in the higher-quality option (seen: "Nikhil", "Tara") | better clips, or the limit written down |
 | W5 | 20-name demo batch in `enforce` mode, recording time, memory and swap (C-03, C-06) | report in `docs/reports/` |

@@ -6,12 +6,13 @@ import { LOGIN_PATH } from './config';
 import { AppShell } from './layout/AppShell';
 import { BatchDetailPage } from './pages/BatchDetailPage';
 import { BatchListPage } from './pages/BatchListPage';
+import { HelpPage } from './pages/HelpPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { LoginPage } from './pages/LoginPage';
 import { SecurityPage } from './pages/SecurityPage';
 import { TemplatesPage } from './pages/TemplatesPage';
 import { OverviewPage } from './pages/OverviewPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { WizardPage } from './pages/WizardPage';
 
 function NotFound() {
@@ -37,32 +38,6 @@ function useRedirectOnUnauthorized(): void {
   }, [navigate, location.pathname]);
 }
 
-const IMPLEMENTED = new Set([
-  '/',
-  '/batches/running',
-  '/batches/completed',
-  '/batches/failed',
-  '/batches/new',
-  '/batches/:id',
-  '/templates',
-  '/history',
-  '/security',
-]);
-
-const PAGES: [string, string][] = [
-  ['/', 'Overview'],
-  ['/batches/running', 'Running batches'],
-  ['/batches/completed', 'Completed batches'],
-  ['/batches/failed', 'Failed batches'],
-  ['/batches/new', 'New batch'],
-  ['/batches/:id', 'Batch'],
-  ['/templates', 'Templates'],
-  ['/history', 'History'],
-  ['/security', 'Security'],
-  ['/settings', 'Settings'],
-  ['/help', 'Help'],
-];
-
 /** Routes only: Router and QueryClientProvider are supplied by the caller. */
 export function App() {
   useRedirectOnUnauthorized();
@@ -83,9 +58,8 @@ export function App() {
         <Route path="/templates" element={<TemplatesPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/security" element={<SecurityPage />} />
-        {PAGES.filter(([path]) => !IMPLEMENTED.has(path)).map(([path, name]) => (
-          <Route key={path} path={path} element={<PlaceholderPage name={name} />} />
-        ))}
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/help" element={<HelpPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
       <Route path="/index.html" element={<Navigate to="/" replace />} />

@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - V1-POLISH
+- Test tree: `docs/test-tree/v1-polish.md`.
+- Changed for new, agreed behaviour: `spoken-suffix-note`, `batch-list-pages`, `new-template-form`, `test_system_status`, the two slot-message tests, and the CSV helpers (files now start with the UTF-8 mark).
+
 ## 2026-12-22 - EDIT-NAMES
 - Test tree: `docs/test-tree/edit-names-and-rows.md`.
 - Changed: the 0002 and 0003 migration tests, which assumed 0003 is the newest revision.

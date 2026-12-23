@@ -11,6 +11,7 @@ from fastapi.responses import Response, StreamingResponse
 from vidgen.api.deps import container, require_csrf
 from vidgen.api.downloads import attachment_header
 from vidgen.api.video_response import video_response
+from vidgen.domain.naming import zip_file_name
 from vidgen.services.batch_downloads import stream_zip
 
 router = APIRouter(prefix="/batches", tags=["downloads"], dependencies=[Depends(require_csrf)])
@@ -36,7 +37,9 @@ def download_zip(batch_id: UUID, request: Request) -> StreamingResponse:
     """All completed videos plus the manifest, streamed."""
     app = container(request)
     plan = app.batches.zip_plan(batch_id)
-    headers = {"Content-Disposition": attachment_header(f"batch-{batch_id}.zip")}
+    batch = app.batches.get(batch_id).record
+    name = zip_file_name(batch.title, batch.folder_name, str(batch_id))
+    headers = {"Content-Disposition": attachment_header(name)}
     return StreamingResponse(stream_zip(app.storage, plan), media_type=ZIP_TYPE, headers=headers)
 
 

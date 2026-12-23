@@ -7,6 +7,7 @@ import { useUpload } from '../../api/useUpload';
 import { UploadFeedback } from '../../components/UploadFeedback';
 import { hasDevanagari } from '../../format';
 import type { DataClassState } from './DataClassChoice';
+import { looksLikeData } from './headerCheck';
 
 const MAX_LISTED_PROBLEMS = 100;
 const BUTTON = 'rounded-full bg-lime px-5 py-2 font-semibold disabled:opacity-50';
@@ -152,6 +153,12 @@ export function StepMap({
         {picker('ID column', idColumn, setId)}
         {picker('Spoken name column (optional)', spoken, setSpoken, true)}
       </div>
+      {looksLikeData(headers, inspection.sample_rows) && (
+        <p role="note" data-testid="missing-titles-note" className="text-sm font-semibold">
+          The first row looks like a person, not column titles, so no video will be made for it. Add
+          a row such as “Name, ID” at the top of the sheet and upload it again.
+        </p>
+      )}
       <ScrollRegion label="Sheet preview table" className="rounded-tile border">
         <table className="w-full text-left text-sm">
           <thead className="bg-page text-muted">

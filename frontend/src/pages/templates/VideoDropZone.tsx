@@ -3,7 +3,7 @@ import { useRef, useState, type DragEvent } from 'react';
 import { formatMegabytes } from '../../format';
 
 const DROP_HINT = 'Drop the video here or choose a file';
-const FORMATS = 'MP4, MOV, MKV or WebM';
+const FORMATS = 'MP4 or MOV';
 
 /** Upload arrow drawn inline, so no icon package is needed. Decorative: the label says it all. */
 function UploadIcon() {

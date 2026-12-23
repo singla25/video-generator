@@ -55,6 +55,7 @@ from vidgen.services.render_support import (
     band_height,
     classify_failure,
     clear_stage,
+    ensure_allowed,
     logger,
     synthesize,
     write_manifest,
@@ -190,7 +191,7 @@ class RowRenderer:
         job = run.job
         if job.attempts > self._config.retry.total_attempts:
             raise DomainError(FailureCode.INTERNAL_ERROR)  # a worker died on every attempt
-        self._ensure_allowed(job)
+        ensure_allowed(job)
         key = f"{job.folder_name}/{output_file_name(job.voter_id)}"
         if self._storage.exists(key):
             return key  # the worker died after storing the file but before saving the status
@@ -210,7 +211,7 @@ class RowRenderer:
             return RowOutcome(RowOutcomeKind.NOOP)
         run = Run(job, self._stage_reporter)
         try:
-            self._ensure_allowed(job)
+            ensure_allowed(job)
             key = PREVIEW_KEY.format(batch_id=batch_id)
             with (
                 self._video(run, fresh=True) as video,
@@ -234,14 +235,6 @@ class RowRenderer:
 
     # ---- pipeline ----------------------------------------------------------------------
 
-    @staticmethod
-    def _ensure_allowed(job: RowJob) -> None:
-        """Consent and a confirmed slot are required before any work (C1, C6)."""
-        if not job.template.consent_confirmed:
-            raise DomainError(FailureCode.CONSENT_MISSING)
-        if not job.template.slot_confirmed or job.template.slot is None:
-            raise DomainError(FailureCode.CONTENT_LOCK_VIOLATION)
-
     @contextmanager
     def _video(self, run: Run, *, fresh: bool = False) -> Iterator[Path]:
         """Produce the finished video in a temporary folder that is always removed."""
@@ -252,7 +245,7 @@ class RowRenderer:
         """tts -> lipsync -> encode -> check. ``fresh``: do not use audio that was kept."""
         job = run.job
         slots = job.template.slots  # sorted by start; the primary slot is one of them
-        assert slots  # noqa: S101 - guaranteed by _ensure_allowed
+        assert slots  # noqa: S101 - guaranteed by ensure_allowed
         template = folder / "template.mp4"
         with (
             run.stage("fetch"),

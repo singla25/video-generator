@@ -186,6 +186,14 @@ def write_manifest(storage: Storage, data: ManifestInput) -> None:
         log_event(logger, "manifest not written", level=logging.ERROR, code=exc.code.value)
 
 
+def ensure_allowed(job: RowJob) -> None:
+    """Consent and a confirmed slot are required before any work (C1, C6)."""
+    if not job.template.consent_confirmed:
+        raise DomainError(FailureCode.CONSENT_MISSING)
+    if not job.template.slot_confirmed or job.template.slot is None:
+        raise DomainError(FailureCode.CONTENT_LOCK_VIOLATION)
+
+
 def synthesize(
     voice: Callable[[str, Path, Path], float], text: str, sample: Path, out: Path
 ) -> float:

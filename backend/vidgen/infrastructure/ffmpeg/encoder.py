@@ -81,8 +81,12 @@ class FfmpegVideoEncoder:
         plan: TimingPlan,
         facts: TemplateFacts,
     ) -> float:
-        """Gain that matches the new name's loudness to the template slot's."""
-        start, end = slot
+        """Gain that matches the new name's loudness to the template's.
+
+        Both are measured over the stretches the output check compares: the template from the
+        slot's start to where its sound resumes (slot plus absorbed pause).
+        """
+        start, end = slot[0], graph.tail_start(slot, plan)
         template_lufs = loudness.measure_lufs(
             self._ffmpeg,
             ["-ss", graph.seconds(start), "-t", graph.seconds(end - start), "-i", str(template)],

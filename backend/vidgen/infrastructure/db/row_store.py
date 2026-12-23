@@ -37,6 +37,7 @@ from vidgen.ports.rows import (
     RowJob,
     RowUpdate,
     TemplateInfo,
+    WaitingSpeaker,
 )
 
 if TYPE_CHECKING:
@@ -142,6 +143,26 @@ class SqlRowStore:
             ).scalars()
             return [
                 MissingSpelling(r.id, r.row_number, self._cipher.decrypt(bytes(r.name_enc)))
+                for r in rows
+            ]
+
+    def waiting_speakers(self, batch_id: UUID, limit: int) -> list[WaitingSpeaker]:
+        """QUEUED rows of the batch with their names, ascending by row number."""
+        with self._factory() as session:
+            rows = session.execute(
+                select(BatchRow)
+                .where(BatchRow.batch_id == batch_id, BatchRow.status == "QUEUED")
+                .order_by(BatchRow.row_number)
+                .limit(limit)
+            ).scalars()
+            return [
+                WaitingSpeaker(
+                    r.id,
+                    self._cipher.decrypt(bytes(r.name_enc)),
+                    None
+                    if r.spoken_name_enc is None
+                    else self._cipher.decrypt(bytes(r.spoken_name_enc)),
+                )
                 for r in rows
             ]
 

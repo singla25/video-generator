@@ -70,6 +70,18 @@ class LocalStorage:
         """True if ``folder`` is an existing directory under the root."""
         return self._resolve(folder).is_dir()
 
+    def delete_speech_folder(self, folder: str) -> None:
+        """Delete the ``.wav`` files directly in ``folder``, then the folder if empty."""
+        path = self._resolve(folder)  # refuses the root itself and anything outside it
+        if not path.is_dir():
+            return
+        try:
+            for audio in path.glob("*.wav"):
+                audio.unlink(missing_ok=True)
+            path.rmdir()  # fails, keeping the rest, if anything else is in there
+        except OSError as exc:
+            raise StorageError from exc
+
     def remove_stale_temp(self, older_than: timedelta) -> int:
         """Delete ``.tmp-*`` files left by crashed writes; returns how many were removed.
 

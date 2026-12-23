@@ -11,6 +11,8 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 .meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
 </style></head><body><div class='wrap'><nav><a href='../../index.html'>← All docs</a></nav><h1>Backend developer — Changelog</h1>
 <p>Newest first. One entry per task.</p>
+<h2>2026-12-23 - VOICES-FIRST (approved by the Admin)</h2>
+<ul><li>Local mode: the first row that needs speech also speaks up to 25 waiting rows, then the voice model is unloaded before the lip sync. Off by default; <code>VIDGEN_VOICES_FIRST=true</code> turns it on. The preview is unchanged.</li><li>The audio is a cache under <code>speech/&lt;batch&gt;/</code> in app storage. It is deleted with its row or batch (finish, cancel, delete); a missing file is spoken again. No migration, no queue change.</li><li>The first row of each group includes the preparation in its <code>render_seconds</code>. Measured on the Mac (15 names): wall 4m07s (before 4m18s), first video 100 s (before 40 s), worker peak 20 GB (before 17). So it is off by default.</li><li>Tests: <code>tests/unit/services/test_speech_cache.py</code>, <code>tests/integration/worker/test_voices_first.py</code>.</li></ul>
 <h2>2026-12-22 - G8 step 1: the face parser is no longer used</h2>
 <ul><li>Real renders already blend with <code>composite_mouth</code>; MuseTalk's face parser (BiSeNet, not cleared for commercial use) was loaded but never used on real frames. It is no longer imported, loaded or downloaded. The S3FD/FAN face detector is still to be replaced.</li></ul>
 <h2>2026-12-22 - QUALITY-GATE step 2: picture, log-only</h2>

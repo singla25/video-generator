@@ -58,7 +58,7 @@ def prepare_template(stack: Stack) -> str:
     )
     assert consent.status_code == 200
     analysed = post(stack, f"/templates/{template_id}/analyse").json()
-    assert analysed["slot"] == {"start_s": 1.0, "end_s": 1.4}
+    assert analysed["slot"] == {"start_s": 1.0, "end_s": 1.5}
     assert post(stack, f"/templates/{template_id}/slot/confirm").status_code == 200
     return str(template_id)
 

@@ -150,7 +150,9 @@ class ProviderChooser:
         registry = self._ctx.providers
         assert registry is not None  # noqa: S101 - callers return early without a registry
         owns_unrouted = registry.is_default(provider)
-        runs = uow.batches.provider_runs(provider.id, owns_unrouted, MEASURED_WINDOW)
+        runs = uow.batches.provider_runs(
+            provider.id, owns_unrouted, batch.lipsync_quality, MEASURED_WINDOW
+        )
         estimate = estimate_for(provider, runs, rows)
         spent = uow.batches.provider_spent(provider.id, owns_unrouted)
         setup = self._setup(provider)

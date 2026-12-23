@@ -70,6 +70,7 @@ class BatchRecord:
     preview: PreviewRecord = field(default_factory=PreviewRecord)
     provider_id: str | None = None  # chosen render provider; None = the default provider
     data_class: str = "real"  # "real" or "demo" (C5), declared at upload
+    lipsync_quality: str = "standard"  # LipSyncQuality, chosen at upload
     title: str | None = None  # the user's own name for the batch
     paused_at: datetime | None = None  # None while paused: the retention job starts the clock
 
@@ -256,9 +257,9 @@ class BatchStore(RowEditStore, Protocol):
         ...
 
     def provider_runs(
-        self, provider_id: str, include_unrouted: bool, limit: int
+        self, provider_id: str, include_unrouted: bool, lipsync_quality: str, limit: int
     ) -> list[MeasuredRun]:
-        """The latest completed rows the provider rendered (time only)."""
+        """The latest completed rows the provider rendered with that lip sync (time only)."""
         ...
 
 

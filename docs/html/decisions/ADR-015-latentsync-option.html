@@ -1,0 +1,28 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>ADR-015: LatentSync 1.5 as an optional, per-batch lip sync</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#6b6a65;--line:#e4e2dc;--accent:#2f5d8a;--code:#f1efe9}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--fg:#ecebe6;--muted:#a09e97;--line:#2e2d2a;--accent:#8db6e0;--code:#22211f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 64px}
+nav{font-size:14px;margin-bottom:24px}nav a{color:var(--accent)}
+h1{font-size:28px;margin:8px 0 16px}h2{font-size:21px;margin-top:32px;border-bottom:1px solid var(--line);padding-bottom:4px}h3{font-size:17px}
+a{color:var(--accent)}code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto}pre code{padding:0;background:none}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+.meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
+</style></head><body><div class='wrap'><nav><a href='../index.html'>← All docs</a></nav><h1>ADR-015: LatentSync 1.5 as an optional, per-batch lip sync</h1>
+<p>Date: 2026-12-23. Status: accepted by the Admin ("Add as a quality option").</p>
+<h2>Context</h2>
+<p>MuseTalk's mouth is blurry and barely opens. A trial of LatentSync 1.5 on the Admin's Mac looked clearly better, at about 1 minute and 19 GB per name (MuseTalk: seconds, about 16 GB).</p>
+<h2>Decision</h2>
+<ul><li>A batch is created with <code>lipsync_quality</code> <code>standard</code> (MuseTalk, default) or <code>high</code> (LatentSync).</li></ul>
+<p>  Its preview and rows use the same one. Migration 0005 adds the column.</p>
+<ul><li>LatentSync runs as a child process in its own virtualenv: its libraries clash with the app's, so</li></ul>
+<p>  no app dependency changes. The child gets none of the app's environment.</p>
+<ul><li>The app's models are released before it starts; they load again on the next use.</li><li>Offered only when <code>VIDGEN_LATENTSYNC_DIR</code> is set in local mode.</li></ul>
+<h2>Consequences</h2>
+<p>InsightFace face models are non-commercial research only: this option is for learning use until they are replaced or licensed. A batch asking for <code>high</code> where it is not set up fails with <code>LIPSYNC_UNAVAILABLE</code>, never with a silently lower quality.</p>
+<p>Undo: unset the setting. Stored <code>high</code> batches that still have rows to render then fail.</p>
+<h2>Added 2026-12-23</h2>
+<ul><li>The higher quality option is accepted only for demo or learning batches, because the face</li></ul>
+<p>  models are licensed for non-commercial research only.</p>
+<ul><li>Time estimates use only finished rows rendered with the same lip sync quality.</li></ul></div></body></html>

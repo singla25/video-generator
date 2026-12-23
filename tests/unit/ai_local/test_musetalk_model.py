@@ -138,7 +138,7 @@ def install(monkeypatch: pytest.MonkeyPatch, world: World, *, mps: bool = False)
         load_all_model=lambda **k: (Vae(), Unet(), Tensor()),
         datagen=lambda **k: [(Tensor(), Tensor())],
     )
-    monkeypatch.setattr(loaders, "composite_mouth", lambda original, face, box: original)
+    monkeypatch.setattr(loaders, "composite_mouth", lambda original, face, box, lips=None: original)
 
     class Audio:
         def __init__(self, feature_extractor_path: str) -> None: ...

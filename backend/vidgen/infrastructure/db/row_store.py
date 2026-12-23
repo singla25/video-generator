@@ -203,6 +203,7 @@ class SqlRowStore:
             voter_id=self._cipher.decrypt(bytes(row.voter_id_enc)),
             attempts=row.attempts,
             provider_id=batch.provider_id,
+            lipsync_quality=batch.lipsync_quality,
             folder_name=batch.folder_name or "",
             template=TemplateInfo(
                 video_key=template.video_key,

@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 
 np = pytest.importorskip("numpy")
-pytest.importorskip("cv2")
+cv2 = pytest.importorskip("cv2")
 
 from vidgen.infrastructure.local_ai.compositing import (  # noqa: E402
     composite_mouth,
@@ -141,6 +141,21 @@ def test_box_at_the_frame_edge_is_handled() -> None:
     box = (112, 40, 240, 200)
     result = composite_mouth(frame, face_crop(frame, box), box)
     assert result.shape == frame.shape
+
+
+def test_a_wide_open_original_mouth_does_not_show_through_a_closed_one() -> None:
+    """The old name's open mouth must not ghost over the new mouth (double lips)."""
+    skin = np.full((200, 240, 3), 120, np.uint8)
+    frame = skin.copy()
+    x1, y1, _x2, _y2 = BOX
+    centre = (x1 + 64, y1 + round(160 * 0.71))
+    axes = (round(128 * 0.26), round(160 * 0.15))  # size of an open mouth on a real face
+    cv2.ellipse(frame, centre, axes, 0, 0, 360, (20, 20, 20), -1)
+    cv2.ellipse(frame, centre, axes, 0, 0, 360, (240, 240, 240), 2)  # sharp lip edge
+    result = composite_mouth(frame, face_crop(skin), BOX)
+    mouth = np.zeros(frame.shape[:2], np.uint8)
+    cv2.ellipse(mouth, centre, (axes[0] + 2, axes[1] + 2), 0, 0, 360, 1, -1)
+    assert float(np.abs(result.astype(int) - 120)[mouth > 0].mean()) < 10  # was 54
 
 
 # ---- fidelity ---------------------------------------------------------------------------

@@ -154,6 +154,9 @@ class Batch(Base):
     # Render provider (None = the default provider) and the C5 data class: "real" or "demo".
     provider_id: Mapped[str | None] = mapped_column(String(64))
     data_class: Mapped[str] = mapped_column(String(16), default="real", server_default="real")
+    lipsync_quality: Mapped[str] = mapped_column(
+        String(16), default="standard", server_default="standard"
+    )
 
 
 class BatchRow(Base):

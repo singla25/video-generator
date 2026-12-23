@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 
+from vidgen.api.batch_fields import chosen_lipsync_quality, declared_data_class
 from vidgen.api.deps import container, require_csrf
 from vidgen.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
 from vidgen.api.schemas_batches import (
@@ -27,7 +28,6 @@ from vidgen.api.schemas_providers import ApproveBody
 from vidgen.api.uploads import PAYLOAD_TOO_LARGE, UploadTooLargeError, read_upload
 from vidgen.api.video_response import video_response
 from vidgen.domain.codes import FailureCode, plain_message
-from vidgen.domain.providers import DataClass
 from vidgen.domain.status import BatchListView, RowStatus
 from vidgen.services.batch_create import MappingRequest
 from vidgen.services.batch_rules import page_count
@@ -58,20 +58,6 @@ def _uuid(value: str) -> UUID:
         raise ApiError(422, VALIDATION_ERROR) from None
 
 
-def _data_class(fields: dict[str, str]) -> DataClass:
-    """The declared data class: "real" when absent; "demo" needs ``confirm_demo=true`` (C5)."""
-    raw = fields.get("data_class")
-    if raw is None:
-        return DataClass.REAL
-    try:
-        declared = DataClass(raw)
-    except ValueError:
-        raise ApiError(422, VALIDATION_ERROR) from None
-    if declared is DataClass.DEMO and fields.get("confirm_demo") != "true":
-        raise ApiError(422, VALIDATION_ERROR)
-    return declared
-
-
 @router.post("", status_code=201)
 async def create_batch(request: Request) -> dict[str, Any]:
     """Upload a sheet, map its columns and create a draft batch with a validation report."""
@@ -84,9 +70,12 @@ async def create_batch(request: Request) -> dict[str, Any]:
             if sheet is None or name is None or id_ is None or raw_template is None:
                 raise ApiError(422, VALIDATION_ERROR)
             mapping = MappingRequest(name, id_, _text(form.fields.get("spoken_name_column")))
-            data_class = _data_class(form.fields)
+            data_class = declared_data_class(form.fields)
+            quality = chosen_lipsync_quality(
+                form.fields, app.settings.lipsync_high_available, data_class
+            )
             view = await run_in_threadpool(
-                app.batches.create, sheet, _uuid(raw_template), mapping, data_class
+                app.batches.create, sheet, _uuid(raw_template), mapping, data_class, quality
             )
     except UploadTooLargeError:
         code = FailureCode.UNSUPPORTED_SHEET

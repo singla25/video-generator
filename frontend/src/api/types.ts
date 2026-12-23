@@ -195,6 +195,8 @@ export interface DailyStat {
 }
 
 export interface SystemStatus {
+  /** True where the slower, better lip sync is set up. */
+  lipsync_high_available?: boolean;
   worker_alive: boolean;
   queue_depth: number | null;
   redis_ok: boolean;

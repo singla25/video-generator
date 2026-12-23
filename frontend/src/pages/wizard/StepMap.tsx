@@ -18,6 +18,7 @@ interface Props {
   file: File | null;
   templateId: string;
   dataClass: DataClassState;
+  highLipSync: boolean;
   batchId: string | null;
   report: SheetReport | null;
   onValidated: (batch: Batch) => void;
@@ -65,6 +66,7 @@ export function StepMap({
   file,
   templateId,
   dataClass,
+  highLipSync,
   batchId,
   report,
   onValidated,
@@ -98,6 +100,7 @@ export function StepMap({
     form.append('data_class', dataClass.dataClass);
     if (dataClass.dataClass === 'demo') form.append('confirm_demo', 'true');
     if (spoken) form.append('spoken_name_column', spoken);
+    if (highLipSync && dataClass.dataClass === 'demo') form.append('lipsync_quality', 'high');
     void validate.start((options) => apiUpload<Batch>('/batches', form, options));
   }
 

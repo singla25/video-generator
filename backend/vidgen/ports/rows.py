@@ -83,6 +83,7 @@ class RowJob:
     folder_name: str
     template: TemplateInfo
     provider_id: str | None = None  # the batch's provider; None = the default provider
+    lipsync_quality: str = "standard"  # the batch's LipSyncQuality
 
 
 @dataclass(frozen=True)

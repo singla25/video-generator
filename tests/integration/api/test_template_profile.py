@@ -32,7 +32,7 @@ def test_analysis_locates_the_original_name_with_its_timestamps(env: Env) -> Non
     response = analyse(env, template_id)
     assert response.status_code == 200
     body = response.json()
-    assert body["slot"] == {"start_s": 1.0, "end_s": 1.4}
+    assert body["slot"] == {"start_s": 1.0, "end_s": 1.5}
     assert body["slot_source"] == "AUTO"
     assert body["slot_confidence"] == pytest.approx(0.95)
     assert body["slot_confirmed"] is False
@@ -99,7 +99,7 @@ def test_analysis_result_is_reused_without_calling_stt_again(env: Env) -> None:
     analyse(env, template_id)
     again = analyse(env, template_id)
     assert again.status_code == 200
-    assert again.json()["slot"] == {"start_s": 1.0, "end_s": 1.4}
+    assert again.json()["slot"] == {"start_s": 1.0, "end_s": 1.5}
     assert env.stt.calls == 1
     get_template(env, template_id)
     assert env.stt.calls == 1

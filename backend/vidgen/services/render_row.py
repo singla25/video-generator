@@ -21,8 +21,7 @@ from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.domain.naming import output_file_name
 from vidgen.domain.outcomes import RowOutcomeKind
 from vidgen.domain.quality import OutputExpectation
-from vidgen.domain.slot_match import Slot
-from vidgen.domain.timing import TimingPlan, expected_output, plan_timing
+from vidgen.domain.timing import expected_output
 from vidgen.domain.validation import effective_spoken_name
 from vidgen.logging import log_event
 from vidgen.ports import (
@@ -49,7 +48,6 @@ from vidgen.services.provider_guard import ProviderGuard
 from vidgen.services.render_support import (
     AI_MARK,
     PREVIEW_KEY,
-    SECONDS_DIGITS,
     STAGE_PUBLISH,
     RenderConfig,
     RowOutcome,
@@ -61,7 +59,7 @@ from vidgen.services.render_support import (
     logger,
     write_manifest,
 )
-from vidgen.services.slot_passes import encode_slots, lip_sync_slots
+from vidgen.services.slot_passes import encode_slots, lip_sync_slots, lipsync_for, slot_plan
 from vidgen.services.spoken_text import spoken_text
 from vidgen.services.storage_cleanup import delete_stored
 
@@ -78,6 +76,7 @@ class RowRenderer:
         storage: Storage,
         voice: VoiceCloner,
         lipsync: LipSyncer,
+        lipsync_high: LipSyncer | None = None,
         encoder: VideoEncoder,
         quality: QualityChecker,
         name_check: Callable[[Path, OutputExpectation, str], None] | None = None,
@@ -92,6 +91,7 @@ class RowRenderer:
         self._storage = storage
         self._voice = voice
         self._lipsync = lipsync
+        self._lipsync_high = lipsync_high
         self._encoder = encoder
         self._quality = quality
         self._name_check = name_check
@@ -245,9 +245,10 @@ class RowRenderer:
                 effective_spoken_name(job.name, job.spoken_name), self._config.spoken_suffix
             )
             seconds = self._synthesize(spoken, template, speech)
-        plans = [self._slot_plan(slot, seconds) for slot in slots]
+        plans = [slot_plan(slot, seconds, self._config) for slot in slots]
         with run.stage("lipsync"):
-            synced = lip_sync_slots(self._lipsync, template, speech, slots, folder)
+            lipsync = lipsync_for(job.lipsync_quality, self._lipsync, self._lipsync_high)
+            synced = lip_sync_slots(lipsync, template, speech, slots, folder)
         label = folder / "label.png"
         height = job.template.height
         if self._config.label_style == "band":
@@ -277,16 +278,6 @@ class RowRenderer:
                 said = effective_spoken_name(job.name, job.spoken_name)
                 self._name_check(output, expected, said)
         return output
-
-    def _slot_plan(self, slot: Slot, seconds: float) -> TimingPlan:
-        """The timing plan of one name slot: its own length, the shared voice length."""
-        return plan_timing(
-            round(slot[1] - slot[0], SECONDS_DIGITS),
-            self._config.pause_s,
-            seconds,
-            self._config.timing,
-            gap_s=self._config.name_gap_s,
-        )
 
     def _synthesize(self, text: str, sample: Path, out: Path) -> float:
         """Create the new speech; an error, zero length or silence is TTS_FAILED (B2)."""

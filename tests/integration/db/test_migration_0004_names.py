@@ -22,9 +22,8 @@ def engine(migration_db_url: str) -> Iterator[Engine]:
     eng.dispose()
 
 
-def test_head_is_0004_and_it_follows_0003(migration_db_url: str) -> None:
+def test_0004_follows_0003(migration_db_url: str) -> None:
     script = ScriptDirectory.from_config(alembic_config(migration_db_url))
-    assert script.get_current_head() == "0004"
     assert script.get_revision("0004").down_revision == "0003"
 
 

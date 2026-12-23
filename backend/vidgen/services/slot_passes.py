@@ -12,12 +12,23 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from vidgen.domain.codes import DomainError, FailureCode
+from vidgen.domain.lipsync_quality import LipSyncQuality
 from vidgen.domain.slot_match import Slot
 from vidgen.domain.timing import TimingPlan
 from vidgen.ports import LipSyncer, VideoEncoder
 from vidgen.services.render_support import TRANSPARENT_PNG
 
 NO_LABEL_NAME = "no-label.png"
+
+
+def lipsync_for(quality: str, standard: LipSyncer, high: LipSyncer | None) -> LipSyncer:
+    """The batch's lip sync; never silently a lower one than was asked for."""
+    if quality != LipSyncQuality.HIGH:
+        return standard
+    if high is None:
+        raise DomainError(FailureCode.LIPSYNC_UNAVAILABLE)
+    return high
 
 
 def lip_sync_slots(

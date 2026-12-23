@@ -130,6 +130,7 @@ def batch_json(view: BatchView) -> dict[str, Any]:
         "success_rate": view.success_rate,
         "provider_id": record.provider_id,
         "data_class": record.data_class,
+        "lipsync_quality": record.lipsync_quality,
         "spent_usd": view.spent_usd,
         "pause_reason": view.pause_reason,
     }

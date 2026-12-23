@@ -12,7 +12,7 @@ import hashlib
 import logging
 import shutil
 import wave
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -21,7 +21,7 @@ from uuid import UUID
 from vidgen.domain.codes import DomainError
 from vidgen.domain.validation import effective_spoken_name
 from vidgen.ports import Storage, VoiceCloner
-from vidgen.ports.rows import RowJob, RowUpdate, WaitingSpeakerStore
+from vidgen.ports.rows import RowJob, RowUpdate, WaitingSpeaker, WaitingSpeakerStore
 from vidgen.services.render_support import is_silent
 from vidgen.services.spoken_text import spoken_text
 from vidgen.services.storage_cleanup import delete_stored
@@ -51,7 +51,7 @@ def drop_speech(storage: Storage, batch_id: UUID) -> None:
         logger.error("prepared speech could not be deleted", extra={"batch_id": str(batch_id)})
 
 
-def _key(batch_id: UUID, row_id: UUID, template_key: str, text: str) -> str:
+def speech_key(batch_id: UUID, row_id: UUID, template_key: str, text: str) -> str:
     """One file per row, voice sample and words: an edited name is spoken again."""
     digest = hashlib.sha256(f"{template_key}\0{text}".encode()).hexdigest()[:KEY_DIGITS]
     return f"{speech_folder(batch_id)}/{row_id}-{digest}.wav"
@@ -79,6 +79,7 @@ class VoicesFirst:
         before: Callable[[], None] = _nothing,
         after: Callable[[], None] = _nothing,
         page: int = ROWS_PER_PASS,
+        ahead: bool = True,
     ) -> None:
         self._storage = storage
         self._store = store
@@ -87,6 +88,7 @@ class VoicesFirst:
         self._before = before  # makes room: unload the lip sync
         self._after = after  # unload the voice
         self._page = page
+        self._ahead = ahead  # False: only use audio a person asked to hear, prepare nothing
 
     def for_row(
         self, batch_id: UUID, row_id: UUID, template_key: str
@@ -104,15 +106,39 @@ class VoicesFirst:
         out: Path,
     ) -> float:
         """Write the row's speech to ``out`` and return its length in seconds."""
-        key = _key(batch_id, row_id, template_key, text)
+        key = speech_key(batch_id, row_id, template_key, text)
         if self._storage.exists(key):
             with self._storage.open(key) as source, out.open("wb") as target:
                 shutil.copyfileobj(source, target)
             return _seconds(out)
         seconds = self._voice.synthesize(text, sample, out)
+        if not self._ahead:
+            return seconds
         self._keep(key, out, seconds)
         self._speak_waiting(batch_id, template_key, sample)
         return seconds
+
+    def speak_rows(self, batch_id: UUID, row_ids: Sequence[UUID]) -> None:
+        """Speak waiting rows that have no audio yet, so a person can listen before the render."""
+        rows = self._store.waiting_speakers(batch_id, len(row_ids), row_ids)
+        job = self._store.preview_job(batch_id, rows[0].row_id) if rows else None
+        if job is None or not job.template.consent_confirmed:
+            return
+        waiting = self._unspoken(batch_id, job.template.video_key, rows)
+        if not waiting:
+            return
+        with TemporaryDirectory(prefix="vidgen-voice-") as folder:
+            sample = Path(folder) / "template.mp4"
+            with (
+                self._storage.open(job.template.video_key) as source,
+                sample.open("wb") as target,
+            ):
+                shutil.copyfileobj(source, target)
+            try:
+                self._before()
+                self._speak_each(waiting, sample)
+            finally:
+                self._after()
 
     def forget_finished(self, job: RowJob, update: RowUpdate, *, batch_done: bool) -> None:
         """A finished row needs no audio; a row that will be retried keeps it."""
@@ -120,7 +146,7 @@ class VoicesFirst:
             self.forget_batch(job.batch_id)
         elif update.status != "QUEUED":
             words = spoken_words(job, self._suffix)
-            key = _key(job.batch_id, job.row_id, job.template.video_key, words)
+            key = speech_key(job.batch_id, job.row_id, job.template.video_key, words)
             delete_stored(self._storage, [key])
 
     def forget_batch(self, batch_id: UUID) -> None:
@@ -136,13 +162,8 @@ class VoicesFirst:
     def _speak_waiting(self, batch_id: UUID, template_key: str, sample: Path) -> None:
         """Prepare the next rows; nothing here may fail the row that is being rendered."""
         try:
-            waiting = []
-            for row in self._store.waiting_speakers(batch_id, self._page):
-                name = effective_spoken_name(row.name, row.spoken_name)
-                text = spoken_text(name, self._suffix)
-                key = _key(batch_id, row.row_id, template_key, text)
-                if not self._storage.exists(key):
-                    waiting.append((key, text))
+            rows = self._store.waiting_speakers(batch_id, self._page)
+            waiting = self._unspoken(batch_id, template_key, rows)
             if waiting:
                 self._before()
                 self._speak_each(waiting, sample)
@@ -150,6 +171,18 @@ class VoicesFirst:
             logger.warning("voices not prepared", extra={"error_type": type(exc).__name__})
         finally:
             self._after()
+
+    def _unspoken(
+        self, batch_id: UUID, template_key: str, rows: Sequence[WaitingSpeaker]
+    ) -> list[tuple[str, str]]:
+        """(storage key, words) of the rows that have no audio yet."""
+        waiting = []
+        for row in rows:
+            text = spoken_text(effective_spoken_name(row.name, row.spoken_name), self._suffix)
+            key = speech_key(batch_id, row.row_id, template_key, text)
+            if not self._storage.exists(key):
+                waiting.append((key, text))
+        return waiting
 
     def _speak_each(self, waiting: list[tuple[str, str]], sample: Path) -> None:
         with TemporaryDirectory(prefix="vidgen-voice-") as folder:

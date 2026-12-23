@@ -59,6 +59,8 @@ class BatchContext:
     transliterator: Transliterator | None = None  # suggests the spoken name for the preview row
     require_spelling: bool = False  # local mode: a human confirms the spelling before approval
     spoken_script: str = "devanagari"
+    spoken_suffix: str = ""  # the honorific the voice adds after a name
+    voice_preview: bool = False  # names can be heard before the render (worker on this computer)
     stage_reporter: StageReporter | None = None  # live preview stage; None = no progress shown
     providers: ProviderRegistry | None = None  # render providers; None = legacy single queue
     queue_heartbeats: QueueHeartbeats | None = None  # per-queue worker liveness

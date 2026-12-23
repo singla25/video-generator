@@ -24,6 +24,7 @@ from vidgen.services.provider_choice import ProviderChoices, ProviderFlow
 from vidgen.services.row_edit import RowEdit, edit_row
 from vidgen.services.sheet_inspect import SheetInspection, inspect_sheet
 from vidgen.services.spellings import set_row_spelling
+from vidgen.services.voice_preview import RowVoice, VoicePreviews
 
 
 class BatchService:
@@ -38,6 +39,7 @@ class BatchService:
         self._queries = BatchQueries(ctx)
         self._downloads = BatchDownloads(ctx, self._queries)
         self._retention = BatchRetention(ctx)
+        self._voices = VoicePreviews(ctx)
 
     # creation and drafts
     def create(
@@ -130,6 +132,18 @@ class BatchService:
     def set_row_spelling(self, batch_id: UUID, row_number: int, spoken: str) -> RowView:
         """Correct the spoken spelling of one waiting row."""
         return set_row_spelling(self._ctx, batch_id, row_number, spoken)
+
+    def request_voices(self, batch_id: UUID, rows: list[int], *, again: bool) -> list[RowVoice]:
+        """Have waiting rows spoken, so a person can listen before the render."""
+        return self._voices.request(batch_id, rows, again=again)
+
+    def voices(self, batch_id: UUID, rows: list[int]) -> list[RowVoice]:
+        """Which of these rows can be heard now."""
+        return self._voices.ready(batch_id, rows)
+
+    def voice(self, batch_id: UUID, row_number: int) -> BinaryIO:
+        """The audio the row will be rendered with."""
+        return self._voices.open(batch_id, row_number)
 
     def edit_row(self, batch_id: UUID, row_number: int, edit: RowEdit) -> RowView:
         """Correct a row's name, ID or spoken name."""

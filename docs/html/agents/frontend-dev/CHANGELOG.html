@@ -11,6 +11,8 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 .meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
 </style></head><body><div class='wrap'><nav><a href='../../index.html'>← All docs</a></nav><h1>Frontend developer — Changelog</h1>
 <p>Newest first. One entry per task.</p>
+<h2>2026-12-23 - LISTEN-FIRST</h2>
+<ul><li>Last wizard step: "Check spoken spellings" is now "Check and listen to the names". "Listen to these names" has the page spoken, with progress; each name then has Play and Say it again. A corrected spelling must be spoken again. Waiting stops with a message after 3 minutes without a new name.</li><li>Files: <code>pages/wizard/useNameVoices.ts</code>, <code>pages/wizard/NameVoice.tsx</code>, <code>pages/wizard/SpellingReview.tsx</code>. Tests: <code>name-voices.test.tsx</code>, e2e full flow.</li></ul>
 <h2>2026-12-22 - EDIT-NAMES</h2>
 <ul><li>New template form has "Name in the dropdown" with suggestions when taken; rename on the template card; "Edit row" on batch rows; "Rename batch" on the batch page.</li><li>Tests: <code>edit-names-rows.test.tsx</code>; four template-form test files and the e2e flow fill the new required field.</li></ul>
 <h2>2026-11-17 - RP-FE-GREEN (render providers, phase a)</h2>

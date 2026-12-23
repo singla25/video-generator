@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - LISTEN-FIRST
+- Last wizard step: "Check spoken spellings" is now "Check and listen to the names". "Listen to these names" has the page spoken, with progress; each name then has Play and Say it again. A corrected spelling must be spoken again. Waiting stops with a message after 3 minutes without a new name.
+- Files: `pages/wizard/useNameVoices.ts`, `pages/wizard/NameVoice.tsx`, `pages/wizard/SpellingReview.tsx`. Tests: `name-voices.test.tsx`, e2e full flow.
+
 ## 2026-12-22 - EDIT-NAMES
 - New template form has "Name in the dropdown" with suggestions when taken; rename on the template card; "Edit row" on batch rows; "Rename batch" on the batch page.
 - Tests: `edit-names-rows.test.tsx`; four template-form test files and the e2e flow fill the new required field.

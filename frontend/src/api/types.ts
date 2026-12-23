@@ -171,6 +171,11 @@ export interface BatchRow {
   has_video: boolean;
 }
 
+/** Which waiting names can be listened to; the preview row is left out. */
+export interface RowVoices {
+  voices: { row_number: number; ready: boolean }[];
+}
+
 export interface RowsPage {
   rows: BatchRow[];
   page: number;

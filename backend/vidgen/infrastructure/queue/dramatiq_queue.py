@@ -15,6 +15,7 @@ from dramatiq import Broker
 ROW_ACTOR_NAME = "render_row"
 PREVIEW_ACTOR_NAME = "render_preview"
 SPELLING_ACTOR_NAME = "spell_rows"
+VOICES_ACTOR_NAME = "speak_rows"
 DEFAULT_QUEUE = "vidgen"
 REDIS_NAMESPACE = "dramatiq"
 LIVE_KEY_PREFIX = "vidgen:job:"
@@ -47,13 +48,17 @@ class DramatiqJobQueue:
 
     def enqueue_spellings(self, batch_id: UUID) -> None:
         """Queue the spelling job of a batch on the default queue (the batch id only)."""
+        self._send_batch_job(SPELLING_ACTOR_NAME, {"batch_id": str(batch_id)})
+
+    def enqueue_voices(self, batch_id: UUID, row_ids: list[UUID]) -> None:
+        """Queue the job that speaks these rows on the default queue (ids only)."""
+        ids = [str(row_id) for row_id in row_ids]
+        self._send_batch_job(VOICES_ACTOR_NAME, {"batch_id": str(batch_id), "row_ids": ids})
+
+    def _send_batch_job(self, actor_name: str, kwargs: dict[str, Any]) -> None:
         self._broker.declare_queue(self._queue)
         message: dramatiq.Message[Any] = dramatiq.Message(
-            queue_name=self._queue,
-            actor_name=SPELLING_ACTOR_NAME,
-            args=(),
-            kwargs={"batch_id": str(batch_id)},
-            options={},
+            queue_name=self._queue, actor_name=actor_name, args=(), kwargs=kwargs, options={}
         )
         self._broker.enqueue(message)
 

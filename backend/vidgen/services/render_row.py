@@ -104,6 +104,11 @@ class RowRenderer:
         self._guard = provider_guard
         self._speech = speech
 
+    @property
+    def speech(self) -> VoicesFirst | None:
+        """The prepared audio this renderer uses, shared with the voice job."""
+        return self._speech
+
     # ---- rows --------------------------------------------------------------------------
 
     def render(self, batch_id: UUID, row_id: UUID) -> RowOutcome:

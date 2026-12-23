@@ -2,6 +2,13 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - LISTEN-FIRST (approved by the Admin: "Better voice and mouth")
+- `POST /batches/{id}/voices` has the worker speak waiting rows (draft or paused batch, at most 50 at a time, `again` replaces the audio), `GET /batches/{id}/voices?row=` says which can be heard, `GET /batches/{id}/rows/{row}/voice` streams the audio (never cached by the browser). The render uses that same audio.
+- Builds on the VOICES-FIRST cache: same files, same deletion rules. Whether a row can be heard is read from storage, so there is no migration. Consent is checked before anything is spoken. The preview row is left out: it is heard in the preview.
+- New: `services/voice_preview.py`, `api/routes_batch_voices.py`, `worker/voice_wiring.py`, the `speak_rows` queue job. Not available in Modal mode (409 `VOICES_UNAVAILABLE`).
+- Tests: `test_batch_voices.py`, `test_listen_first.py`, `test_voice_wiring.py`. No dependency.
+- Open: not tried with the real voice model on the Mac. The job waits behind a batch that is running.
+
 ## 2026-12-23 - VOICE-TAKES (approved by the Admin: "Better voice and mouth")
 - In local mode each name is spoken 3 times (`VIDGEN_VOICE_TAKES`, 1 to 5; 1 switches it off) and Whisper picks the clearest take: closest to the name first, then most certain. New `local_ai/takes.py` wraps the voice adapter. Failed or empty takes are skipped; a listener that fails never fails a row. Only scores are logged.
 - Tests: `tests/unit/ai_local/test_best_of_takes.py`. No migration, no dependency.

@@ -15,6 +15,7 @@ from vidgen.services.batch_views import BatchReport, BatchStatus, BatchView, Row
 MAX_FOLDER_INPUT_CHARS = 1000
 MAX_COLUMN_CHARS = 500
 MAX_SPOKEN_NAME_CHARS = 200
+MAX_VOICE_ROWS = 50  # one page of the dashboard is 20
 
 
 class StartRequest(BaseModel):
@@ -34,6 +35,13 @@ class MappingBody(BaseModel):
     name_column: str = Field(min_length=1, max_length=MAX_COLUMN_CHARS)
     id_column: str = Field(min_length=1, max_length=MAX_COLUMN_CHARS)
     spoken_name_column: str | None = Field(default=None, max_length=MAX_COLUMN_CHARS)
+
+
+class VoicesBody(BaseModel):
+    """Rows to speak; ``again`` replaces audio that is already there."""
+
+    row_numbers: Annotated[list[int], Field(min_length=1, max_length=MAX_VOICE_ROWS)]
+    again: bool = False
 
 
 class SpellingBody(BaseModel):

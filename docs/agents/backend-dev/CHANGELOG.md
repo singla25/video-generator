@@ -2,6 +2,13 @@
 
 Newest first. One entry per task.
 
+## 2026-12-24 - NAME-SOUNDS (found by the 20-name test on the Mac)
+- Lost first sound ("Satish" heard as "Ratish"): the trim now reaches back up to 0.2 s over sound of at least 2 % of the loudest part; the end cut is unchanged. The joint before the name now lies in the 30 ms before the slot, so the start of the old name is no longer heard. Timing and length do not change.
+- Extra "जी" after short names: when the spoken suffix directly follows the name in the template, the slot covers it too, because the voice says its own. Without a suffix, in the template or in the settings, the slot is as before.
+- Templates added earlier keep their slot: upload again, or move the slot's end to after the "जी".
+- Files: `local_ai/tts.py`, `ffmpeg/graph.py`, `domain/gate.py`, `domain/slot_match.py`, new `services/slot_search.py`, `services/templates.py`, `api/container.py`, Help page, README.
+- Open: the pause after a short name is complete silence, while the template has faint room noise.
+
 ## 2026-12-23 - SPELLING-RULES (item 6 of the Mac test report)
 - "S. K. Iyer" was suggested as "एस एक्स आयर". Initials are now read letter by letter and about 810 English spellings of common names, surnames and titles come from a hand-written list (`domain/common_names.py`). Qwen is asked only for the other words, one at a time, and is not loaded at all when there are none; the voice and lip sync models then stay loaded too.
 - An answer that does not have the consonants of the name, or is not pure Devanagari, is dropped: the box stays empty instead of holding a wrong spelling. A wrong vowel in a name outside the list is not detected.

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import cmath
+import math
 from pathlib import Path
 
 import pytest
@@ -27,7 +29,14 @@ from vidgen.infrastructure.ffmpeg.encoder import FfmpegVideoEncoder
 CROSSFADE_S = 0.030
 GUARD_S = CROSSFADE_S + 0.06  # crossfade zone + codec priming guard
 MAX_DIFF_DB = -40.0  # A9
+OLD_NAME_HZ = 880.0  # the template's tone
 CASES = {"equal": 1.0, "shorter": 0.7, "stretched": 1.1, "absorbed": 1.3, "extended": 2.5}
+
+
+def tone_level(samples: list[int], hertz: float) -> float:
+    """How strongly one frequency is heard in ``samples``."""
+    turn = -2j * math.pi * hertz / PCM_RATE
+    return abs(sum(v * cmath.exp(turn * i) for i, v in enumerate(samples)))
 
 
 def outside_slot_diffs(r: Rendered) -> list[float]:
@@ -234,3 +243,12 @@ def test_plan_matches_domain_planning(render_clip: RenderFn) -> None:
     """Contract check: the engine is fed by the domain planner (not re-tested here)."""
     r = render_clip(new_audio_s=1.3)
     assert r.plan == plan_timing(1.0, 0.6, 1.3, TimingRules())
+
+
+def test_nothing_of_the_old_name_is_heard_at_the_start_of_the_slot(render_clip: RenderFn) -> None:
+    """The joint ends where the old name begins, so its first sound cannot leak into the new one."""
+    r = render_clip(new_audio_s=1.0)
+    start = r.slot[0]
+    old = tone_level(window(decode_pcm(r.template), start, start + 0.02), OLD_NAME_HZ)
+    left = tone_level(window(decode_pcm(r.out), start, start + 0.02), OLD_NAME_HZ)
+    assert left < 0.15 * old

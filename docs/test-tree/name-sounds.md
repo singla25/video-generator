@@ -1,0 +1,20 @@
+# Test tree: the sounds around a name (NAME-SOUNDS)
+
+Found by the 20-name test on the Mac: "Satish" was heard as "Ratish", and after "Om", "Kabir",
+"Meera" and "Raj" a piece of the template's own "जी" was heard.
+
+```
+Feature: only the new name is heard, and all of it
+├── Scenario: the voice recording is trimmed  (tests/unit/ai_local/test_tts_trim_and_release.py)
+│   ├── ✅ Positive: a soft first consonant (5 % of the loudest part) is kept
+│   ├── ❌ Negative: faint noise (1 %) before the name is still removed; babble after it too
+│   └── ⚠️ Edge: a long soft noise is kept for 0.2 s at most
+├── Scenario: the joint before the name  (test_ffmpeg_graph.py, test_audio_splice.py, test_gate_audio.py)
+│   ├── ✅ Positive: the template fades out before the old name begins; the new name starts at the slot
+│   ├── ❌ Negative: the old name's tone is not heard after the slot's start
+│   └── ⚠️ Edge: a slot within 30 ms of the video's start keeps the joint inside the slot
+└── Scenario: the suffix in the template  (test_suffix_in_slot.py, test_template_profile.py, test_name_candidates.py)
+    ├── ✅ Positive: "जी", "जी,", "जि", "ji" right after the name belong to the slot, also for the closest words
+    ├── ❌ Negative: no suffix set, no suffix heard, or another word ("जा", "जो"): the slot is the name only
+    └── ⚠️ Edge: a suffix of two words needs both; one after a pause of over 0.3 s is left alone
+```

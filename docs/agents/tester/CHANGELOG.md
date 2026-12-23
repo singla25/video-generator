@@ -2,6 +2,11 @@
 
 Newest first. One entry per task.
 
+## 2026-12-24 - NAME-SOUNDS
+- New: `test_suffix_in_slot.py`, `docs/test-tree/name-sounds.md`, and cases in the trim, joint, gate, template and candidate tests. Six of them fail on the old code.
+- Changed: the "ji stays outside the slot" test now runs with the suffix switched off, and the click test puts its click at the new place of the joint.
+- Mac test: 12 of 12 names finished. Whisper hears the first sound of Satish, Vikram and Priyanka right (all three were wrong before); no template "जी" is left after Om, Kabir, Meera and Raj. Fatima is still heard with a "p" and S. K. as "Sake". One run, judged by Whisper and sound levels, not by ear.
+
 ## 2026-12-23 - V1-POLISH
 - Test tree: `docs/test-tree/v1-polish.md`.
 - Changed for new, agreed behaviour: `spoken-suffix-note`, `batch-list-pages`, `new-template-form`, `test_system_status`, the two slot-message tests, and the CSV helpers (files now start with the UTF-8 mark).

@@ -1,5 +1,8 @@
 # Test tree: spoken suffix after the name (DD-39, task SUF-RED)
 
+The slot covers the template's own suffix as well (NAME-SOUNDS, 2026-12-24): see
+`name-sounds.md`.
+
 The voice says "<name> <suffix>", for example "राजेश कुमार जी". The suffix is set by
 `Settings.spoken_suffix` (env `VIDGEN_SPOKEN_SUFFIX`, default "जी", max 20 characters, "" switches
 it off) and reaches the row pipeline through `RenderConfig.spoken_suffix` (default ""). The

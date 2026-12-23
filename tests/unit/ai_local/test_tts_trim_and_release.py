@@ -81,6 +81,28 @@ def test_a_single_utterance_is_kept_whole() -> None:
     assert seconds_of(trim_to_first_utterance(audio, RATE)) == pytest.approx(0.5, abs=0.1)
 
 
+def test_a_soft_first_consonant_is_kept() -> None:
+    """The "s" of "Satish" is a hiss at 4 to 7 % of the loudest part; it used to be cut off."""
+    audio = array.array("h", silence(0.2) + tone(0.1, 400) + tone(0.4, 8000))
+    assert seconds_of(trim_to_first_utterance(audio, RATE)) == pytest.approx(0.53, abs=0.021)
+
+
+def test_faint_noise_before_the_name_is_still_removed() -> None:
+    audio = array.array("h", tone(0.5, 80) + tone(0.4, 8000))  # 1 % of the loudest part
+    assert seconds_of(trim_to_first_utterance(audio, RATE)) == pytest.approx(0.43, abs=0.021)
+
+
+def test_a_long_soft_noise_before_the_name_is_kept_only_in_part() -> None:
+    audio = array.array("h", tone(2.0, 400) + tone(0.4, 8000))
+    assert seconds_of(trim_to_first_utterance(audio, RATE)) <= 0.4 + 0.2 + 0.05
+
+
+def test_a_soft_start_does_not_loosen_the_end() -> None:
+    """Quiet babble after the name (5 %) stays cut off."""
+    audio = array.array("h", tone(0.4, 8000) + tone(2.0, 400))
+    assert seconds_of(trim_to_first_utterance(audio, RATE)) == pytest.approx(0.43, abs=0.021)
+
+
 def test_silence_only_is_returned_unchanged() -> None:
     audio = array.array("h", silence(0.5))
     assert trim_to_first_utterance(audio, RATE) == audio

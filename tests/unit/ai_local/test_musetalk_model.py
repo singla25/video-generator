@@ -54,6 +54,8 @@ class World:
         self.written: list[str] = []
         self.landmark_calls = 0
         self.read_calls = 0
+        self.searched: list[int] = []
+        self.read: list[int] = []
         self.boxes: list[Any] = [BOX] * chunks
         self.assembled: list[tuple[Path, int, Path, Path]] = []
         self.fail_in_unet = False
@@ -102,10 +104,12 @@ def install(monkeypatch: pytest.MonkeyPatch, world: World, *, mps: bool = False)
 
     def landmarks(names: list[str], shift: int) -> tuple[list[Any], list[Frame]]:
         world.landmark_calls += 1
-        return list(world.boxes), [Frame() for _ in names]
+        world.searched.append(len(names))
+        return list(world.boxes)[: len(names)], [Frame() for _ in names]
 
     def read_imgs(names: list[str]) -> list[Frame]:
         world.read_calls += 1
+        world.read.append(len(names))
         return [Frame() for _ in names]
 
     pre = module(
@@ -338,3 +342,22 @@ def test_temp_work_folder_is_removed_after_a_failed_render(
     with pytest.raises(LocalAiError):
         model.run(video, audio, out)
     assert set(scratch.glob("musetalk-*")) == before == set()
+
+
+def test_a_longer_name_searches_faces_only_in_the_new_frames(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world = World(chunks=3)
+    install(monkeypatch, world)
+    model = loaders.load_musetalk(repo_for(tmp_path))
+    video, audio, out = files(tmp_path)
+    model.run(video, audio, out)
+
+    world.chunks = world.results = 5
+    world.boxes = [BOX] * 5
+    model.run(video, audio, tmp_path / "out2.mp4")
+    model.run(video, audio, tmp_path / "out3.mp4")
+
+    assert world.searched == [3, 2]  # 3 new frames, then only the 2 extra ones, then none
+    assert world.read == [3, 5]  # known frames are only decoded
+    assert len(world.written) == 3 + 5 + 5

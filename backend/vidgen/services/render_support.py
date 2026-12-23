@@ -145,7 +145,6 @@ class Run:
             log_event(
                 logger,
                 "stage finished",
-                level=logging.DEBUG,
                 stage=name,
                 duration_ms=round((time.perf_counter() - started) * 1000, 1),
                 row_id=self.job.row_id,

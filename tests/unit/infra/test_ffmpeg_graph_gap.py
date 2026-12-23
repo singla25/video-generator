@@ -5,6 +5,8 @@ Pure string checks, like test_ffmpeg_graph.py. Only the slot changes; the tail k
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from vidgen.domain.timing import TimingPlan
@@ -122,5 +124,18 @@ def test_video_graph_without_gap_has_no_hold() -> None:
 def test_video_graph_with_zero_gap_and_no_extension_is_exactly_todays_graph() -> None:
     """DD-34 default: gap 0 and extension 0 give the same string as before the feature."""
     assert video_graph(facts(), SLOT, plain_no_gap()) == (
-        "[0:v]fps=25/1[base];[base][2:v]overlay=0:0:format=auto,format=yuv420p[vout]"
+        "[0:v]fps=25/1[base];[base][2:v]overlay=0:0,format=yuv420p[vout]"
     )
+
+
+@pytest.mark.parametrize("pix_fmt", ["yuv420p", "yuvj420p"])
+def test_a_420_template_uses_the_fast_default_overlay(pix_fmt: str) -> None:
+    """format=auto made the whole frame go through a heavier format just to draw the badge."""
+    graph = video_graph(replace(facts(), pix_fmt=pix_fmt), SLOT, plain_no_gap())
+    assert "format=auto" not in graph
+
+
+@pytest.mark.parametrize("pix_fmt", ["yuv444p", "yuv420p10le", "yuv422p"])
+def test_a_richer_template_keeps_its_precision_under_the_label(pix_fmt: str) -> None:
+    graph = video_graph(replace(facts(), pix_fmt=pix_fmt), SLOT, plain_no_gap())
+    assert f"overlay=0:0:format=auto,format={pix_fmt}[vout]" in graph

@@ -64,6 +64,7 @@ from vidgen.worker.actors import WorkerConfig, register_actors
 from vidgen.worker.periodic import PeriodicTask
 from vidgen.worker.quality_wiring import (
     add_quality_gate,
+    build_name_check,
     build_quality_checker,
     build_temp_cleanup_job,
 )
@@ -127,6 +128,7 @@ def build_renderer(
             crossfade_ms=settings.crossfade_ms,
         ),
         quality=add_quality_gate(settings, build_quality_checker(settings)),
+        name_check=build_name_check(settings, ai.stt),
         labels=build_label_renderer(
             settings.label_style,
             devanagari_font=FONT_DIR / DEVANAGARI_FONT,

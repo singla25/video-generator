@@ -8,6 +8,9 @@ Newest first. One entry per task.
 ## 2026-12-22 - LOUDNESS-SHORT (approved by the Admin)
 - Name stretches under 3 s may differ by up to 6 LU (`VIDGEN_LOUDNESS_TOLERANCE_SHORT_LU`); longer ones keep 1 LU. Silence is still rejected. Older loudness tests now switch the allowance off explicitly.
 
+## 2026-12-22 - QUALITY-GATE step 3: name heard, log-only
+- Whisper listens to each name slot and logs `NAME_NOT_HEARD` with a score; it never fails a row. Off by default (`VIDGEN_QUALITY_GATE_NAME_CHECK=true` turns it on, local AI only) until its memory cost is measured on the Mac.
+
 ## 2026-12-22 - EDIT-NAMES (template dropdown name, row editing, batch rename)
 - `templates.display_name` (unique ignoring case) and `batches.title`: migration 0004, additive. Not run on any real database yet.
 - `GET /templates/display-name`, `PUT /templates/{id}/display-name`, `PATCH /batches/{id}`, `PUT /batches/{id}/rows/{row}` (draft, paused or completed; a made video is deleted and made again).

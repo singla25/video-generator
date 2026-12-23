@@ -37,6 +37,14 @@ Newest first. One entry per task.
 - Tests: `tests/integration/ffmpeg/test_output_length.py`. One assertion in `test_ffmpeg_graph_gap.py` now counts the gap's hold rather than every `tpad`.
 - Open: not yet run on the Mac with real speech, so the two short-name rejections (Om, Kabir) are not confirmed fixed.
 
+## 2026-12-23 - V1-POLISH (problems found by the Mac test)
+- Names without a letter ("---", ".") are skipped as empty; curly apostrophes are stored as plain ones, in sheets and in row edits.
+- Refused videos and sheets keep their codes but say the real reason (no sound, no picture, length, size, codec; no rows, one column, empty first row, wrong text encoding, too many rows). A bad manual slot says what is wrong with it.
+- A word to replace over 200 characters is a 422, not a 500. SQLAlchemy errors no longer carry values (`hide_parameters`).
+- The ZIP is named after the batch (its title, else its folder). `manifest.csv` and `failures.csv` start with the UTF-8 mark, so Excel can read Hindi names.
+- `GET /system/status` has `limits` for the new Settings page.
+- Tests: `test_nothing_to_say.py`, `test_clear_refusals.py`, `test_v1_polish.py`. No migration, no new dependency.
+
 ## 2026-12-23 - PREVIEW-MEMORY (from the Version 1 test on the Mac)
 - The web server loaded the spelling model while answering a poll, beside the worker's voice and lip sync models. The worker now spells the preview row before rendering it, after unloading the other models; the web server uses that stored spelling.
 - The batch spelling job also unloads the voice and lip sync models before it loads the spelling model.

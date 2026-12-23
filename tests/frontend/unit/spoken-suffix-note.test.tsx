@@ -5,9 +5,10 @@
 //   API   GET /system/status -> spoken_suffix?: string ("" = off; absent on older servers).
 //   UI    once the status is loaded, inside the Preview panel: role="note"
 //         data-testid="spoken-suffix-note" with the exact text
-//           non-empty: "After the name the voice also says: {suffix}. This is a global setting
-//                       (VIDGEN_SPOKEN_SUFFIX) that applies to every template."
-//           empty:     "No spoken suffix is set. This is a global setting (VIDGEN_SPOKEN_SUFFIX)."
+//           non-empty: "After the name the voice also says: {suffix}. This applies to every template.
+//                       The Settings page says how to change it."
+//           empty:     "The voice says only the name, for every template. The Settings page says how
+//                       to change it."
 //         Any preview state, fake and local mode. Nothing while loading, on a failed status
 //         call, or when the key is missing. The suffix is plain text, never markup.
 import { screen, waitFor, within } from "@testing-library/react";
@@ -19,13 +20,13 @@ import { IDS, batch, report } from "../mocks/data";
 import { server } from "../mocks/server";
 
 const TESTID = "spoken-suffix-note";
-const GLOBAL = "(VIDGEN_SPOKEN_SUFFIX)";
+const WHERE = "The Settings page says how to change it.";
 const WIZARD_PATH = `/batches/new?batch=${IDS.batch}`;
 const HINDI = "जी";
 
 const withSuffix = (s: string) =>
-  `After the name the voice also says: ${s}. This is a global setting ${GLOBAL} that applies to every template.`;
-const OFF_TEXT = `No spoken suffix is set. This is a global setting ${GLOBAL}.`;
+  `After the name the voice also says: ${s}. This applies to every template. ${WHERE}`;
+const OFF_TEXT = `The voice says only the name, for every template. ${WHERE}`;
 
 type Json = Record<string, unknown>;
 

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { apiFetch } from '../api/client';
 import { useTemplateNames } from '../api/queries';
+import { BatchStatusChip } from '../components/BatchStatusChip';
 import { ScrollRegion } from '../components/ScrollRegion';
 import type { BatchList } from '../api/types';
 import { Pager } from '../components/Pager';
@@ -11,7 +12,7 @@ import { EmptyState, ErrorState, Skeleton } from '../components/states';
 import { batchLabel, formatDate, formatNumber } from '../format';
 
 const PAGE_SIZE = 50;
-const HEADERS = ['Date', 'Batch', 'Template', 'Total', 'Success rate'];
+const HEADERS = ['Date', 'Batch', 'Template', 'Status', 'Total', 'Success rate'];
 
 function formatRate(rate: number | null): string {
   return rate === null || !Number.isFinite(rate) ? '-' : `${Math.round(rate * 100)} %`;
@@ -56,8 +57,14 @@ export function HistoryPage() {
                   </Link>
                 </td>
                 <td className="px-3 py-2">{names.get(b.template_id) ?? '-'}</td>
+                <td className="px-3 py-2">
+                  <BatchStatusChip status={b.status} />
+                </td>
                 <td className="px-3 py-2">{formatNumber(b.counts.total)}</td>
-                <td className="px-3 py-2">{formatRate(b.success_rate)}</td>
+                {/* While videos are still being made the rate would read as a final result. */}
+                <td className="px-3 py-2">
+                  {b.status === 'RUNNING' ? '-' : formatRate(b.success_rate)}
+                </td>
               </tr>
             ))}
           </tbody>

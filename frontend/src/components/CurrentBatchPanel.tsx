@@ -87,14 +87,16 @@ export function CurrentBatchPanel({ batch, status }: { batch: Batch; status: Bat
               Resume
             </button>
           )}
-          <button
-            type="button"
-            className={BUTTON}
-            disabled={pending}
-            onClick={() => run('retry-failed')}
-          >
-            Retry failed
-          </button>
+          {batch.counts.failed > 0 && (
+            <button
+              type="button"
+              className={BUTTON}
+              disabled={pending}
+              onClick={() => run('retry-failed')}
+            >
+              Retry failed
+            </button>
+          )}
           {canCancel && (
             <button
               type="button"

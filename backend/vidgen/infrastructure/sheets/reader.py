@@ -26,12 +26,17 @@ CSV_ENCODING = "utf-8-sig"  # strips a leading BOM so the first header stays cle
 CSV_DELIMITERS = (",", ";", "\t")
 HEADER_ROW_NUMBER = 1
 _VISIBLE = "visible"
+ONE_COLUMN = "The sheet needs at least two columns: a name and an ID."
+EMPTY_FIRST_ROW = "The first row is empty. Put the column titles in the first row."
+WRONG_ENCODING = (
+    'The text in this CSV could not be read. In Excel, save it as "CSV UTF-8" or as .xlsx.'
+)
 _XLSX_ERRORS = (BadZipFile, KeyError, InvalidFileException, ET.ParseError, EOFError, ValueError)
 
 
-def _unsupported() -> DomainError:
-    """The single error used for every unreadable sheet."""
-    return DomainError(FailureCode.UNSUPPORTED_SHEET)
+def _unsupported(message: str | None = None) -> DomainError:
+    """The one code for every unreadable sheet; ``message`` says what to change, if known."""
+    return DomainError(FailureCode.UNSUPPORTED_SHEET, message)
 
 
 def _cell_text(value: object) -> str:
@@ -45,9 +50,11 @@ def _cell_text(value: object) -> str:
 
 def _sniff_delimiter(header_line: str) -> str:
     """Pick the most frequent of , ; tab in the header line, or fail (B9)."""
+    if not header_line.strip():
+        raise _unsupported(EMPTY_FIRST_ROW)
     best = max(CSV_DELIMITERS, key=header_line.count)
     if header_line.count(best) == 0:
-        raise _unsupported()
+        raise _unsupported(ONE_COLUMN)
     return best
 
 
@@ -58,7 +65,9 @@ def _stream_csv(path: Path) -> Generator[list[str], None, None]:
             delimiter = _sniff_delimiter(handle.readline())
             handle.seek(0)
             yield from csv.reader(handle, delimiter=delimiter)
-    except (OSError, UnicodeDecodeError, csv.Error) as exc:
+    except UnicodeDecodeError as exc:
+        raise _unsupported(WRONG_ENCODING) from exc
+    except (OSError, csv.Error) as exc:
         raise _unsupported() from exc
 
 

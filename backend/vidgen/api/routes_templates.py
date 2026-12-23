@@ -14,16 +14,16 @@ from vidgen.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
 from vidgen.api.schemas import DisplayNameBody, SlotRequest, candidates_json, template_json
 from vidgen.api.uploads import PAYLOAD_TOO_LARGE, UploadTooLargeError, read_upload
 from vidgen.api.video_response import video_response
-from vidgen.domain.codes import FailureCode, plain_message
+from vidgen.domain.codes import FailureCode
 
 router = APIRouter(prefix="/templates", tags=["templates"], dependencies=[Depends(require_csrf)])
 _TICKED = frozenset({"true", "1", "on", "yes"})
 MAX_QUERY_CHARS = 200
 
 
-def _too_large(code: FailureCode) -> ApiError:
-    """413 with the plain message of ``code``."""
-    return ApiError(PAYLOAD_TOO_LARGE, code.value, plain_message(code))
+def _too_large(code: FailureCode, message: str) -> ApiError:
+    """413 that says the file is too large."""
+    return ApiError(PAYLOAD_TOO_LARGE, code.value, message)
 
 
 @router.post("", status_code=201)
@@ -42,7 +42,7 @@ async def upload_template(request: Request) -> dict[str, Any]:
                 form.fields.get("display_name"),
             )
     except UploadTooLargeError:
-        raise _too_large(FailureCode.UNSUPPORTED_VIDEO) from None
+        raise _too_large(FailureCode.UNSUPPORTED_VIDEO, "The video file is too large.") from None
     return template_json(created)
 
 
@@ -109,7 +109,9 @@ async def upload_consent(template_id: UUID, request: Request) -> JSONResponse:
                 app.templates.attach_consent, template_id, form.files.get("file"), ticked
             )
     except UploadTooLargeError:
-        raise _too_large(FailureCode.CONSENT_FILE_INVALID) from None
+        raise _too_large(
+            FailureCode.CONSENT_FILE_INVALID, "The consent file is too large."
+        ) from None
     return JSONResponse(template_json(template))
 
 

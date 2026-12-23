@@ -39,7 +39,7 @@ class FailureCode(StrEnum):
 
 # The single place for user-facing wording. ``{earlier_row}`` is filled by plain_message.
 _MESSAGES: dict[FailureCode, str] = {
-    FailureCode.INVALID_ROW_EMPTY_NAME: "The name is empty.",
+    FailureCode.INVALID_ROW_EMPTY_NAME: "The name is empty or has no letters.",
     FailureCode.INVALID_ROW_EMPTY_ID: "The ID is empty.",
     FailureCode.DUPLICATE_ID: "This ID was already used in {earlier_row}.",
     FailureCode.INVALID_ROW_NAME_TOO_LONG: "The name is longer than the allowed length.",

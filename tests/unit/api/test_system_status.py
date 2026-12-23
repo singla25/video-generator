@@ -3,7 +3,8 @@
 CONTRACT
   GET /system/status (session required, no CSRF needed for GET) -> 200
       {"worker_alive": bool, "queue_depth": int | null, "redis_ok": bool,
-      "ai_mode": "fake" | "local"}   (L1b: ai_mode is Settings.ai_mode; never needs Redis or the DB)
+      "ai_mode": "fake" | "local", "limits": {...}}   (limits: Settings page; L1b: ai_mode is
+      Settings.ai_mode; never needs Redis or the DB)
   AppDeps gains ``worker_heartbeat`` (a WorkerHeartbeat); queue depth is ``job_queue.depth()``
   when the queue has it. Redis down: still 200 with worker_alive=false, redis_ok=false,
   queue_depth=null (NOT the 503 QUEUE_UNAVAILABLE envelope). The route never touches the
@@ -36,7 +37,15 @@ from vidgen.api.deps import AppDeps
 from vidgen.infrastructure.db.uow import SqlUnitOfWork
 
 SECRET = "s3cret-redis-pw"  # noqa: S105 - marker that must never leak
-KEYS = {"worker_alive", "queue_depth", "redis_ok", "ai_mode", "spoken_suffix"}
+LIMITS = {
+    "min_video_seconds": 1.0,
+    "max_video_seconds": 300.0,
+    "max_video_mb": 500,
+    "max_sheet_rows": 100_000,
+    "max_name_characters": 40,
+    "retention_days": 30,
+}
+KEYS = {"worker_alive", "queue_depth", "redis_ok", "ai_mode", "spoken_suffix", "limits"}
 
 
 class DepthQueue(FakeJobQueue):
@@ -117,6 +126,7 @@ def test_reports_a_live_worker_and_the_queue_depth(build: Build) -> None:
         "redis_ok": True,
         "ai_mode": "fake",
         "spoken_suffix": "जी",
+        "limits": LIMITS,
     }
 
 
@@ -128,6 +138,7 @@ def test_reports_a_stopped_worker(build: Build) -> None:
         "redis_ok": True,
         "ai_mode": "fake",
         "spoken_suffix": "जी",
+        "limits": LIMITS,
     }
 
 
@@ -165,6 +176,7 @@ def test_redis_down_answers_200_with_redis_ok_false(build: Build) -> None:
         "redis_ok": False,
         "ai_mode": "fake",
         "spoken_suffix": "जी",
+        "limits": LIMITS,
     }
     for marker in (SECRET, "redis-host", "redis://", "Traceback"):
         assert marker not in response.text

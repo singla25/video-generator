@@ -19,7 +19,12 @@ from vidgen.services.batch_queries import BatchQueries, failure_message
 from vidgen.services.batch_rules import neutralise_cell
 from vidgen.services.batch_support import BatchContext, load_batch
 from vidgen.services.errors import BatchNotFoundError, StateConflictError
-from vidgen.services.manifest import ManifestRow, build_manifest_csv, manifest_row
+from vidgen.services.manifest import (
+    EXCEL_UTF8_MARK,
+    ManifestRow,
+    build_manifest_csv,
+    manifest_row,
+)
 
 ZIP_CHUNK_BYTES = 1024 * 1024
 MANIFEST_NAME = "manifest.csv"
@@ -37,6 +42,7 @@ class ZipPlan:
 
 def _csv_text(rows: list[list[str]]) -> str:
     buffer = io.StringIO(newline="")
+    buffer.write(EXCEL_UTF8_MARK)
     csv.writer(buffer, lineterminator="\n").writerows(rows)
     return buffer.getvalue()
 

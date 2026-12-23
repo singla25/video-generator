@@ -25,7 +25,10 @@ class InvalidSlotError(DomainError):
     """A manual slot is not a finite, ordered range inside the video."""
 
     def __init__(self) -> None:
-        super().__init__(FailureCode.SLOT_NOT_FOUND)
+        super().__init__(
+            FailureCode.SLOT_NOT_FOUND,
+            "The start and end must be inside the video, with the end after the start.",
+        )
 
 
 class ContentLockViolationError(DomainError):

@@ -1,8 +1,10 @@
 import { BadgeCheck, Film, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 
+import { apiUrl } from '../../api/client';
 import { useSystemStatus } from '../../api/queries';
 import type { Template } from '../../api/types';
+import { chipColors } from '../../components/chipColors';
 import { hasDevanagari, templateLabel } from '../../format';
 import { SlotEditor } from '../wizard/SlotEditor';
 import { slotStateKey } from '../wizard/slotChecks';
@@ -19,20 +21,33 @@ function slotText(template: Template): string {
   return pairs.length === 1 ? `Slot ${parts[0]}` : `Slots ${parts.join(', ')}`;
 }
 
-/** One template: placeholder thumbnail, name, slot, consent badge and usable state. */
+/** Safari paints no picture until the video is asked for a time. */
+const FIRST_FRAME = '#t=0.1';
+
+/** One template: its first frame, name, slot, consent badge and usable state. */
 export function TemplateCard({ template }: { template: Template }) {
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const fakeAi = useSystemStatus().data?.ai_mode === 'fake';
+  const badge = chipColors[template.consent_confirmed ? 'green' : 'amber'];
   const Badge = template.consent_confirmed ? BadgeCheck : ShieldAlert;
   return (
     <article data-testid="template-card" className="rounded-card border bg-card p-5">
       <div
         data-testid="template-thumb-placeholder"
         aria-hidden="true"
-        className="mb-4 grid h-28 place-items-center rounded-tile bg-mint text-emerald"
+        className="relative mb-4 grid h-28 place-items-center overflow-hidden rounded-tile bg-mint text-emerald"
       >
         <Film strokeWidth={1.5} className="size-10" />
+        {/* The first frame, on top of the icon that stays visible if the video cannot load. */}
+        <video
+          src={`${apiUrl(`/templates/${template.id}/video`)}${FIRST_FRAME}`}
+          preload="metadata"
+          muted
+          playsInline
+          tabIndex={-1}
+          className="absolute inset-0 size-full object-cover"
+        />
       </div>
       <h2 className="font-semibold">
         <span lang={hasDevanagari(templateLabel(template)) ? 'hi' : undefined}>
@@ -50,7 +65,8 @@ export function TemplateCard({ template }: { template: Template }) {
       )}
       <p
         data-testid="consent-badge"
-        className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${template.consent_confirmed ? 'bg-mint text-status-completed' : 'bg-amber-50 text-status-skipped'}`}
+        style={{ color: badge.text, backgroundColor: badge.background }}
+        className="mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
       >
         <Badge aria-hidden="true" strokeWidth={1.5} className="size-4" />
         {template.consent_confirmed ? 'Consent confirmed' : 'Consent missing'}

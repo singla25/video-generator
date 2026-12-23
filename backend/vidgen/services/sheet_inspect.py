@@ -9,6 +9,7 @@ from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.ports import SheetReader
 
 SAMPLE_ROWS = 5
+NO_DATA_ROWS = "The sheet has column titles but no rows below them."
 CSV_SHEET_NAME = "CSV"  # CSV files have no worksheet name
 
 
@@ -32,5 +33,5 @@ def inspect_sheet(reader: SheetReader, path: Path) -> SheetInspection:
         if count <= SAMPLE_ROWS:
             sample.append(row)
     if count == 0:
-        raise DomainError(FailureCode.UNSUPPORTED_SHEET)
+        raise DomainError(FailureCode.UNSUPPORTED_SHEET, NO_DATA_ROWS)
     return SheetInspection(reader.sheet_name(path) or CSV_SHEET_NAME, headers, sample, count)

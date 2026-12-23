@@ -12,7 +12,7 @@ from vidgen.services.manifest import MANIFEST_COLUMNS, ManifestRow, build_manife
 
 def parse(text: str) -> list[list[str]]:
     """Parse CSV text."""
-    return list(csv.reader(io.StringIO(text)))
+    return list(csv.reader(io.StringIO(text.removeprefix("\ufeff"))))
 
 
 def row(number: int, **kwargs: object) -> ManifestRow:

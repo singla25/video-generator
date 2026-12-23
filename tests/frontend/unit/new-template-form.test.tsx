@@ -222,7 +222,7 @@ describe('edge', () => {
 });
 
 describe('extension fallback when the browser gives no file type', () => {
-  it.each(['clip.MKV', 'clip.mp4', 'clip.mov', 'clip.m4v', 'clip.webm'])(
+  it.each(['clip.MP4', 'clip.mp4', 'clip.mov', 'clip.m4v'])(
     'TT-DD37-D-P10 an empty type with %s is accepted by its extension (case-insensitive)',
     async (name) => {
       await openForm();
@@ -235,12 +235,23 @@ describe('extension fallback when the browser gives no file type', () => {
     },
   );
 
-  it('TT-DD37-D-P11 a dropped file with an empty type and clip.MKV is accepted the same way', async () => {
+  it('TT-DD37-D-P11 a dropped file with an empty type and clip.MOV is accepted the same way', async () => {
     await openForm();
     await userEvent.type(screen.getByLabelText('Word to replace'), 'Zed');
     await userEvent.type(screen.getByLabelText('Name in the dropdown'), 'My template');
-    drop(videoFile('clip.MKV', SMALL_BYTES, ''));
-    expect(await screen.findByText(/clip\.MKV · 0\.1 MB/)).toBeInTheDocument();
+    drop(videoFile('clip.MOV', SMALL_BYTES, ''));
+    expect(await screen.findByText(/clip\.MOV · 0\.1 MB/)).toBeInTheDocument();
     expect(uploadButton()).toBeEnabled();
+  });
+
+  it.each([
+    ['clip.webm', 'video/webm'],
+    ['clip.MKV', ''],
+  ])('a %s, which the server refuses, is refused before the upload', async (name, type) => {
+    await openForm();
+    expect(dropZone()).toHaveTextContent('MP4 or MOV');
+    drop(videoFile(name, SMALL_BYTES, type));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Use an MP4 or MOV video.');
+    expect(uploadButton()).toBeDisabled();
   });
 });

@@ -56,7 +56,6 @@ from vidgen.infrastructure.storage.local import LocalStorage
 from vidgen.logging import configure_logging
 from vidgen.ports.progress import StageReporter
 from vidgen.ports.rows import PreviewSink
-from vidgen.services.preview_spelling import PreviewSpeller
 from vidgen.services.provider_guard import ProviderGuard
 from vidgen.services.render_row import RenderConfig, RowRenderer
 from vidgen.services.requeue import requeue_stuck_rows
@@ -65,6 +64,7 @@ from vidgen.services.spelling_filler import SpellingFiller
 from vidgen.settings import Settings, get_settings
 from vidgen.worker import quality_wiring
 from vidgen.worker.actors import WorkerConfig, register_actors
+from vidgen.worker.model_memory import build_preview_speller, build_voices_first
 from vidgen.worker.periodic import PeriodicTask
 from vidgen.worker.quality_wiring import (
     add_quality_gate,
@@ -104,15 +104,6 @@ def render_config(settings: Settings) -> RenderConfig:
     )
 
 
-def build_preview_speller(
-    settings: Settings, ai: AiAdapters, store: SqlRowStore
-) -> PreviewSpeller | None:
-    """Only local mode has a spelling model; the preview row is spelled by the worker."""
-    room = partial(release_models, ai.voice, ai.lipsync)
-    speller = PreviewSpeller(store, ai.transliterator, "devanagari", room)
-    return speller if settings.ai_mode == "local" else None
-
-
 def build_renderer(
     settings: Settings,
     sink: PreviewSink,
@@ -133,9 +124,11 @@ def build_renderer(
         active_key_id=settings.encryption_key_id,
         index_key=settings.index_key_bytes(),
     )
+    storage = LocalStorage(settings.storage_root)
     return RowRenderer(
         row_store_factory=lambda: SqlRowStore(factory, cipher),
-        storage=LocalStorage(settings.storage_root),
+        storage=storage,
+        speech=build_voices_first(settings, ai, storage, SqlRowStore(factory, cipher)),
         voice=ai.voice,
         lipsync=ai.lipsync,
         lipsync_high=getattr(ai, "lipsync_high", None),

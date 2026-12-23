@@ -1,7 +1,6 @@
 """Preview gate, start and batch control (AC7, AC11, AC13, A5, A6, B4, B11, C2).
 
-Every state change runs in one transaction with the batch row locked, so two starts or retries
-cannot queue a row twice. Jobs are queued after the commit, never for a state that may roll back.
+Each state change locks the batch row, so nothing is queued twice; jobs go out after the commit.
 """
 
 from __future__ import annotations
@@ -43,6 +42,7 @@ from vidgen.services.batch_support import (
 from vidgen.services.batch_views import BatchView
 from vidgen.services.errors import BatchNotFoundError, StateConflictError
 from vidgen.services.provider_choice import ProviderChooser
+from vidgen.services.speech_cache import drop_speech
 from vidgen.services.storage_cleanup import delete_stored
 
 
@@ -223,8 +223,6 @@ class BatchFlow:
         enqueue_rows(ctx, batch, row_ids)
         return view
 
-    # ---- control -----------------------------------------------------------------------
-
     def pause(self, batch_id: UUID) -> BatchView:
         """Stop new rows from starting."""
         return self._change(batch_id, BatchAction.PAUSE, "BATCH_PAUSED")
@@ -246,6 +244,7 @@ class BatchFlow:
                 uow.batches.save(batch)
                 audit(ctx, uow, "BATCH_CANCELLED", batch_id=str(batch_id), cancelled_rows=cancelled)
                 uow.commit()
+                drop_speech(ctx.storage, batch_id)
             return describe(ctx, uow, batch)
 
     def retry_failed(self, batch_id: UUID) -> BatchView:

@@ -102,6 +102,7 @@ class Settings(BaseSettings):
 
     # Local models: load each once at worker start, then release it (off: nothing stays in memory)
     warm_up_on_start: bool = False
+    voices_first: bool = False  # local mode: speak a batch's names before lip syncing them
 
     # Retention
     retention_days: int = Field(default=30, gt=0)

@@ -11,6 +11,8 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 .meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
 </style></head><body><div class='wrap'><nav><a href='../../index.html'>← All docs</a></nav><h1>Backend developer — Changelog</h1>
 <p>Newest first. One entry per task.</p>
+<h2>2026-12-23 - STUCK-BATCH: a crashed worker no longer stalls a batch for 15 minutes</h2>
+<ul><li>A worker now keeps a 30 s lease in Redis on each row it renders. A row without one is taken over after 30 s, not after the row timeout plus a minute (11 min).</li><li>The queue hands a dead worker's waiting jobs back far more often (measured here: 276 s before, 66 s after).</li><li>Tests: <code>test_abandoned_row.py</code>, <code>test_row_leases.py</code>. No migration. Open: not yet repeated on the Mac.</li></ul>
 <h2>2026-12-23 - G8 step 2: MediaPipe finds the face for MuseTalk (approved by the Admin)</h2>
 <ul><li><code>local_ai/face_points.py</code> replaces MuseTalk's <code>preprocessing</code> (S3FD/FAN) with MediaPipe's face landmarker, mapped to the same 68 points. <code>face-alignment</code> removed, <code>mediapipe</code> added (contrib OpenCV never installed). Cached boxes are recomputed (<code>CACHE_VERSION</code> v2). Run <code>backend/scripts/setup_musetalk.py</code> again to fetch the model.</li><li>Not tried with MuseTalk on the Mac. LatentSync still uses its non-commercial InsightFace models.</li></ul>
 <h2>2026-12-23 - OUTPUT-CHECK: good videos were rejected</h2>

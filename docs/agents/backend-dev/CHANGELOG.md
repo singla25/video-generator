@@ -2,6 +2,11 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - STUCK-BATCH: a crashed worker no longer stalls a batch for 15 minutes
+- A worker now keeps a 30 s lease in Redis on each row it renders. A row without one is taken over after 30 s, not after the row timeout plus a minute (11 min).
+- The queue hands a dead worker's waiting jobs back far more often (measured here: 276 s before, 66 s after).
+- Tests: `test_abandoned_row.py`, `test_row_leases.py`. No migration. Open: not yet repeated on the Mac.
+
 ## 2026-12-23 - G8 step 2: MediaPipe finds the face for MuseTalk (approved by the Admin)
 - `local_ai/face_points.py` replaces MuseTalk's `preprocessing` (S3FD/FAN) with MediaPipe's face landmarker, mapped to the same 68 points. `face-alignment` removed, `mediapipe` added (contrib OpenCV never installed). Cached boxes are recomputed (`CACHE_VERSION` v2). Run `backend/scripts/setup_musetalk.py` again to fetch the model.
 - Not tried with MuseTalk on the Mac. LatentSync still uses its non-commercial InsightFace models.

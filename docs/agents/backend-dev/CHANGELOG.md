@@ -389,3 +389,6 @@ Newest first. One entry per task.
 
 ## 2026-12-23 (mouth freeze)
 - The name-gap frame hold now comes after the name, not at the slot end, so a long name no longer freezes the mouth mid-word. Changed one test in test_ffmpeg_graph_gap.py that expected the old position; added one.
+
+## 2026-12-23 (beard and mouth timing)
+- Original texture stays inside the mouth area where the face did not move (compositing.py). Lip sync now uses the sped-up speech when the plan speeds the name up (slot_passes.py, AudioStretcher). Tests: test_beard_texture.py, test_lip_sync_timing.py. Not checked: names long enough to slow the video.

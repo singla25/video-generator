@@ -30,6 +30,9 @@ LIP_MARGIN_SIDE = 0.04
 LIP_MARGIN_DOWN = 0.09
 LIP_RING = 0.03  # outer mask beyond the core
 LIP_FEATHER_FRACTION = 0.012
+# Where the new picture looks like the old one (grey levels, low-pass), nothing moved, so the
+# original's texture (beard) stays even inside the mouth area.
+UNMOVED_TOLERANCE = 6.0
 MAX_COLOR_SHIFT = 40.0  # never shift colours by more than this per channel (guards bad frames)
 
 
@@ -68,6 +71,27 @@ def lip_masks(width: int, height: int, lips: list[tuple[int, int]]) -> tuple[Any
     return outer, np.minimum(core, outer)
 
 
+def _old_lips(width: int, height: int, lips: list[tuple[int, int]]) -> Any:
+    """Soft mask of the original lips and teeth, whose detail must never come back."""
+    import cv2  # type: ignore[import-not-found,unused-ignore]
+    import numpy as np  # type: ignore[import-not-found,unused-ignore]
+
+    solid = np.zeros((height, width), dtype=np.uint8)
+    cv2.fillConvexPoly(solid, cv2.convexHull(np.array(lips, dtype=np.int32)), 1)
+    ring = 2 * max(1, round(width * LIP_RING)) + 1
+    wide = cv2.dilate(solid, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (ring, ring)))
+    sigma = max(MIN_SIGMA, width * LIP_FEATHER_FRACTION)
+    return cv2.GaussianBlur(wide.astype(np.float32), (0, 0), sigma)
+
+
+def _unmoved(original_low: Any, generated_low: Any) -> Any:
+    """1 where both pictures agree, falling to 0 where the face changed."""
+    import numpy as np  # type: ignore[import-not-found,unused-ignore]
+
+    difference = np.abs(original_low - generated_low).mean(axis=2)
+    return np.clip(2.0 - difference / UNMOVED_TOLERANCE, 0.0, 1.0)
+
+
 def _low_pass(image: Any, sigma: float) -> Any:
     import cv2  # type: ignore[import-not-found,unused-ignore]
 
@@ -93,7 +117,8 @@ def composite_mouth(
     ellipse the result equals ``original`` exactly. Inside it, the low frequencies come from the
     colour-matched generated face and the high frequencies (beard texture) from the original,
     except in the core where the generated lips and teeth are kept as they are. ``lips`` (the
-    original's lip points in frame coordinates) makes the mask follow them instead.
+    original's lip points in frame coordinates) makes the mask follow them instead, and then the
+    original's texture also stays in the core wherever the face did not move.
     """
     import numpy as np  # type: ignore[import-not-found,unused-ignore]
 
@@ -101,17 +126,21 @@ def composite_mouth(
     height, width = y2 - y1, x2 - x1
     base = original[y1:y2, x1:x2].astype(np.float32)
     generated = face.astype(np.float32)
-    if lips:
-        outer, core = lip_masks(width, height, [(x - x1, y - y1) for x, y in lips])
+    local = [(x - x1, y - y1) for x, y in lips] if lips else []
+    if local:
+        outer, core = lip_masks(width, height, local)
     else:
         outer, core = mouth_masks(width, height)
     sigma = max(MIN_SIGMA, width * DETAIL_SIGMA_FRACTION)
     ring = np.clip(outer - core, 0.0, 1.0)
     generated = generated + _color_shift(base, generated, ring)
     core3, outer3 = core[..., None], outer[..., None]
-    detail = base - _low_pass(base, sigma)
-    synthetic = (generated - _low_pass(generated, sigma)) * core3
-    patch = _low_pass(generated, sigma) + detail * (1.0 - core3) + synthetic
+    base_low, generated_low = _low_pass(base, sigma), _low_pass(generated, sigma)
+    if local:
+        keep = _unmoved(base_low, generated_low) * (1.0 - _old_lips(width, height, local))
+        core3 = core3 * (1.0 - keep[..., None])
+    detail = (base - base_low) * (1.0 - core3)
+    patch = generated_low + detail + (generated - generated_low) * core3
     blended = base * (1.0 - outer3) + patch * outer3
     result = original.copy()
     result[y1:y2, x1:x2] = np.clip(blended, 0, 255).astype(np.uint8)

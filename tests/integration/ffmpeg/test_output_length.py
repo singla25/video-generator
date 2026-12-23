@@ -73,3 +73,26 @@ def test_a_very_short_name_is_matched_in_loudness(
     _, _, issues = render_and_check(tmp_path, encoder, template, new_audio, (1.0, 1.6), burst_s)
 
     assert issues == []
+
+
+def test_a_slot_too_short_to_measure_is_matched_over_the_stretch_the_check_reads(
+    tmp_path: Path, encoder: FfmpegVideoEncoder
+) -> None:
+    """Found on the Mac: a 0.32 s name slot has no loudness of its own, so no gain was applied.
+
+    The check reads the slot plus the pause the new name takes over, so the gain must too.
+    """
+    template = tmp_path / "t.mp4"
+    # quiet 440 Hz, then from 1.32 s (right after the 0.32 s slot) a louder word
+    audio = "aevalsrc='if(between(t,1.32,2.2),0.4,0.1)*sin(2*PI*440*t)':s=16000:d=4"
+    subprocess.run(  # noqa: S603
+        [FFMPEG, "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x240:r=25:d=4",
+         "-f", "lavfi", "-i", audio, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+         str(template)],
+        check=True, capture_output=True, timeout=120,
+    )  # fmt: skip
+    new_audio = make_tone_wav(tmp_path / "new.wav", 1.0, amplitude=0.02)
+
+    _, _, issues = render_and_check(tmp_path, encoder, template, new_audio, (1.0, 1.32), 1.0)
+
+    assert issues == []

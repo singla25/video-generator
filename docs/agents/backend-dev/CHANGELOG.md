@@ -14,6 +14,7 @@ Newest first. One entry per task.
 ## 2026-12-23 - OUTPUT-CHECK: good videos were rejected
 - Length: a long name in a short slot, on a 24 fps template, made the picture longer than the sound (up to 138 ms here), because the slow-down multiplied the slot's frame rounding. The slot segment is now cut to an exact frame count (`graph.py`). The check itself is unchanged.
 - Loudness: speech under 400 ms had no measurable loudness, so it got no gain and was rejected. The gain is now measured on the audio padded to the slot, as the check measures it.
+- Found by the Mac run: the template was measured over the slot alone, so a 0.32 s slot gave no gain. It is now measured over the stretch the check reads (slot plus absorbed pause).
 - Tests: `tests/integration/ffmpeg/test_output_length.py`. One assertion in `test_ffmpeg_graph_gap.py` now counts the gap's hold rather than every `tpad`.
 - Open: not yet run on the Mac with real speech, so the two short-name rejections (Om, Kabir) are not confirmed fixed.
 

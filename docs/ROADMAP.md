@@ -18,9 +18,9 @@ Read this file first after a break, then `docs/STATE.md`.
 |---|---|---|---|
 | V1.1 | Land the open work: voices first (#84), MediaPipe faces (#85) | threads, Admin merges | done |
 | V1.2 | Test the whole app on the Mac and compare with competitors | two threads | done: both reports written |
-| V1.3 | Fix quality: weak mouth movement, unclear names, output checks, memory | threads | most fixes merged (#88-#93); #94-#96 open; Mac check of `main` pending |
-| V1.4 | Make it showable: README, demo video, licence list, dashboard polish | threads, Admin sign-off | open |
-| V1.5 | Real app: backup and database update | Admin yes first | open |
+| V1.3 | Fix quality: weak mouth movement, unclear names, output checks, memory | threads | fixes merged up to #102; room noise, a few names and short-name mouths left |
+| V1.4 | Make it showable: README, demo video, licence list, dashboard polish | threads, Admin sign-off | demo video made; licence list and sign-off open |
+| V1.5 | Real app: backup and database update | threads | done: database backed up and at 0005 |
 | V1.6 | Accept: the 8 points in `docs/GOAL.md` | Admin | not started |
 
 ## Version 2: Kaggle (after V1)

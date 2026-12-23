@@ -20,7 +20,7 @@ Versions (`docs/GOAL.md`): V1 uses the G1 list below plus C-31. V2 uses the G2 l
 | C-03 | Cloned voice, spelling pre-fill (Qwen), spoken-name override, "जी" suffix [R3.1-R3.3] | PARTLY | tests pass (stubbed); voice judged by ear in the real run; **Qwen spellings for every row (BL-11) never checked in a real run** |
 | C-04 | Splice only the slot, crossfade, loudness, timing rules [R3.4, R3.5] | PARTLY | timing and splice tested; **no music separation**, so background music under the slot is not kept (Demucs never built) |
 | C-05 | Lip sync changes the mouth only [R4.1] | PROVEN (stubbed) | real run judged by eye; no automatic quality score (see C-31) |
-| C-06 | Output format, duration and loudness checks (BL-14) [R6.1, Q6, Q7] | PARTLY | tests pass (#49, #64), `log_only` mode exists; **10-20 real rows on the Mac never checked for false failures** |
+| C-06 | Output format, duration and loudness checks (BL-14) [R6.1, Q6, Q7] | PARTLY | tests pass (#49, #64, #90); the Mac test rejected 3 good videos of 10, fixed in #90 and #94 (open); **not re-run on the Mac** |
 | C-07 | Output folder, file names, manifest [R6.2-R6.4] | PROVEN | tests in the audit |
 | C-08 | Dashboard: progress, rows, controls, downloads [R7, AC13-AC15] | PARTLY | Playwright and Vitest green; **design sign-off UI-AC1 (W-4) open**; BL-10 stale numbers open; per-row download exists (`RowsTable.tsx:78`), BL-9 needs a real-run look |
 | C-09 | Consent, AI mark (metadata only since DD-60), metadata, audit log, encryption, no names in logs, content lock [C1-C6] | PROVEN | tests in the audit |
@@ -45,7 +45,7 @@ Versions (`docs/GOAL.md`): V1 uses the G1 list below plus C-31. V2 uses the G2 l
 
 | # | Checkpoint | Status | Proof / what is missing |
 |---|---|---|---|
-| C-30 | Licence gate G8: no weight without a commercial licence | OPEN (Admin decision) | face-parse-bisent and S3FD/FAN are in the lip-sync path; plan `docs/plans/g8-licence-gate.md` waits for approval. Demucs is not used by the app, but the G8 plan still lists it: the scope has to be amended when the Admin decides |
+| C-30 | Licence gate G8: no weight without a commercial licence | PARTLY | MuseTalk now finds faces with MediaPipe (#85); the MediaPipe model licence is unconfirmed, ADR-012 is not updated, and the higher-quality option still uses non-commercial InsightFace models |
 | C-31 | Quality gate: the new name is heard in the output (Q1), the rest is unchanged (Q2), lip-sync score (Q3), picture unchanged outside the slot (Q4), no seam (Q5) | OPEN | design for Q1, Q2, Q4 and Q5 written (`docs/research/quality-gate-design.md`), none built; `LIPSYNC_LOW_QUALITY` is defined but never raised |
 | C-32 | Template analysis runs in the worker, not in the web request (ADR-014) | OPEN (Admin decision) | `services/templates.py:157-267` runs speech-to-text inside the request |
 | C-33 | The template is streamed per row, not read whole into memory | PROVEN | #58: `test_render_row_streams_template.py` |

@@ -47,7 +47,7 @@ export function TemplateCard({ template }: { template: Template }) {
           muted
           playsInline
           tabIndex={-1}
-          className="absolute inset-0 size-full object-cover object-[center_15%]"
+          className="absolute inset-0 size-full object-cover object-[center_22%]"
         />
       </div>
       <h2 className="font-semibold">

@@ -13,8 +13,9 @@ from vidgen.infrastructure.fakes import FakeQualityChecker
 from vidgen.infrastructure.ffmpeg.gate_audio import audio_issues
 from vidgen.infrastructure.ffmpeg.gate_picture import picture_issues
 from vidgen.infrastructure.ffmpeg.quality import OutputQualityChecker
+from vidgen.infrastructure.local_ai.gate_speech import NameHeardCheck
 from vidgen.infrastructure.storage.local import LocalStorage
-from vidgen.ports.interfaces import QualityChecker
+from vidgen.ports.interfaces import QualityChecker, SpeechToText
 from vidgen.settings import Settings
 
 FFMPEG = "ffmpeg"
@@ -100,6 +101,14 @@ def add_quality_gate(settings: Settings, checker: QualityChecker) -> QualityChec
         return checker
     crossfade_s = settings.crossfade_ms / MS_PER_SECOND
     return LogOnlyQualityGate(checker, crossfade_s, settings.row_timeout_seconds)
+
+
+def build_name_check(settings: Settings, stt: SpeechToText) -> NameHeardCheck | None:
+    """The log-only name check: only when asked for, and only with real local AI."""
+    wanted = settings.quality_gate_name_check and settings.quality_gate_mode == "log_only"
+    if not wanted or settings.ai_mode != "local":
+        return None
+    return NameHeardCheck(stt, FFMPEG, settings.spoken_suffix, settings.row_timeout_seconds)
 
 
 def build_temp_cleanup_job(settings: Settings) -> Callable[[], int]:

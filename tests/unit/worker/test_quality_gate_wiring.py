@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -40,3 +41,19 @@ def test_what_it_notices_is_logged(
     with caplog.at_level(logging.INFO):
         run(monkeypatch, ["AUDIO_CLICK"])
     assert [getattr(r, "issues", None) for r in caplog.records] == ["AUDIO_CLICK"]
+
+
+@pytest.mark.parametrize(
+    ("mode", "asked", "built"),
+    [("local", True, True), ("local", False, False), ("fake", True, False)],
+)
+def test_the_name_check_is_opt_in_and_local_only(mode: str, asked: bool, built: bool) -> None:
+    settings = SimpleNamespace(
+        ai_mode=mode,
+        quality_gate_name_check=asked,
+        quality_gate_mode="log_only",
+        spoken_suffix="जी",
+        row_timeout_seconds=5,
+    )
+    made = quality_wiring.build_name_check(settings, object())  # type: ignore[arg-type]
+    assert (made is not None) is built

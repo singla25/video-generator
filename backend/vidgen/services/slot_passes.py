@@ -15,11 +15,22 @@ from pathlib import Path
 from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.domain.lipsync_quality import LipSyncQuality
 from vidgen.domain.slot_match import Slot
-from vidgen.domain.timing import TimingPlan
+from vidgen.domain.timing import TimingPlan, plan_timing
 from vidgen.ports import LipSyncer, VideoEncoder
-from vidgen.services.render_support import TRANSPARENT_PNG
+from vidgen.services.render_support import SECONDS_DIGITS, TRANSPARENT_PNG, RenderConfig
 
 NO_LABEL_NAME = "no-label.png"
+
+
+def slot_plan(slot: Slot, seconds: float, config: RenderConfig) -> TimingPlan:
+    """The timing plan of one name slot: its own length, the shared voice length."""
+    return plan_timing(
+        round(slot[1] - slot[0], SECONDS_DIGITS),
+        config.pause_s,
+        seconds,
+        config.timing,
+        gap_s=config.name_gap_s,
+    )
 
 
 def lipsync_for(quality: str, standard: LipSyncer, high: LipSyncer | None) -> LipSyncer:

@@ -46,6 +46,7 @@ from vidgen.ports.rows import (
 from vidgen.services.claim_rules import decide_claim, decide_completion
 from vidgen.services.provider_guard import ProviderGuard
 from vidgen.services.render_support import (
+    AI_MARK,
     PREVIEW_KEY,
     SECONDS_DIGITS,
     STAGE_PUBLISH,
@@ -245,16 +246,16 @@ class RowRenderer:
         with run.stage("lipsync"):
             synced = lip_sync_slots(self._lipsync, template, speech, slots, folder)
         label = folder / "label.png"
-        if self._config.label_style == "bubble":
-            self._labels.render_label(job.template.width, job.template.height, label)
-        else:
-            band = band_height(job.template.height, self._config.label_band_share)
-            self._labels.render_label(job.template.width, band, label)
+        height = job.template.height
+        if self._config.label_style == "band":
+            height = band_height(height, self._config.label_band_share)
+        self._labels.render_label(job.template.width, height, label)
         output = folder / "output.mp4"
         metadata = {
             "creator_entity": self._config.creator_entity,
             "generated_on": self._clock.now().date().isoformat(),
             "batch_id": str(job.batch_id),
+            **AI_MARK,
         }
         with run.stage("encode"):
             encode_slots(

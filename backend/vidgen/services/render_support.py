@@ -41,7 +41,9 @@ KIND_BY_DOMAIN_CODE = {
 }
 
 
-LABEL_STYLES = ("bubble", "band")
+LABEL_STYLES = ("none", "bubble", "band")
+# Written into every file, with or without a visible label (DD-60).
+AI_MARK = {"ai_generated": "true", "comment": "AI-generated: cloned voice and lip sync"}
 
 
 def _png_chunk(kind: bytes, data: bytes) -> bytes:
@@ -76,7 +78,7 @@ class RenderConfig:
     retry: RetryPolicy = field(default_factory=RetryPolicy)
     label_band_share: float = 0.10  # share of the frame height covered by the AI label (C2)
     stale_margin_s: float = 60.0  # a PROCESSING row older than timeout + margin is abandoned
-    label_style: str = "bubble"  # "bubble" (corner badge) or "band" (top band), DD-32
+    label_style: str = "bubble"  # "bubble", "band" or "none" (DD-32, DD-60)
     name_gap_s: float = 0.0  # DD-34: extra silence and held frame after the new name
     spoken_suffix: str = ""  # DD-39: honorific spoken after the name; "" speaks the name only
 

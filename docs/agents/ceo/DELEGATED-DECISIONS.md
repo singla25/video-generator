@@ -140,3 +140,7 @@ Admin instruction: ask less and decide more, but decide with the best models; ke
 
 ## DD-59 (2026-12-22) Ask Kaggle for written permission first
 Admin decision (decision card, 2026-12-22): "Ask Kaggle for permission first". The Admin wants the AI models to run on Kaggle instead of the Mac, but Kaggle's terms, as quoted on third-party pages, allow only personal, non-commercial use. The Admin sends the question; the Kaggle work waits for a written yes and stays demo data only (C5). DD-53 stands until then: Kaggle is a manual test tool, Modal is parked. Renting a GPU is not approved. The lip-sync weights still need their own decision (DD-31, ADR-012). Plan: `docs/plans/cloud-gpu-worker.md`. Undo: the Admin picks another option from that plan.
+
+## DD-60 (2026-12-23) No visible AI label; the mark is in the file's metadata
+Admin decision in the project chat: "remove it, this is just learning project if need we make just watermark in its meta data not on video". Before deciding, the Admin was told that India's IT rules may require a visible label for AI video and cloned voices, and to check with a lawyer before client work. `label_style` now defaults to `none`; every file carries `ai_generated=true` and a comment. This replaces the visible-label part of requirement C2 (DD-32, DD-36) for the pilot.
+**Undo:** set `VIDGEN_LABEL_STYLE=bubble` (or `band`).

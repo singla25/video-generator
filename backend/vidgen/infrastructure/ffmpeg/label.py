@@ -44,7 +44,7 @@ BUBBLE_MAX_INK_SHARE = 0.62  # the text ink may use at most this share of the di
 BUBBLE_SHADOW = (0, 0, 0, 120)
 BUBBLE_SHADOW_REFERENCE_PX = 48  # the shadow offset and blur are 1 px at this diameter
 BUBBLE_SUPERSAMPLE = 4  # draw at 4x, then downscale with LANCZOS for smooth edges
-LABEL_STYLES = ("bubble", "band")
+LABEL_STYLES = ("none", "bubble", "band")
 _DEVANAGARI_RANGE = range(0x0900, 0x0980)
 _JOINERS = frozenset({ZWJ, ZWNJ})
 
@@ -263,10 +263,20 @@ class PillowBubbleRenderer:
             size -= 1
 
 
+class NoLabelRenderer:
+    """Draws nothing (DD-60): the AI mark is then only in the file's metadata."""
+
+    def render_label(self, width: int, height: int, out: Path) -> None:
+        """Write a transparent overlay, so the encoder needs no special case."""
+        Image.new("RGBA", (1, 1), (0, 0, 0, 0)).save(out, format="PNG")
+
+
 def build_label_renderer(
     style: str, devanagari_font: Path, latin_font: Path
-) -> PillowLabelRenderer | PillowBubbleRenderer:
+) -> PillowLabelRenderer | PillowBubbleRenderer | NoLabelRenderer:
     """The renderer for a label style; an unknown style is an error, never a fallback."""
+    if style == "none":
+        return NoLabelRenderer()
     if style == "bubble":
         return PillowBubbleRenderer(latin_font)
     if style == "band":

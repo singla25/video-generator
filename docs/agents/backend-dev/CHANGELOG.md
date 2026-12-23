@@ -3,9 +3,9 @@
 Newest first. One entry per task.
 
 ## 2026-12-23 - VOICES-FIRST (approved by the Admin)
-- Local mode: the first row that needs speech also speaks up to 25 waiting rows, then the voice model is unloaded before the lip sync. `VIDGEN_VOICES_FIRST=false` turns it off. The preview is unchanged.
+- Local mode: the first row that needs speech also speaks up to 25 waiting rows, then the voice model is unloaded before the lip sync. Off by default; `VIDGEN_VOICES_FIRST=true` turns it on. The preview is unchanged.
 - The audio is a cache under `speech/<batch>/` in app storage. It is deleted with its row or batch (finish, cancel, delete); a missing file is spoken again. No migration, no queue change.
-- The first row of each group includes the preparation in its `render_seconds`. Memory and speed are not measured yet.
+- The first row of each group includes the preparation in its `render_seconds`. Measured on the Mac (15 names): wall 4m07s (before 4m18s), first video 100 s (before 40 s), worker peak 20 GB (before 17). So it is off by default.
 - Tests: `tests/unit/services/test_speech_cache.py`, `tests/integration/worker/test_voices_first.py`.
 
 ## 2026-12-22 - G8 step 1: the face parser is no longer used

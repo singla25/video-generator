@@ -7,6 +7,7 @@ data: only counts and error types are logged.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -35,11 +36,13 @@ class SpellingFiller:
         transliterator: Transliterator,
         spoken_script: str = "devanagari",
         page_size: int = PAGE_SIZE,
+        make_room: Callable[[], None] | None = None,
     ) -> None:
         self._store = store
         self._translit = transliterator
         self._script = spoken_script
         self._page_size = page_size
+        self._make_room = make_room  # unload other models before the first answer
 
     def fill_missing(self, batch_id: UUID) -> SpellingReport:
         """Fill the batch page by page; safe to run twice. The model is always released."""
@@ -47,6 +50,8 @@ class SpellingFiller:
         try:
             after = 0
             while page := self._store.rows_missing_spoken_name(batch_id, after, self._page_size):
+                if after == 0 and self._make_room is not None:
+                    self._make_room()
                 for row in page:
                     outcome = self._fill_row(row.row_id, row.name)
                     filled += outcome == "filled"

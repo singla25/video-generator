@@ -2,6 +2,11 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - PREVIEW-MEMORY (from the Version 1 test on the Mac)
+- The web server loaded the spelling model while answering a poll, beside the worker's voice and lip sync models. The worker now spells the preview row before rendering it, after unloading the other models; the web server uses that stored spelling.
+- The batch spelling job also unloads the voice and lip sync models before it loads the spelling model.
+- The web server can still load the model if the worker's spelling failed, or when a row is edited. Not yet measured on the Mac.
+- Tests: `tests/unit/services/test_preview_spelling.py`, `tests/integration/api/test_preview_suggestion_no_model.py`.
 ## 2026-12-23 - VOICES-FIRST (approved by the Admin)
 - Local mode: the first row that needs speech also speaks up to 25 waiting rows, then the voice model is unloaded before the lip sync. Off by default; `VIDGEN_VOICES_FIRST=true` turns it on. The preview is unchanged.
 - The audio is a cache under `speech/<batch>/` in app storage. It is deleted with its row or batch (finish, cancel, delete); a missing file is spoken again. No migration, no queue change.

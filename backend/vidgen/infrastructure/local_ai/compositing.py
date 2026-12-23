@@ -32,7 +32,7 @@ LIP_RING = 0.03  # outer mask beyond the core
 LIP_FEATHER_FRACTION = 0.012
 # Where the new picture looks like the old one (grey levels, low-pass), nothing moved, so the
 # original's texture (beard) stays even inside the mouth area.
-UNMOVED_TOLERANCE = 6.0
+UNMOVED_TOLERANCE = 30.0  # measured on a bearded face: median difference 30, no ghosting
 MAX_COLOR_SHIFT = 40.0  # never shift colours by more than this per channel (guards bad frames)
 
 

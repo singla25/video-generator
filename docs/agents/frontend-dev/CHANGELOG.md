@@ -2,6 +2,15 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - V1-POLISH (problems found by the Mac test)
+- Settings (read only: what is set, limits, health, how to change it) and Help pages replace "coming soon".
+- History has a Status column and no success rate while a batch runs. A batch without a name shows its day and time.
+- The wizard warns when the first row looks like a person instead of column titles.
+- Phones: the menu is behind a button and no page is wider than the screen. Template cards show the first frame. "Retry failed" only shows when something failed. Contrast fixed on Templates and the batch page.
+- The upload box offers only MP4 and MOV and refuses WebM and MKV before the upload. The note about the spoken suffix points to Settings.
+- `pages/PlaceholderPage.tsx` is no longer used; deleting it needs the Admin's OK.
+- Tests: `v1-polish.test.tsx`; three older tests changed for the new wording and formats.
+
 ## 2026-12-22 - EDIT-NAMES
 - New template form has "Name in the dropdown" with suggestions when taken; rename on the template card; "Edit row" on batch rows; "Rename batch" on the batch page.
 - Tests: `edit-names-rows.test.tsx`; four template-form test files and the e2e flow fill the new required field.

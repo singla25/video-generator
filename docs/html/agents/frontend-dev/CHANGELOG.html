@@ -11,6 +11,8 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 .meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
 </style></head><body><div class='wrap'><nav><a href='../../index.html'>← All docs</a></nav><h1>Frontend developer — Changelog</h1>
 <p>Newest first. One entry per task.</p>
+<h2>2026-12-23 - V1-POLISH (problems found by the Mac test)</h2>
+<ul><li>Settings (read only: what is set, limits, health, how to change it) and Help pages replace "coming soon".</li><li>History has a Status column and no success rate while a batch runs. A batch without a name shows its day and time.</li><li>The wizard warns when the first row looks like a person instead of column titles.</li><li>Phones: the menu is behind a button and no page is wider than the screen. Template cards show the first frame. "Retry failed" only shows when something failed. Contrast fixed on Templates and the batch page.</li><li>The upload box offers only MP4 and MOV and refuses WebM and MKV before the upload. The note about the spoken suffix points to Settings.</li><li><code>pages/PlaceholderPage.tsx</code> is no longer used; deleting it needs the Admin's OK.</li><li>Tests: <code>v1-polish.test.tsx</code>; three older tests changed for the new wording and formats.</li></ul>
 <h2>2026-12-22 - EDIT-NAMES</h2>
 <ul><li>New template form has "Name in the dropdown" with suggestions when taken; rename on the template card; "Edit row" on batch rows; "Rename batch" on the batch page.</li><li>Tests: <code>edit-names-rows.test.tsx</code>; four template-form test files and the e2e flow fill the new required field.</li></ul>
 <h2>2026-11-17 - RP-FE-GREEN (render providers, phase a)</h2>

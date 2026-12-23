@@ -2,6 +2,14 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - V1-POLISH (problems found by the Mac test)
+- Names without a letter ("---", ".") are skipped as empty; curly apostrophes are stored as plain ones, in sheets and in row edits.
+- Refused videos and sheets keep their codes but say the real reason (no sound, no picture, length, size, codec; no rows, one column, empty first row, wrong text encoding, too many rows). A bad manual slot says what is wrong with it.
+- A word to replace over 200 characters is a 422, not a 500. SQLAlchemy errors no longer carry values (`hide_parameters`).
+- The ZIP is named after the batch (its title, else its folder). `manifest.csv` and `failures.csv` start with the UTF-8 mark, so Excel can read Hindi names.
+- `GET /system/status` has `limits` for the new Settings page.
+- Tests: `test_nothing_to_say.py`, `test_clear_refusals.py`, `test_v1_polish.py`. No migration, no new dependency.
+
 ## 2026-12-22 - G8 step 1: the face parser is no longer used
 - Real renders already blend with `composite_mouth`; MuseTalk's face parser (BiSeNet, not cleared for commercial use) was loaded but never used on real frames. It is no longer imported, loaded or downloaded. The S3FD/FAN face detector is still to be replaced.
 

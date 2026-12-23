@@ -14,7 +14,13 @@ from vidgen.domain.headers import resolve_mapping
 from vidgen.domain.lipsync_quality import LipSyncQuality
 from vidgen.domain.providers import DataClass
 from vidgen.domain.status import BatchState
-from vidgen.domain.validation import RowInput, RowRules, RowValidator, RowVerdict
+from vidgen.domain.validation import (
+    RowInput,
+    RowRules,
+    RowValidator,
+    RowVerdict,
+    plain_apostrophes,
+)
 from vidgen.ports.batches import BatchRecord, MappingRecord, NewBatchRow
 from vidgen.ports.models import SheetRow
 from vidgen.services.batch_support import (
@@ -27,6 +33,7 @@ from vidgen.services.batch_support import (
 )
 from vidgen.services.batch_views import BatchReport, BatchView, Problem
 from vidgen.services.errors import StateConflictError
+from vidgen.services.sheet_inspect import NO_DATA_ROWS
 
 STATUS_QUEUED = "QUEUED"
 STATUS_SKIPPED = "SKIPPED"
@@ -102,20 +109,23 @@ class SheetIngest:
             self.report.add(verdict)
             yield self._stored(row_input, verdict)
         if self.report.total == 0:
-            raise DomainError(FailureCode.UNSUPPORTED_SHEET)
+            raise DomainError(FailureCode.UNSUPPORTED_SHEET, NO_DATA_ROWS)
 
     def _limited(self, rows: Iterator[SheetRow]) -> Iterator[SheetRow]:
         for count, row in enumerate(rows, start=1):
             if count > self._ctx.max_sheet_rows:
-                raise DomainError(FailureCode.UNSUPPORTED_SHEET)
+                raise DomainError(
+                    FailureCode.UNSUPPORTED_SHEET,
+                    f"The sheet has more than {self._ctx.max_sheet_rows:,} rows. Split it.",
+                )
             yield row
 
     def _input(self, row: SheetRow) -> RowInput:
         m = self.mapping
-        spoken = _cell(row.cells, m.spoken_name_index).strip()
+        spoken = plain_apostrophes(_cell(row.cells, m.spoken_name_index).strip())
         return RowInput(
             row.row_number,
-            _cell(row.cells, m.name_index).strip(),
+            plain_apostrophes(_cell(row.cells, m.name_index).strip()),
             _cell(row.cells, m.id_index).strip(),
             spoken or None,
         )

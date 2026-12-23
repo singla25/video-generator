@@ -17,6 +17,7 @@ from tests.integration.api.helpers import (
     set_slot,
 )
 from vidgen.domain.codes import FailureCode, plain_message
+from vidgen.domain.slot_match import InvalidSlotError
 
 UNKNOWN_ID = "00000000-0000-4000-8000-000000000000"
 DEVANAGARI_NAME = "\u0915\u0943\u0937\u094d\u0923"  # a name written in Devanagari
@@ -193,7 +194,7 @@ def test_invalid_manual_slots_are_refused_and_change_nothing(
     assert response.status_code == 422
     assert response.json() == {
         "code": "SLOT_NOT_FOUND",
-        "message": plain_message(FailureCode.SLOT_NOT_FOUND),
+        "message": InvalidSlotError().message,
     }
     assert get_template(env, template_id)["slot"] == {"start_s": 1.0, "end_s": 1.6}
 

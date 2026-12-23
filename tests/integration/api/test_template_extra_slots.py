@@ -31,6 +31,7 @@ from tests.integration.api.helpers import (
     set_slot,
 )
 from vidgen.domain.codes import FailureCode, plain_message
+from vidgen.domain.slot_match import InvalidSlotError
 
 UNKNOWN_ID = "00000000-0000-4000-8000-000000000000"
 PRIMARY = (1.0, 1.6)
@@ -209,7 +210,7 @@ def test_extra_slot_beyond_the_duration_is_422_slot_not_found(env: Env) -> None:
     assert response.status_code == 422
     assert response.json() == {
         "code": "SLOT_NOT_FOUND",
-        "message": plain_message(FailureCode.SLOT_NOT_FOUND),
+        "message": InvalidSlotError().message,
     }
     unchanged_since_primary(env, template_id)
 

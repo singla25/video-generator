@@ -21,7 +21,7 @@ def render_all(world: World) -> None:
 
 def manifest(world: World) -> list[list[str]]:
     """The stored manifest, parsed."""
-    return list(csv.reader(io.StringIO(world.storage.files[MANIFEST_KEY].decode("utf-8"))))
+    return list(csv.reader(io.StringIO(world.storage.files[MANIFEST_KEY].decode("utf-8-sig"))))
 
 
 def test_the_batch_completes_when_the_last_row_is_done(make_world: WorldFactory) -> None:

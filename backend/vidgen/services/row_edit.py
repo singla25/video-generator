@@ -10,7 +10,7 @@ from uuid import UUID
 
 from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.domain.status import BatchAction, BatchState
-from vidgen.domain.validation import RowInput, RowRules, RowValidator
+from vidgen.domain.validation import RowInput, RowRules, RowValidator, plain_apostrophes
 from vidgen.ports.batches import BatchRecord, PreviewRecord, RowView
 from vidgen.ports.row_edits import RowChange
 from vidgen.services.batch_support import (
@@ -42,7 +42,9 @@ class RowEdit:
 def edit_row(ctx: BatchContext, batch_id: UUID, row_number: int, edit: RowEdit) -> RowView:
     """Change one row of a batch that is not running."""
     wanted = RowEdit(
-        edit.name.strip(), edit.voter_id.strip(), (edit.spoken_name or "").strip() or None
+        plain_apostrophes(edit.name.strip()),
+        edit.voter_id.strip(),
+        plain_apostrophes((edit.spoken_name or "").strip()) or None,
     )
     _validate(ctx, row_number, wanted)
     with ctx.uow() as uow:

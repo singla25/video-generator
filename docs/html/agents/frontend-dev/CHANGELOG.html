@@ -11,6 +11,8 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 .meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
 </style></head><body><div class='wrap'><nav><a href='../../index.html'>← All docs</a></nav><h1>Frontend developer — Changelog</h1>
 <p>Newest first. One entry per task.</p>
+<h2>2026-12-24 - BATCH-PAGE-STATUS (found while recording the demo)</h2>
+<ul><li>A batch that finished or paused by itself kept saying "Running" on its page, with Pause and Cancel buttons, until the page was reloaded. The page now asks for the batch again while it runs.</li><li>The picture on a template card is cropped near the top, so an upright video shows the face and not only the body.</li><li>Files: <code>frontend/src/api/queries.ts</code>, <code>TemplateCard.tsx</code>. Tests: two cases in <code>batch-detail.test.tsx</code>; the crop was checked by eye. No open issues.</li></ul>
 <h2>2026-12-23 - LISTEN-FIRST</h2>
 <ul><li>Last wizard step: "Check spoken spellings" is now "Check and listen to the names". "Listen to these names" has the page spoken, with progress; each name then has Play and Say it again. A corrected spelling must be spoken again. Waiting stops with a message after 3 minutes without a new name.</li><li>Files: <code>pages/wizard/useNameVoices.ts</code>, <code>pages/wizard/NameVoice.tsx</code>, <code>pages/wizard/SpellingReview.tsx</code>. Tests: <code>name-voices.test.tsx</code>, e2e full flow.</li></ul>
 <h2>2026-12-23 - V1-POLISH (problems found by the Mac test)</h2>

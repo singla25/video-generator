@@ -11,6 +11,8 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 .meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
 </style></head><body><div class='wrap'><nav><a href='../../index.html'>← All docs</a></nav><h1>Tester — Changelog</h1>
 <p>Newest first. One entry per task.</p>
+<h2>2026-12-24 - BATCH-PAGE-STATUS</h2>
+<ul><li>New in <code>batch-detail.test.tsx</code>: a running batch that becomes COMPLETED or PAUSED says so without a reload. Both fail on the old code. Dashboard: 747 tests pass.</li></ul>
 <h2>2026-12-24 - NAME-SOUNDS</h2>
 <ul><li>New: <code>test_suffix_in_slot.py</code>, <code>docs/test-tree/name-sounds.md</code>, and cases in the trim, joint, gate, template and candidate tests. Six of them fail on the old code.</li><li>Changed: the "ji stays outside the slot" test now runs with the suffix switched off, and the click test puts its click at the new place of the joint.</li><li>Mac test: 12 of 12 names finished. Whisper hears the first sound of Satish, Vikram and Priyanka right (all three were wrong before); no template "जी" is left after Om, Kabir, Meera and Raj. Fatima is still heard with a "p" and S. K. as "Sake". One run, judged by Whisper and sound levels, not by ear.</li></ul>
 <h2>2026-12-23 - V1-POLISH</h2>

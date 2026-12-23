@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import shutil
 import subprocess
 import sys
@@ -223,3 +224,20 @@ def test_assemble_video_with_missing_frames_is_a_local_ai_error(tmp_path: Path) 
     empty.mkdir()
     with pytest.raises(LocalAiError):
         support.assemble_video(empty, 5, clip, tmp_path / "out.mp4")
+
+
+def test_prefix_returns_what_is_known_even_when_too_short(tmp_path: Path) -> None:
+    support.LandmarkCache(tmp_path).put("k", [BOX, BOX])
+    cache = support.LandmarkCache(tmp_path)  # read back from disk
+    assert cache.prefix("k", 5) == [BOX, BOX]
+    assert cache.prefix("k", 1) == [BOX]
+    assert cache.prefix("other", 5) == []
+
+
+def test_timed_logs_the_step_and_its_duration(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+    with pytest.raises(RuntimeError), support.timed("lipsync.faces"):
+        raise RuntimeError("boom")
+    record = caplog.records[-1]
+    assert record.context["stage"] == "lipsync.faces"  # type: ignore[attr-defined]
+    assert record.context["duration_ms"] >= 0  # type: ignore[attr-defined]

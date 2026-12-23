@@ -71,7 +71,7 @@ class Settings(BaseSettings):
     max_retries: int = Field(default=1, ge=0)
 
     # Worker
-    label_style: Literal["bubble", "band"] = "bubble"  # DD-32
+    label_style: Literal["none", "bubble", "band"] = "none"  # DD-32, DD-60
     label_band_share: float = Field(default=0.10, ge=0.10, le=0.5)  # C2: at least 10 %
     queue_name: str = Field(default="vidgen", min_length=1)
     providers_file: Path | None = None  # TOML registry of render providers; none = one default

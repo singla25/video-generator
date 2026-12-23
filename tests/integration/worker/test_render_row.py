@@ -141,13 +141,15 @@ def test_the_label_band_share_comes_from_the_render_config(make_world: WorldFact
     assert world.labels.sizes == [(320, 48)]
 
 
-def test_metadata_has_creator_date_and_batch_id_only(world: World) -> None:
+def test_metadata_has_creator_date_batch_id_and_the_ai_mark_only(world: World) -> None:
     """TT-AC10-P4, E6 (C3): no personal data."""
     render(world)
     assert world.encoder.calls[0].metadata == {
         "creator_entity": CREATOR,
         "generated_on": "2026-10-18",
         "batch_id": str(world.batch_id),
+        "ai_generated": "true",
+        "comment": "AI-generated: cloned voice and lip sync",
     }
 
 

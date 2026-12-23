@@ -26,6 +26,7 @@ AUDIO_CODEC = "aac"
 AUDIO_BITRATE = "128k"
 CROSSFADE_CURVE = "qsin"  # equal-power fade: no dip in level at the joint
 LABEL_INPUT = "2:v"
+PLAIN_PIX_FMTS = ("yuv420p", "yuvj420p")
 REQUIRED_METADATA = ("creator_entity", "generated_on", "batch_id")
 MAX_METADATA_CHARS = 1024
 
@@ -135,7 +136,10 @@ def video_graph(facts: TemplateFacts, slot: tuple[float, float], plan: TimingPla
         base = ";".join([split, *trims, join])
     else:
         base = f"[0:v]fps={facts.fps}[base]"
-    overlay = f"[base][{LABEL_INPUT}]overlay=0:0:format=auto,format={facts.pix_fmt}[vout]"
+    # format=auto converts every full frame to draw a small badge (about 4x slower), so it is
+    # only used when the default 4:2:0 blend would lose precision the template has.
+    blend = "" if facts.pix_fmt in PLAIN_PIX_FMTS else ":format=auto"
+    overlay = f"[base][{LABEL_INPUT}]overlay=0:0{blend},format={facts.pix_fmt}[vout]"
     return f"{base};{overlay}"
 
 

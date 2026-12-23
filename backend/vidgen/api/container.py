@@ -21,6 +21,7 @@ from vidgen.infrastructure.db.uow import SqlUnitOfWork, get_engine, uow_factory
 from vidgen.infrastructure.fakes import FakeSpeechToText
 from vidgen.infrastructure.ffmpeg.probe import FfprobeVideoProbe
 from vidgen.infrastructure.local_ai.factory import build_ai_adapters
+from vidgen.infrastructure.local_ai.releasing import ReleasingTransliterator
 from vidgen.infrastructure.modal_ai.factory import build_modal_adapters
 from vidgen.infrastructure.provider_registry import load_registry
 from vidgen.infrastructure.queue.dramatiq_queue import DramatiqJobQueue
@@ -210,7 +211,7 @@ def build_container(settings: Settings, deps: AppDeps) -> Container:
             max_sheet_rows=settings.max_sheet_rows,
             max_name_graphemes=settings.max_name_graphemes,
             retention_days=settings.retention_days,
-            transliterator=ai.transliterator,
+            transliterator=ReleasingTransliterator(ai.transliterator),
             require_spelling=settings.ai_mode == "local",
             stage_reporter=deps.stage_reporter or default_stage_reporter(settings),
             providers=registry,

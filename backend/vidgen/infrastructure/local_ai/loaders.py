@@ -194,10 +194,13 @@ class _MuseTalkModel:
                 frames_dir.mkdir()
                 blended.mkdir()
                 with self._torch.no_grad():
-                    chunks = self._whisper_chunks(audio)
+                    with support.timed("lipsync.audio"):
+                        chunks = self._whisper_chunks(audio)
                     paths = support.extract_frames(video, frames_dir, len(chunks), start_s=start_s)
-                    self._blend(cache_key, paths, chunks, blended)
-                support.assemble_video(blended, len(chunks), video, out, start_s=start_s)
+                    with support.timed("lipsync.mouth"):  # includes lipsync.faces
+                        self._blend(cache_key, paths, chunks, blended)
+                with support.timed("lipsync.write"):
+                    support.assemble_video(blended, len(chunks), video, out, start_s=start_s)
         finally:
             self._release_memory()
 
@@ -214,23 +217,14 @@ class _MuseTalkModel:
             audio_padding_length_right=MUSETALK_AUDIO_PAD,
         )
 
-    def _boxes_and_frames(self, cache_key: str, paths: list[Path]) -> tuple[list[Any], list[Any]]:
-        """Face boxes (cached per ``cache_key``, the slow part) and the decoded frames."""
-        names = [str(p) for p in paths]
-        cached = self._cache.get(cache_key, len(paths))
-        if cached is not None:
-            return list(cached), self._pre.read_imgs(names)
-        boxes, frames = self._pre.get_landmark_and_bbox(names, 0)
-        self._cache.put(cache_key, [(int(b[0]), int(b[1]), int(b[2]), int(b[3])) for b in boxes])
-        return boxes, frames
-
     def _blend(self, cache_key: str, paths: list[Path], chunks: Any, blended: Path) -> None:
         """Generate the mouth for every audio chunk and paste it back into the frames."""
         import cv2  # type: ignore[import-not-found,unused-ignore]
         import numpy as np  # type: ignore[import-not-found,unused-ignore]
 
         placeholder = tuple(self._pre.coord_placeholder)
-        boxes, frames = self._boxes_and_frames(cache_key, paths)
+        with support.timed("lipsync.faces"):
+            boxes, frames = support.boxes_and_frames(self._cache, self._pre, cache_key, paths)
         latents = []
         for box, frame in zip(boxes, frames, strict=False):
             if tuple(box) == placeholder:

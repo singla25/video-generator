@@ -1,4 +1,4 @@
-"""The ``label_style`` setting: bubble (default) or band (DD-32). LS-S-*."""
+"""The ``label_style`` setting: none (default, DD-60), bubble or band (DD-32). LS-S-*."""
 
 from __future__ import annotations
 
@@ -24,14 +24,14 @@ def build(**overrides: Any) -> Settings:
     return Settings(**values)
 
 
-def test_label_style_defaults_to_bubble(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_label_style_defaults_to_no_visible_label(monkeypatch: pytest.MonkeyPatch) -> None:
     """LS-S-P1."""
     monkeypatch.delenv("VIDGEN_LABEL_STYLE", raising=False)
-    assert build().label_style == "bubble"
+    assert build().label_style == "none"
 
 
-@pytest.mark.parametrize("value", ["bubble", "band"])
-def test_label_style_accepts_bubble_and_band(value: str) -> None:
+@pytest.mark.parametrize("value", ["none", "bubble", "band"])
+def test_label_style_accepts_each_style(value: str) -> None:
     """LS-S-P2."""
     assert build(label_style=value).label_style == value
 
@@ -42,9 +42,9 @@ def test_label_style_reads_the_environment_variable(monkeypatch: pytest.MonkeyPa
     assert build().label_style == "band"
 
 
-@pytest.mark.parametrize("value", ["", "BAND", "Bubble", " band", "bar", "none", "stripe"])
+@pytest.mark.parametrize("value", ["", "BAND", "Bubble", " band", "bar", "None", "stripe"])
 def test_label_style_rejects_anything_else(value: str) -> None:
-    """LS-S-N1: no silent fallback for a typo (the label is a legal disclosure)."""
+    """LS-S-N1: no silent fallback for a typo (a typo must not drop a wanted label)."""
     with pytest.raises(ValidationError, match="label_style"):
         build(label_style=value)
 

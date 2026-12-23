@@ -14,11 +14,15 @@ import math
 import os
 import subprocess
 import threading
-from contextlib import suppress
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from fractions import Fraction
 from pathlib import Path
+from typing import Any
 
 from vidgen.infrastructure.local_ai.errors import LocalAiError
+from vidgen.logging import log_event
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +35,17 @@ TOOL_TIMEOUT_S = 600.0
 CRF = "18"
 STDERR_TAIL_CHARS = 300
 CACHE_DIR_NAME = "landmark_cache"
+
+
+@contextmanager
+def timed(step: str) -> Iterator[None]:
+    """Log how long a lip sync step took, also when it fails."""
+    started = time.perf_counter()
+    try:
+        yield
+    finally:
+        duration_ms = round((time.perf_counter() - started) * 1000, 1)
+        log_event(logger, "stage finished", stage=step, duration_ms=duration_ms)
 
 
 def run_tool(command: list[str]) -> str:
@@ -196,10 +211,15 @@ class LandmarkCache:
 
     def get(self, key: str, count: int) -> list[Box] | None:
         """The first ``count`` boxes for ``key``, or ``None`` if fewer are cached."""
+        boxes = self.prefix(key, count)
+        return boxes if len(boxes) == count else None
+
+    def prefix(self, key: str, count: int) -> list[Box]:
+        """Up to ``count`` cached boxes from the first frame on; empty if nothing is known."""
         with self._lock:
             boxes = self._memory.get(key) or self._read(key)
-            if boxes is None or len(boxes) < count:
-                return None
+            if boxes is None:
+                return []
             self._memory[key] = boxes
             return boxes[:count]
 
@@ -227,3 +247,23 @@ class LandmarkCache:
         except (FileNotFoundError, ValueError, TypeError):
             logger.info("landmark cache miss", extra={"cached": False})
             return None
+
+
+def boxes_and_frames(
+    cache: LandmarkCache, preprocessing: Any, key: str, paths: list[Path]
+) -> tuple[list[Any], list[Any]]:
+    """Face boxes and decoded frames; only frames without a cached box are searched.
+
+    The search is the slow part (CPU, seconds per frame) and treats every frame on its own, so a
+    longer name than any before pays for its extra frames only.
+    """
+    names = [str(p) for p in paths]
+    known = cache.prefix(key, len(names))
+    if len(known) == len(names):
+        return list(known), preprocessing.read_imgs(names)
+    found, frames = preprocessing.get_landmark_and_bbox(names[len(known) :], 0)
+    boxes = known + [(int(b[0]), int(b[1]), int(b[2]), int(b[3])) for b in found]
+    cache.put(key, boxes)
+    if known:
+        frames = preprocessing.read_imgs(names[: len(known)]) + frames
+    return boxes, frames

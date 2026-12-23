@@ -2,6 +2,11 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - VOICE-TAKES (approved by the Admin: "Better voice and mouth")
+- In local mode each name is spoken 3 times (`VIDGEN_VOICE_TAKES`, 1 to 5; 1 switches it off) and Whisper picks the clearest take: closest to the name first, then most certain. New `local_ai/takes.py` wraps the voice adapter. Failed or empty takes are skipped; a listener that fails never fails a row. Only scores are logged.
+- Tests: `tests/unit/ai_local/test_best_of_takes.py`. No migration, no dependency.
+- Open: time and memory are not measured on the Mac (Whisper now stays loaded beside the lip sync), and nobody has listened to the result yet.
+
 ## 2026-12-22 - G8 step 1: the face parser is no longer used
 - Real renders already blend with `composite_mouth`; MuseTalk's face parser (BiSeNet, not cleared for commercial use) was loaded but never used on real frames. It is no longer imported, loaded or downloaded. The S3FD/FAN face detector is still to be replaced.
 

@@ -87,6 +87,19 @@ def test_a_soft_first_consonant_is_kept() -> None:
     assert seconds_of(trim_to_first_utterance(audio, RATE)) == pytest.approx(0.53, abs=0.021)
 
 
+@pytest.mark.parametrize("gap_s", [0.04, 0.08])
+def test_a_first_consonant_with_a_short_gap_after_it_is_kept(gap_s: float) -> None:
+    """The "s" of "Sneha": a soft hiss, a gap of 40 to 80 ms, then the "n"."""
+    audio = array.array("h", silence(0.2) + tone(0.1, 400) + silence(gap_s) + tone(0.4, 8000))
+    seconds = seconds_of(trim_to_first_utterance(audio, RATE))
+    assert seconds == pytest.approx(0.53 + gap_s, abs=0.021)
+
+
+def test_a_soft_sound_well_before_the_name_is_still_removed() -> None:
+    audio = array.array("h", tone(0.1, 400) + silence(0.14) + tone(0.4, 8000))
+    assert seconds_of(trim_to_first_utterance(audio, RATE)) == pytest.approx(0.43, abs=0.021)
+
+
 def test_faint_noise_before_the_name_is_still_removed() -> None:
     audio = array.array("h", tone(0.5, 80) + tone(0.4, 8000))  # 1 % of the loudest part
     assert seconds_of(trim_to_first_utterance(audio, RATE)) == pytest.approx(0.43, abs=0.021)

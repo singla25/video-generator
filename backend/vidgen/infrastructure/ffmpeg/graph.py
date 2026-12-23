@@ -7,7 +7,7 @@ Audio layout (template time ``t``; slot = [start, end]):
   head   = template[0, start + cf]            kept as is
   region = new name, stretched, padded         replaces [start, end + absorbed + extension + gap]
   tail   = template[end + absorbed - cf, T]    keeps its place, shifted by extension + gap
-Video: the slot is slowed by the extension and its last frame is held for the gap (DD-34).
+Video: the slot is slowed by the extension; the frame after the name is held for the gap (DD-34).
 Head/region and region/tail are joined with a crossfade of ``cf`` seconds.
 """
 
@@ -102,33 +102,36 @@ def audio_graph(
     return ";".join(parts)
 
 
-def _video_segments(
-    facts: TemplateFacts, slot: tuple[float, float], extension_s: float, gap_s: float
-) -> list[str]:
+def _video_segments(facts: TemplateFacts, slot: tuple[float, float], plan: TimingPlan) -> list[str]:
     """Trim expressions for the template video, with the slot slowed by the extension (D-11).
 
-    The slot's last frame is cloned for ``gap_s`` seconds after the slow-down (DD-34).
+    A name longer than the slot goes on into the pause after it, so that part of the video plays
+    before the last frame is cloned for ``gap_s`` seconds (DD-34). Holding at the slot's end
+    would freeze the mouth while the name is still being said.
     """
     start, end = slot
-    slow = (end - start + extension_s) / (end - start)
+    slow = (end - start + plan.extension_s) / (end - start)
+    # Without a hold there is nothing to place, so the pause stays part of the tail.
+    resume = min(tail_start(slot, plan), facts.duration_s) if plan.gap_s > EPSILON_S else end
     segments: list[str] = []
     if start > EPSILON_S:
         segments.append(f"trim=end={seconds(start)},setpts=PTS-STARTPTS")
-    slot_segment = (
+    segments.append(
         f"trim=start={seconds(start)}:end={seconds(end)},setpts=(PTS-STARTPTS)*{slow:.6f}"
     )
-    if gap_s > EPSILON_S:
-        slot_segment += f",tpad=stop_mode=clone:stop_duration={seconds(gap_s)}"
-    segments.append(slot_segment)
-    if end < facts.duration_s - EPSILON_S:
-        segments.append(f"trim=start={seconds(end)},setpts=PTS-STARTPTS")
+    if resume > end + EPSILON_S:
+        segments.append(f"trim=start={seconds(end)}:end={seconds(resume)},setpts=PTS-STARTPTS")
+    if plan.gap_s > EPSILON_S:
+        segments[-1] += f",tpad=stop_mode=clone:stop_duration={seconds(plan.gap_s)}"
+    if resume < facts.duration_s - EPSILON_S:
+        segments.append(f"trim=start={seconds(resume)},setpts=PTS-STARTPTS")
     return segments
 
 
 def video_graph(facts: TemplateFacts, slot: tuple[float, float], plan: TimingPlan) -> str:
     """Filter graph producing ``[vout]``: optional slow-down and hold, fps, label overlay."""
     if plan.extension_s > EPSILON_S or plan.gap_s > EPSILON_S:
-        segments = _video_segments(facts, slot, plan.extension_s, plan.gap_s)
+        segments = _video_segments(facts, slot, plan)
         names = [f"[s{i}]" for i in range(len(segments))]
         split = f"[0:v]split={len(segments)}" + "".join(f"[i{i}]" for i in range(len(segments)))
         trims = [f"[i{i}]{seg}{names[i]}" for i, seg in enumerate(segments)]

@@ -360,3 +360,6 @@ Newest first. One entry per task.
 
 ## 2026-12-23 (PR 83 follow-up)
 - Merged main (PR 82); higher quality lip sync limited to demo batches; time estimates split by lip sync quality. Tests: tests/integration/api/test_lipsync_quality_api.py.
+
+## 2026-12-23 (mouth freeze)
+- The name-gap frame hold now comes after the name, not at the slot end, so a long name no longer freezes the mouth mid-word. Changed one test in test_ffmpeg_graph_gap.py that expected the old position; added one.

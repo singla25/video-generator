@@ -106,14 +106,19 @@ def test_video_graph_with_gap_uses_the_split_and_concat_branch() -> None:
     assert "concat=n=3" in graph
 
 
-def test_video_graph_with_gap_and_extension_has_slow_down_and_hold_in_the_slot() -> None:
-    """DD-34: the slot segment carries both the 1.5x slow-down and the hold, in that order."""
+def test_the_hold_comes_after_the_name_not_at_the_slot_end() -> None:
+    """A name running 0.6 s into the pause keeps the mouth moving; the hold follows it."""
     graph = video_graph(facts(), SLOT, extended_gap())
-    assert (
-        "trim=start=1.000000:end=2.000000,setpts=(PTS-STARTPTS)*1.500000,"
-        "tpad=stop_mode=clone:stop_duration=0.250000"
-    ) in graph
+    assert "trim=start=1.000000:end=2.000000,setpts=(PTS-STARTPTS)*1.500000[s1]" in graph
+    assert f"trim=start=2.000000:end=2.600000,setpts=PTS-STARTPTS,{HOLD}[s2]" in graph
+    assert "trim=start=2.600000,setpts=PTS-STARTPTS[s3]" in graph
     assert graph.count("tpad") == 1
+
+
+def test_a_pause_running_to_the_end_of_the_video_leaves_no_empty_tail() -> None:
+    graph = video_graph(facts(), (3.0, 3.8), extended_gap())
+    assert f"trim=start=3.800000:end=4.000000,setpts=PTS-STARTPTS,{HOLD}[s2]" in graph
+    assert "concat=n=3" in graph
 
 
 def test_video_graph_without_gap_has_no_hold() -> None:

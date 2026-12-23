@@ -68,6 +68,14 @@ class FfmpegVideoEncoder:
             run_tool([*command, str(temp)], self._timeout)
             os.link(temp, out)  # raises FileExistsError instead of overwriting
 
+    def stretch_audio(self, audio: Path, factor: float, out: Path) -> None:
+        """Write ``audio`` sped up to ``factor`` times its length, as ``render`` does."""
+        command = [
+            self._ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y",
+            "-i", str(audio), "-filter:a", f"atempo={1.0 / factor:.6f}", str(out),
+        ]  # fmt: skip
+        run_tool(command, self._timeout)
+
     def _check_stretch(self, plan: TimingPlan) -> None:
         """Refuse a plan that stretches speech by more than the allowed ratio (R3.5)."""
         if abs(plan.stretch_factor - 1.0) > self._max_stretch + graph.EPSILON_S:

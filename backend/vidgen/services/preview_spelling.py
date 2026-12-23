@@ -25,19 +25,20 @@ class PreviewSpeller:
         store: SpellingStore,
         transliterator: Transliterator,
         script: str,
-        make_room: Callable[[], None],
+        make_room: Callable[[], None] | None = None,
     ) -> None:
         self._store = store
         self._translit = transliterator
         self._script = script
-        self._make_room = make_room  # unload the voice and lip sync models
+        self._make_room = make_room  # for a transliterator that always loads a model
 
     def __call__(self, job: RowJob) -> RowJob:
         """The job with a stored spelling; the model is unloaded again before rendering."""
         if job.spoken_name:
             return job
         try:
-            self._make_room()
+            if self._make_room is not None:
+                self._make_room()
             spoken = self._translit.transliterate(job.name, self._script).strip()
             if spoken and self._store.set_spoken_name(job.row_id, spoken):
                 return replace(job, spoken_name=spoken)

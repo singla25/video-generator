@@ -274,7 +274,7 @@ class RowRenderer:
         plans = [slot_plan(slot, seconds, self._config) for slot in slots]
         with run.stage("lipsync"):
             lipsync = lipsync_for(job.lipsync_quality, self._lipsync, self._lipsync_high)
-            synced = lip_sync_slots(lipsync, template, speech, slots, folder)
+            synced = lip_sync_slots(lipsync, template, speech, slots, folder, plans, self._encoder)
         label = folder / "label.png"
         height = job.template.height
         if self._config.label_style == "band":

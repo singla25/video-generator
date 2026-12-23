@@ -99,7 +99,7 @@ def test_local_medium_uses_whisper_medium_folder(tmp_path: Path) -> None:
 
 
 def test_other_adapters_keep_their_folders(tmp_path: Path) -> None:
-    settings = make_settings(tmp_path, ai_mode="local", whisper_size="medium")
+    settings = make_settings(tmp_path, ai_mode="local", whisper_size="medium", voice_takes=1)
     adapters = build_ai_adapters(settings)
     assert adapters.voice._model._weights_dir == settings.local_ai_weights_dir / "chatterbox"
 

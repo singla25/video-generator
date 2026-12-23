@@ -19,9 +19,11 @@ from vidgen.infrastructure.queue.dramatiq_queue import (
     PREVIEW_ACTOR_NAME,
     ROW_ACTOR_NAME,
     SPELLING_ACTOR_NAME,
+    VOICES_ACTOR_NAME,
     forget_job,
 )
 from vidgen.services.render_row import RowOutcome, RowRenderer
+from vidgen.services.speech_cache import VoicesFirst
 from vidgen.services.spelling_filler import SpellingFiller
 
 if TYPE_CHECKING:
@@ -59,6 +61,7 @@ class WorkerActors:
     render_row: Actor[..., None]
     render_preview: Actor[..., None]
     spell_rows: Actor[..., None] | None = None
+    speak_rows: Actor[..., None] | None = None
 
 
 def register_actors(
@@ -66,8 +69,9 @@ def register_actors(
     renderer: RowRenderer,
     config: WorkerConfig,
     spelling_filler: SpellingFiller | None = None,
+    voices: VoicesFirst | None = None,
 ) -> WorkerActors:
-    """Register the row and preview actors (and the spelling actor, given a filler)."""
+    """Register the row and preview actors (and the spelling and voice actors, when given)."""
     options = {
         "max_retries": config.max_retries,
         "min_backoff": config.retry_delay_ms,
@@ -119,7 +123,22 @@ def register_actors(
             priority=0,
             options={"max_retries": 0, "time_limit": config.time_limit_ms * 6},
         )
-    return WorkerActors(row_actor, preview_actor, spell_actor)
+    voices_actor = None
+    if voices is not None:
+        speaker = voices
+
+        def voices_job(batch_id: str, row_ids: list[str]) -> None:
+            speaker.speak_rows(UUID(batch_id), [UUID(row_id) for row_id in row_ids])
+
+        voices_actor = Actor(
+            voices_job,
+            broker=broker,
+            actor_name=VOICES_ACTOR_NAME,
+            queue_name=config.queue_name,
+            priority=0,
+            options={"max_retries": 0, "time_limit": config.time_limit_ms * 2},
+        )
+    return WorkerActors(row_actor, preview_actor, spell_actor, voices_actor)
 
 
 def _again(

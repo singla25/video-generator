@@ -142,6 +142,15 @@ test('TT-UI-E2E-P2c wizard: sheet, mapping with invalid rows, preview, approval,
     /^\d{4}-\d{2}-\d{2}-\d+$/,
   );
   await shot(page, 'dd37-wizard-count');
+  // Listen first: the worker speaks the waiting names; the preview row is left out.
+  await page.getByRole('button', { name: 'Check and listen to the names' }).click();
+  await page.getByRole('button', { name: 'Listen to these names' }).click();
+  await expect(page.getByText('2 of 2 can be played.')).toBeVisible({ timeout: 60_000 });
+  const audio = page.waitForResponse((r) => r.url().endsWith('/voice'));
+  await page.getByRole('button', { name: 'Play Chand Test', exact: true }).click();
+  expect((await audio).headers()['content-type']).toBe('audio/wav');
+  await expect(page.getByRole('alert')).toBeHidden();
+  await shot(page, 'wizard-listen');
   const second = await page.context().newPage();
   await second.setViewportSize({ width: 1440, height: 900 });
   await second.goto('/batches/running');

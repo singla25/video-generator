@@ -104,6 +104,7 @@ class FakeJobQueue:
         self.previews: list[tuple[UUID, UUID]] = []
         self.rows: list[tuple[UUID, UUID]] = []
         self.spellings: list[UUID] = []  # BL-11: one entry per queued spelling job
+        self.voices: list[tuple[UUID, list[UUID]]] = []  # one entry per queued voice job
         self.fail_spellings: Exception | None = None  # raise from enqueue_spellings (queue down)
         self.live: set[UUID] = set()  # rows with a queued job until mark_done()
         # (kind, batch id, row id, queue name or None) for the render-providers routing tests
@@ -128,6 +129,10 @@ class FakeJobQueue:
         if self.fail_spellings is not None:
             raise self.fail_spellings
         self.spellings.append(batch_id)
+
+    def enqueue_voices(self, batch_id: UUID, row_ids: list[UUID]) -> None:
+        """Record a job that speaks the given rows."""
+        self.voices.append((batch_id, row_ids))
 
     def queues_used(self, kind: str = "row") -> set[str | None]:
         """Queue names that received jobs of ``kind`` ("row" or "preview")."""

@@ -71,6 +71,7 @@ API_MESSAGES: Mapping[str, str] = {
     PREVIEW_ROW_SPELLING: "Confirm this row's spelling in the preview.",
     ROW_BUSY: "This row's video is being made right now. Try again in a moment.",
     ROW_ID_TAKEN: "Another row in this batch already has this ID.",
+    StateConflictError.VOICES_UNAVAILABLE: "Names can only be heard first on this computer.",
     TEMPLATE_NAME_TAKEN: "Another template already has this name.",
     TEMPLATE_CHANGED: (
         "The template's name slot changed after this batch was approved. "

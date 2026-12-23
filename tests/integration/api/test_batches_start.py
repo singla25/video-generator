@@ -25,6 +25,7 @@ from tests.integration.api.batch_helpers import (
 from tests.integration.api.conftest import Env
 from tests.integration.api.helpers import audit_actions, confirm_slot, set_slot
 from vidgen.domain.codes import FailureCode
+from vidgen.services.batch_queries import failure_message
 
 UNKNOWN_ID = "00000000-0000-4000-8000-000000000000"
 
@@ -148,7 +149,9 @@ def test_failed_preview_blocks_start_and_can_be_requested_again(env: Env) -> Non
     batch_id = new_batch(env)
     post_action(env, batch_id, "preview")
     env.app.state.container.batches.preview_failed(UUID(batch_id), FailureCode.TTS_FAILED)
-    assert get_batch(env, batch_id)["preview"]["status"] == "FAILED"
+    preview = get_batch(env, batch_id)["preview"]
+    assert preview["status"] == "FAILED"
+    assert preview["message"] == failure_message(FailureCode.TTS_FAILED.value)
     assert start(env, batch_id).status_code == 409
     assert post_action(env, batch_id, "preview").status_code == 202
     assert len(env.queue.previews) == 2

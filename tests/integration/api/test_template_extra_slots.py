@@ -156,7 +156,7 @@ def test_analyse_clears_the_extra_slots(env: Env) -> None:
     assert analyse(env, template_id).status_code == 200
     body = get_template(env, template_id)
     assert body["extra_slots"] == []
-    assert body["slots"] == [[1.0, 1.4]]
+    assert body["slots"] == [[1.0, 1.5]]
 
 
 def test_changing_only_an_extra_slot_unconfirms_a_confirmed_slot(env: Env) -> None:

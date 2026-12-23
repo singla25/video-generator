@@ -2,6 +2,9 @@
 
 Newest first. One entry per task.
 
+## 2026-12-24 - BATCH-PAGE-STATUS
+- New in `batch-detail.test.tsx`: a running batch that becomes COMPLETED or PAUSED says so without a reload. Both fail on the old code. Dashboard: 747 tests pass.
+
 ## 2026-12-24 - NAME-SOUNDS
 - New: `test_suffix_in_slot.py`, `docs/test-tree/name-sounds.md`, and cases in the trim, joint, gate, template and candidate tests. Six of them fail on the old code.
 - Changed: the "ji stays outside the slot" test now runs with the suffix switched off, and the click test puts its click at the new place of the joint.

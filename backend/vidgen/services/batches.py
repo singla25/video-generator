@@ -8,6 +8,7 @@ from typing import BinaryIO
 from uuid import UUID
 
 from vidgen.domain.codes import FailureCode
+from vidgen.domain.lipsync_quality import LipSyncQuality
 from vidgen.domain.providers import DataClass
 from vidgen.domain.status import BatchListView
 from vidgen.ports.batches import DayStat, RowView
@@ -45,9 +46,10 @@ class BatchService:
         template_id: UUID,
         request: MappingRequest,
         data_class: DataClass = DataClass.REAL,
+        lipsync_quality: LipSyncQuality = LipSyncQuality.STANDARD,
     ) -> BatchView:
         """Validate a sheet and create a draft batch of the declared data class."""
-        return self._create.create(sheet, template_id, request, data_class)
+        return self._create.create(sheet, template_id, request, data_class, lipsync_quality)
 
     def change_mapping(self, batch_id: UUID, request: MappingRequest) -> BatchView:
         """Re-read the stored sheet with other columns."""

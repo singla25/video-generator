@@ -70,6 +70,8 @@ def system_status(request: Request) -> dict[str, Any]:
         "ai_mode": app.settings.ai_mode,
         "spoken_suffix": _spoken_suffix(app.settings.spoken_suffix),
     }
+    if app.settings.lipsync_high_available:  # left out where only the standard one exists
+        body["lipsync_high_available"] = True
     if app.schema is not None:  # no check configured: the key is left out
         body["schema"] = schema
     return body

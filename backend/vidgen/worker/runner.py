@@ -121,6 +121,7 @@ def build_renderer(
         storage=LocalStorage(settings.storage_root),
         voice=ai.voice,
         lipsync=ai.lipsync,
+        lipsync_high=getattr(ai, "lipsync_high", None),
         encoder=FfmpegVideoEncoder(
             ffmpeg_path=FFMPEG,
             timeout_seconds=settings.row_timeout_seconds,

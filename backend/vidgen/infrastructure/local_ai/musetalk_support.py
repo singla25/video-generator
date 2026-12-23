@@ -33,6 +33,7 @@ CACHE_VERSION = "v1"  # bump when the cropping logic changes
 FINGERPRINT_CHUNK = 1 << 20
 TOOL_TIMEOUT_S = 600.0
 CRF = "18"
+FRAME_EPSILON = 1e-6  # a time this close to a frame time counts as that frame
 STDERR_TAIL_CHARS = 300
 CACHE_DIR_NAME = "landmark_cache"
 
@@ -48,7 +49,7 @@ def timed(step: str) -> Iterator[None]:
         log_event(logger, "stage finished", stage=step, duration_ms=duration_ms)
 
 
-def run_tool(command: list[str]) -> str:
+def run_tool(command: list[str], env: dict[str, str] | None = None) -> str:
     """Run an ffmpeg-family command; raise ``LocalAiError`` with a short tail on failure."""
     try:
         done = subprocess.run(  # noqa: S603 - fixed argument list, no shell
@@ -58,6 +59,7 @@ def run_tool(command: list[str]) -> str:
             check=True,
             timeout=TOOL_TIMEOUT_S,
             stdin=subprocess.DEVNULL,
+            env=env,
         )
     except subprocess.CalledProcessError as exc:
         raise LocalAiError(f"{command[0]} failed: {exc.stderr[-STDERR_TAIL_CHARS:]}") from exc
@@ -145,17 +147,9 @@ def assemble_video(
     """
     head_s = frame_count / MUSETALK_FPS
     native = video_fps(video)
-    if start_s == 0.0:
-        graph = (
-            f"[0:v]fps={native},setsar=1,format=yuv420p[a];"
-            f"[1:v]trim=start={head_s:.6f},setpts=PTS-STARTPTS,setsar=1,format=yuv420p[b];"
-            "[a][b]concat=n=2:v=1:a=0[v]"
-        )
-        limit: list[str] = []
-    else:
-        duration = video_duration(video)
-        graph = _splice_graph(native, start_s, head_s, duration)
-        limit = ["-t", f"{duration:.6f}"]
+    duration = video_duration(video)
+    graph = _splice_graph(native, start_s, head_s, duration)
+    limit = [] if start_s == 0.0 else ["-t", f"{duration:.6f}"]
     command = [
         ffmpeg, "-v", "error", "-y", "-framerate", str(MUSETALK_FPS),
         "-i", str(blended_dir / "%08d.png"), "-i", str(video),
@@ -169,22 +163,33 @@ def assemble_video(
 def _splice_graph(native: float, start_s: float, head_s: float, duration: float) -> str:
     """Filter graph: original 0..start_s, blended frames, original from start_s + head_s.
 
-    The last segment is left out when the blended frames already reach the end, so no empty
-    stream reaches ``concat`` and no split output is left unconnected.
+    The joins are counted in whole frames of the template: cutting by time on each side lost a
+    frame when the lengths did not fall on frame times, and the picture then ran ahead of the
+    sound. A segment with no frames is left out, so no empty stream reaches ``concat``.
     """
-    tail_start = start_s + head_s
-    mid = f"[0:v]fps={native},setsar=1,format=yuv420p[mid];"
-    if tail_start >= duration:
-        head = f"[1:v]trim=end={start_s:.6f},setpts=PTS-STARTPTS,setsar=1,format=yuv420p[head];"
-        return head + mid + "[head][mid]concat=n=2:v=1:a=0[v]"
-    head = (
-        "[1:v]split=2[src_head][src_tail];"
-        f"[src_head]trim=end={start_s:.6f},setpts=PTS-STARTPTS,setsar=1,format=yuv420p[head];"
+    total = round(duration * native)
+    first = min(math.ceil(start_s * native - FRAME_EPSILON), total)
+    after = max(first + 1, round((start_s + head_s) * native))
+    plain = "setpts=PTS-STARTPTS,setsar=1,format=yuv420p"
+    # the last blended frame is repeated if rounding leaves the segment one frame short
+    mid = (
+        f"[0:v]fps={native},tpad=stop_mode=clone:stop_duration={1 / native:.6f},"
+        f"trim=end_frame={after - first},{plain}[mid];"
     )
-    tail = (
-        f"[src_tail]trim=start={tail_start:.6f},setpts=PTS-STARTPTS,setsar=1,format=yuv420p[tail];"
-    )
-    return head + mid + tail + "[head][mid][tail]concat=n=3:v=1:a=0[v]"
+    cuts = []
+    if first > 0:
+        cuts.append(("head", f"trim=end_frame={first}"))
+    if after < total:
+        cuts.append(("tail", f"trim=start_frame={after}"))
+    if not cuts:
+        return mid + "[mid]null[v]"
+    sources = "".join(f"[src_{name}]" for name, _ in cuts)
+    split = f"[1:v]fps={native},split={len(cuts)}{sources};"
+    parts = "".join(f"[src_{name}]{cut},{plain}[{name}];" for name, cut in cuts)
+    names = [name for name, _ in cuts]
+    order = [n for n in ("head",) if n in names] + ["mid"] + [n for n in ("tail",) if n in names]
+    joined = "".join(f"[{name}]" for name in order)
+    return f"{split}{parts}{mid}{joined}concat=n={len(order)}:v=1:a=0[v]"
 
 
 def video_fingerprint(video: Path) -> str:

@@ -101,6 +101,7 @@ def to_record(row: Batch, cipher: AesGcmCipher) -> BatchRecord:
         mapping=None if mapping is None else MappingRecord(**mapping),
         provider_id=row.provider_id,
         data_class=row.data_class,
+        lipsync_quality=row.lipsync_quality,
         title=row.title,
         paused_at=(
             datetime.fromisoformat(document["paused_at"]) if document.get("paused_at") else None
@@ -136,5 +137,6 @@ def apply_to_row(row: Batch, batch: BatchRecord, cipher: AesGcmCipher) -> None:
     row.finished_at = batch.finished_at
     row.provider_id = batch.provider_id
     row.data_class = batch.data_class
+    row.lipsync_quality = batch.lipsync_quality
     row.title = batch.title
     row.column_mapping = to_document(batch, cipher)

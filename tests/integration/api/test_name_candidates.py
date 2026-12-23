@@ -40,7 +40,7 @@ def test_devanagari_word_for_a_roman_name_is_found(env: Env) -> None:
 
 def test_exact_match_still_works(env: Env) -> None:
     body = run(env, [krishan_at(2.0)])
-    assert body["slot"] == {"start_s": 2.0, "end_s": 2.4}
+    assert body["slot"] == {"start_s": 2.0, "end_s": 2.5}
     assert body["candidates"] == []
 
 

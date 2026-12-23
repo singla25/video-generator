@@ -16,7 +16,7 @@ from uuid import UUID, uuid4
 
 from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.domain.name_match import NameMatch, ScoredWord, select_name_slot
-from vidgen.domain.slot_match import Slot, validate_slot, validate_slots
+from vidgen.domain.slot_match import Slot, padded_end, validate_slot, validate_slots
 from vidgen.ports import Clock, SpeechToText, Storage, TemplateRecord, UnitOfWork, VideoProbe
 from vidgen.services.audit import ACTOR_ADMIN, UowFactory
 from vidgen.services.errors import (
@@ -202,7 +202,8 @@ class TemplateService:
                 template.slot_source = template.slot_confidence = None
                 template.slot_error = FailureCode.SLOT_NOT_FOUND.value
             else:
-                template.slot_start_s, template.slot_end_s = found.start_s, found.end_s
+                template.slot_start_s = found.start_s
+                template.slot_end_s = padded_end(found, words, template.duration_s)
                 template.slot_source = SLOT_AUTO
                 template.slot_confidence = found.confidence
                 template.slot_error = None

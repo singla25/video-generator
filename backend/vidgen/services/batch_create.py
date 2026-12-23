@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 
 from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.domain.headers import resolve_mapping
+from vidgen.domain.lipsync_quality import LipSyncQuality
 from vidgen.domain.providers import DataClass
 from vidgen.domain.status import BatchState
 from vidgen.domain.validation import RowInput, RowRules, RowValidator, RowVerdict
@@ -138,6 +139,7 @@ class BatchCreator:
         template_id: UUID,
         request: MappingRequest,
         data_class: DataClass = DataClass.REAL,
+        lipsync_quality: LipSyncQuality = LipSyncQuality.STANDARD,
     ) -> BatchView:
         """Validate a sheet and create a draft batch of the declared data class (C5)."""
         ctx = self._ctx
@@ -160,6 +162,7 @@ class BatchCreator:
                     sheet_name=ingest.sheet_name,
                     mapping=ingest.mapping,
                     data_class=data_class.value,
+                    lipsync_quality=lipsync_quality.value,
                 )
                 uow.batches.add(uow.campaign_id, record)
                 uow.batches.replace_rows(uow.campaign_id, batch_id, ingest.rows())

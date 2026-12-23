@@ -90,7 +90,10 @@ class FfmpegVideoEncoder:
             self._timeout,
         )
         new_lufs = loudness.measure_lufs(
-            self._ffmpeg, ["-i", str(audio)], graph.stretch_chain(facts, plan), self._timeout
+            self._ffmpeg,
+            ["-i", str(audio)],
+            graph.measure_chain(facts, slot, plan),
+            self._timeout,
         )
         return loudness.gain_db(template_lufs, new_lufs)
 

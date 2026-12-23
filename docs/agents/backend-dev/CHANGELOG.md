@@ -2,6 +2,12 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - OUTPUT-CHECK: good videos were rejected
+- Length: a long name in a short slot, on a 24 fps template, made the picture longer than the sound (up to 138 ms here), because the slow-down multiplied the slot's frame rounding. The slot segment is now cut to an exact frame count (`graph.py`). The check itself is unchanged.
+- Loudness: speech under 400 ms had no measurable loudness, so it got no gain and was rejected. The gain is now measured on the audio padded to the slot, as the check measures it.
+- Tests: `tests/integration/ffmpeg/test_output_length.py`. One assertion in `test_ffmpeg_graph_gap.py` now counts the gap's hold rather than every `tpad`.
+- Open: not yet run on the Mac with real speech, so the two short-name rejections (Om, Kabir) are not confirmed fixed.
+
 ## 2026-12-23 - PREVIEW-MEMORY (from the Version 1 test on the Mac)
 - The web server loaded the spelling model while answering a poll, beside the worker's voice and lip sync models. The worker now spells the preview row before rendering it, after unloading the other models; the web server uses that stored spelling.
 - The batch spelling job also unloads the voice and lip sync models before it loads the spelling model.

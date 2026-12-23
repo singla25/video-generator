@@ -6,7 +6,7 @@ Creates ``<weights_dir>/musetalk/`` with the pinned upstream clone in ``repo/`` 
 Apple silicon, see ``musetalk_mac.patch``), the model files in ``repo/models/`` and the face
 detector weights in the torch cache. After this the app runs fully offline (ADR-012).
 Every step is skipped when already done, so the script is safe to run again.
-Pilot weights only, this Mac (DD-31): two weights have no verified licence.
+Pilot weights only, this Mac (DD-31): the face detector weights have no verified licence.
 """
 
 from __future__ import annotations
@@ -28,7 +28,6 @@ HF_JOBS = [
         ["config.json", "pytorch_model.bin", "preprocessor_config.json"],
     ),
 ]
-FACE_PARSE_DRIVE_ID = "154JgKpzCPW82qINcVieuPH3fZ2e0P812"  # licence unverified (UNVERIFIED_WEIGHTS)
 
 
 def run(*command: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
@@ -54,22 +53,13 @@ def clone_and_patch(repo: Path) -> None:
 
 
 def download_models(models: Path) -> None:
-    """Fetch the model files that are on Hugging Face, then the face-parsing weights."""
+    """Fetch the model files from Hugging Face; no face-parsing weights are needed."""
     from huggingface_hub import snapshot_download
 
     for repo_id, sub, patterns in HF_JOBS:
         target = models / sub if sub else models
         snapshot_download(repo_id, local_dir=str(target), allow_patterns=patterns)
         print("ok", repo_id)
-    parse = models / "face-parse-bisent" / "79999_iter.pth"
-    if parse.is_file():
-        return
-    parse.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        import gdown
-    except ImportError:
-        sys.exit(f"install gdown or download Google Drive file {FACE_PARSE_DRIVE_ID} to {parse}")
-    gdown.download(id=FACE_PARSE_DRIVE_ID, output=str(parse), quiet=True)
 
 
 def warm_face_detector() -> None:

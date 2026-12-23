@@ -257,9 +257,9 @@ class BatchStore(RowEditStore, Protocol):
         ...
 
     def provider_runs(
-        self, provider_id: str, include_unrouted: bool, limit: int
+        self, provider_id: str, include_unrouted: bool, lipsync_quality: str, limit: int
     ) -> list[MeasuredRun]:
-        """The latest completed rows the provider rendered (time only)."""
+        """The latest completed rows the provider rendered with that lip sync (time only)."""
         ...
 
 

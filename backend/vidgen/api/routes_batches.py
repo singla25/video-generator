@@ -71,7 +71,9 @@ async def create_batch(request: Request) -> dict[str, Any]:
                 raise ApiError(422, VALIDATION_ERROR)
             mapping = MappingRequest(name, id_, _text(form.fields.get("spoken_name_column")))
             data_class = declared_data_class(form.fields)
-            quality = chosen_lipsync_quality(form.fields, app.settings.lipsync_high_available)
+            quality = chosen_lipsync_quality(
+                form.fields, app.settings.lipsync_high_available, data_class
+            )
             view = await run_in_threadpool(
                 app.batches.create, sheet, _uuid(raw_template), mapping, data_class, quality
             )

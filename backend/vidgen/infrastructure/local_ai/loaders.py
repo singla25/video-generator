@@ -14,7 +14,7 @@ from typing import Any
 from vidgen.infrastructure.local_ai import musetalk_support as support
 from vidgen.infrastructure.local_ai.compositing import composite_mouth
 from vidgen.infrastructure.local_ai.errors import LocalAiError
-from vidgen.infrastructure.local_ai.lips import LipCache, Lips, lips_for
+from vidgen.infrastructure.local_ai.lips import LipCache, lips_for
 
 WHISPER_COMPUTE_TYPE = "int8"
 QWEN_MAX_NEW_TOKENS = 40
@@ -22,10 +22,8 @@ CHATTERBOX_LANGUAGE = "hi"
 MUSETALK_REPO_DIR = "repo"  # the patched clone made by backend/scripts/setup_musetalk.py
 MUSETALK_CROP = 256
 MUSETALK_EXTRA_MARGIN = 10
-MUSETALK_CHEEK_WIDTH = 90
 MUSETALK_BATCH = 8
 MUSETALK_AUDIO_PAD = 2
-MUSETALK_PARSING_MODE = "jaw"
 
 
 def pick_device() -> str:
@@ -147,11 +145,9 @@ class _MuseTalkModel:
     def _load_models(self) -> None:
         from musetalk.utils import preprocessing, utils  # type: ignore[import-not-found,unused-ignore]
         from musetalk.utils.audio_processor import AudioProcessor  # type: ignore[import-not-found,unused-ignore]
-        from musetalk.utils.blending import get_image  # type: ignore[import-not-found,unused-ignore]
-        from musetalk.utils.face_parsing import FaceParsing  # type: ignore[import-not-found,unused-ignore]
         from transformers import WhisperModel  # type: ignore[import-not-found,unused-ignore]
 
-        self._utils, self._pre, self._get_image = utils, preprocessing, get_image
+        self._utils, self._pre = utils, preprocessing
         models = Path("models")
         self._vae, self._unet, self._pe = utils.load_all_model(
             unet_model_path=str(models / "musetalkV15" / "unet.pth"),
@@ -168,9 +164,6 @@ class _MuseTalkModel:
         whisper = WhisperModel.from_pretrained(whisper_dir)
         self._whisper = whisper.to(device=self._device, dtype=self._dtype).eval()
         self._whisper.requires_grad_(False)
-        self._parser = FaceParsing(
-            left_cheek_width=MUSETALK_CHEEK_WIDTH, right_cheek_width=MUSETALK_CHEEK_WIDTH
-        )
         self._timesteps = self._torch.tensor([0], device=self._device)
 
     def run(
@@ -264,24 +257,13 @@ class _MuseTalkModel:
                 y2 = min(y2 + MUSETALK_EXTRA_MARGIN, original.shape[0])
                 face = cv2.resize(result.astype(np.uint8), (x2 - x1, y2 - y1))
                 mouth = lips_cycle[index % len(lips_cycle)]
-                merged = self._paste(original, face, (x1, y1, x2, y2), mouth)
+                # Only the mouth changes (L8). MuseTalk's own blend smooths the beard, and
+                # needs a face-parser weight that is not cleared for commercial use.
+                merged = composite_mouth(original, face, (x1, y1, x2, y2), mouth)
                 cv2.imwrite(str(blended / f"{index:08d}.png"), merged)
                 index += 1
         if index != len(chunks):
             raise LocalAiError("lip sync produced an unexpected number of frames")
-
-    def _paste(self, original: Any, face: Any, box: support.Box, lips: Lips = None) -> Any:
-        """Put the generated face into the frame: only the mouth changes (L8).
-
-        MuseTalk's own blend replaces the whole lower face (beard comes out smooth and lighter),
-        so real images go through ``composite_mouth``. Anything that is not an image array
-        (the unit-test fakes) keeps MuseTalk's own blend.
-        """
-        if hasattr(original, "astype"):
-            return composite_mouth(original, face, box, lips)
-        return self._get_image(
-            original, face, list(box), mode=MUSETALK_PARSING_MODE, fp=self._parser
-        )
 
     def _release_memory(self) -> None:
         """Give the MPS cache back between renders (the models stay loaded)."""

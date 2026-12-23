@@ -45,14 +45,15 @@ class BatchProviderMixin:
         return provider_spent(self._session, provider_id, include_unrouted)
 
     def provider_runs(
-        self, provider_id: str, include_unrouted: bool, limit: int
+        self, provider_id: str, include_unrouted: bool, lipsync_quality: str, limit: int
     ) -> list[MeasuredRun]:
-        """The latest completed rows the provider rendered, with their render time."""
+        """The latest completed rows the provider rendered with that lip sync, with their time."""
         query = (
             select(BatchRow.render_seconds)
             .join(Batch, Batch.id == BatchRow.batch_id)
             .where(
                 _owned_by(provider_id, include_unrouted),
+                Batch.lipsync_quality == lipsync_quality,
                 BatchRow.status == COMPLETED,
                 BatchRow.render_seconds.is_not(None),
             )

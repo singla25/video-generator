@@ -131,7 +131,11 @@ export function StepUpload({
         )}
       </div>
       <DataClassChoice value={dataClass} onChange={onDataClass} />
-      <LipSyncChoice high={highLipSync} onChange={onHighLipSync} />
+      <LipSyncChoice
+        high={highLipSync}
+        demo={dataClass.dataClass === 'demo'}
+        onChange={onHighLipSync}
+      />
       {problem && (
         <p role="alert" className="text-sm text-status-failed">
           {problem}

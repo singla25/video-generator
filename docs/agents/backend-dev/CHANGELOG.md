@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - G8 step 2: MediaPipe finds the face for MuseTalk (approved by the Admin)
+- `local_ai/face_points.py` replaces MuseTalk's `preprocessing` (S3FD/FAN) with MediaPipe's face landmarker, mapped to the same 68 points. `face-alignment` removed, `mediapipe` added (contrib OpenCV never installed). Cached boxes are recomputed (`CACHE_VERSION` v2). Run `backend/scripts/setup_musetalk.py` again to fetch the model.
+- Not tried with MuseTalk on the Mac. LatentSync still uses its non-commercial InsightFace models.
+
 ## 2026-12-23 - OUTPUT-CHECK: good videos were rejected
 - Length: a long name in a short slot, on a 24 fps template, made the picture longer than the sound (up to 138 ms here), because the slow-down multiplied the slot's frame rounding. The slot segment is now cut to an exact frame count (`graph.py`). The check itself is unchanged.
 - Loudness: speech under 400 ms had no measurable loudness, so it got no gain and was rejected. The gain is now measured on the audio padded to the slot, as the check measures it.

@@ -78,3 +78,15 @@ def test_a_missing_model_says_how_to_get_it(monkeypatch: pytest.MonkeyPatch) -> 
         monkeypatch.setitem(sys.modules, name, module)
     with pytest.raises(LocalAiError, match="setup_musetalk"):
         FaceFinder(Path("/nonexistent/face.task"))
+
+
+def test_a_face_past_the_right_or_bottom_edge_stays_inside_the_frame() -> None:
+    points = [(10, 10)] * 29 + [(120, 150)] * 38 + [(120, 260)]
+    assert box_from_points(points, width=100, height=200) == (10, 40, 100, 200)
+
+
+def test_the_finder_clips_to_the_frame(monkeypatch: pytest.MonkeyPatch) -> None:
+    faces = finder(mesh(chin=1.2))
+    monkeypatch.setattr(faces, "read_imgs", lambda names: [Frame() for _ in names])
+    boxes, _ = faces.get_landmark_and_bbox(["a"], 0)
+    assert boxes[0][3] == Frame.shape[0]

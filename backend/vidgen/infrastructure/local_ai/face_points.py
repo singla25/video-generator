@@ -32,12 +32,17 @@ Point = tuple[int, int]
 Detector = Callable[[Any], Sequence[tuple[float, float]] | None]
 
 
-def box_from_points(points: Sequence[Point]) -> tuple[int, int, int, int] | None:
+def box_from_points(
+    points: Sequence[Point], width: int | None = None, height: int | None = None
+) -> tuple[int, int, int, int] | None:
     """MuseTalk's face box for 68 points, kept inside the frame; None if it is empty."""
     xs, ys = [x for x, _ in points], [y for _, y in points]
     bottom = max(ys)
     top = points[NOSE_MIDDLE][1] - (bottom - points[NOSE_MIDDLE][1])
-    box = (max(min(xs), 0), max(top, 0), max(xs), bottom)
+    right = max(xs) if width is None else min(max(xs), width)
+    low = bottom if height is None else min(bottom, height)
+    # The mesh can reach past the frame; the paste needs a box that lies wholly inside it.
+    box = (max(min(xs), 0), max(top, 0), right, low)
     return box if box[2] > box[0] and box[3] > box[1] else None
 
 
@@ -74,7 +79,9 @@ class FaceFinder:
         boxes: list[Any] = []
         for frame in frames:
             points = self._kp(frame)
-            box = None if points is None else box_from_points(points)
+            box = (
+                None if points is None else box_from_points(points, frame.shape[1], frame.shape[0])
+            )
             boxes.append(PLACEHOLDER if box is None else box)
         return boxes, frames
 

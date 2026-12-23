@@ -25,3 +25,18 @@ Feature: only the new name is heard, and all of it
     ├── ❌ Negative: a breath, speech, or a quiet moment inside the old name is never used
     └── ⚠️ Edge: silent pauses, loud pauses or under 0.3 s of steady noise: the pause stays silent
 ```
+
+## Names far longer than their slot (LONG-NAME-LIPS)
+
+```
+Feature: the mouth follows the voice, also when the picture is slowed for a long name
+├── Scenario: the picture is slowed before the lips are made  (test_slow_slots.py, test_long_name_lips.py)
+│   ├── ✅ Positive: the mouth moves from the start of the name to its end, plus the held gap
+│   ├── ✅ Positive: two slots: the last is slowed first, and later slots move along
+│   ├── ❌ Negative: a name that fits is not slowed; the steps are the same as before
+│   └── ⚠️ Edge: a slot at the very start of the video
+├── Scenario: no still picture at the end of the slowed part  (test_long_name_motion.py)
+└── Scenario: the noise check  (test_gate_audio.py)
+    ├── ❌ Negative: speech right up to a joint is not taken for noise
+    └── ✅ Positive: a silent pause in a room, and noise of the new voice, are still noticed
+```

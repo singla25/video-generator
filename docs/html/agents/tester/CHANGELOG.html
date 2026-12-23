@@ -11,6 +11,8 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 .meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
 </style></head><body><div class='wrap'><nav><a href='../../index.html'>← All docs</a></nav><h1>Tester — Changelog</h1>
 <p>Newest first. One entry per task.</p>
+<h2>2026-12-24 - LONG-NAME-LIPS</h2>
+<ul><li>New: tests/unit/services/test_slow_slots.py, tests/integration/ffmpeg/test_long_name_lips.py, three noise cases in test_gate_audio.py. test_long_name_motion.py no longer allows still frames at the end. The lips, still frame and speech-at-a-joint cases fail on the old code. Changed one expected filter in test_ffmpeg_graph_gap.py (one frame more).</li><li>Mac test: two very long and two normal names, no findings in the log, no still mouth during speech.</li></ul>
 <h2>2026-12-24 - ROOM-TONE</h2>
 <ul><li>New: tests/unit/infra/test_ffmpeg_room_tone.py, tests/integration/ffmpeg/test_room_tone_output.py; <code>room_noise</code> option in tests/fixtures/templates.py; tree name-sounds.md.</li></ul>
 <h2>2026-12-24 - SOFT-START-GAP</h2>

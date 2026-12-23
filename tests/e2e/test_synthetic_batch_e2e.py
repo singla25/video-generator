@@ -160,7 +160,7 @@ def test_synthetic_ten_row_batch_goes_through_the_whole_system(
     assert frame_count(sample) > 0
 
     # manifest: one line per input row, statuses add up
-    manifest = (stack.media_root / FOLDER / "manifest.csv").read_text(encoding="utf-8")
+    manifest = (stack.media_root / FOLDER / "manifest.csv").read_text(encoding="utf-8-sig")
     lines = list(csv.reader(io.StringIO(manifest)))
     assert len(lines) == 11
     statuses = [line[3] for line in lines[1:]]

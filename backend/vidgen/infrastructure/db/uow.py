@@ -22,7 +22,10 @@ _ENGINES: dict[str, Engine] = {}
 def get_engine(database_url: str) -> Engine:
     """One shared engine (connection pool) per database URL in this process."""
     if database_url not in _ENGINES:
-        _ENGINES[database_url] = create_engine(database_url, pool_pre_ping=True, future=True)
+        # hide_parameters: an error text must never carry names or IDs into a log (C5).
+        _ENGINES[database_url] = create_engine(
+            database_url, pool_pre_ping=True, future=True, hide_parameters=True
+        )
     return _ENGINES[database_url]
 
 

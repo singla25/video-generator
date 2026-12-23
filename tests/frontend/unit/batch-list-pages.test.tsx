@@ -5,7 +5,7 @@
 //     /batches/completed, /batches/failed render it (no "is coming soon" placeholder any more).
 //   GET /api/batches?page=<n>&page_size=50&view=<view>
 //   table headers, exactly: Batch, Template, Progress, Rows, Created
-//   Batch     sheet name, else folder name, else "Batch"; link to /batches/<id>
+//   Batch     sheet name, else folder name, else "Batch <day>, <time>"; link to /batches/<id>
 //   Template  name from the templates list, "-" when unknown
 //   Progress  round(100 * (completed + failed + skipped) / total) + " %", "-" when total is 0
 //   Rows      "<total> rows", plus " · <failed> failed" only when failed is not 0
@@ -157,7 +157,11 @@ describe('positive', () => {
       { sheet_name: null, folder_name: '2026-10-19-1' },
       '2026-10-19-1',
     ],
-    ['Batch when there is neither', { sheet_name: null, folder_name: null }, 'Batch'],
+    [
+      'day and time when there is neither',
+      { sheet_name: null, folder_name: null, created_at: '2026-10-19T08:00:00' },
+      'Batch 19 Oct, 08:00',
+    ],
   ])('TT-DD37-A-P6 the batch name is the %s', async (_label, names, expected) => {
     serveBatches([batch(names)]);
     renderApp('/batches/running');

@@ -8,13 +8,14 @@ from typing import Annotated, Any
 from pydantic import BaseModel, Field, StrictInt, StringConstraints
 
 from vidgen.domain.stats import StatusCounts
-from vidgen.ports.batches import DayStat, RowView
+from vidgen.ports.batches import PREVIEW_FAILED, DayStat, RowView
 from vidgen.services.batch_queries import failure_message
 from vidgen.services.batch_views import BatchReport, BatchStatus, BatchView, RowsPage
 
 MAX_FOLDER_INPUT_CHARS = 1000
 MAX_COLUMN_CHARS = 500
 MAX_SPOKEN_NAME_CHARS = 200
+MAX_VOICE_ROWS = 50  # one page of the dashboard is 20
 
 
 class StartRequest(BaseModel):
@@ -34,6 +35,13 @@ class MappingBody(BaseModel):
     name_column: str = Field(min_length=1, max_length=MAX_COLUMN_CHARS)
     id_column: str = Field(min_length=1, max_length=MAX_COLUMN_CHARS)
     spoken_name_column: str | None = Field(default=None, max_length=MAX_COLUMN_CHARS)
+
+
+class VoicesBody(BaseModel):
+    """Rows to speak; ``again`` replaces audio that is already there."""
+
+    row_numbers: Annotated[list[int], Field(min_length=1, max_length=MAX_VOICE_ROWS)]
+    again: bool = False
 
 
 class SpellingBody(BaseModel):
@@ -102,6 +110,9 @@ def _preview_json(view: BatchView) -> dict[str, Any]:
         "approved": view.preview_approved,
         "stage": view.preview_stage,
     }
+    failure = view.record.preview.failure_code
+    if failure and view.preview_status == PREVIEW_FAILED:
+        body["message"] = failure_message(failure)
     if not view.spelling_required:
         return body
     spoken = view.record.preview.spoken_name

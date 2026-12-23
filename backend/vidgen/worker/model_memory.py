@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from functools import partial
 
 from vidgen.infrastructure.local_ai.factory import AiAdapters, release_models
-from vidgen.ports import Storage
-from vidgen.ports.rows import SpellingStore, WaitingSpeakerStore
+from vidgen.ports.rows import SpellingStore
 from vidgen.services.preview_spelling import PreviewSpeller
-from vidgen.services.speech_cache import VoicesFirst
 from vidgen.settings import Settings
+
+
+def spelling_room(ai: AiAdapters) -> Callable[[], None]:
+    """Unload the voice and lip sync models, to make room for the spelling model."""
+    return partial(release_models, ai.voice, ai.lipsync)
 
 
 def build_preview_speller(
@@ -18,21 +22,4 @@ def build_preview_speller(
     """Only local mode has a spelling model; the preview row is spelled by the worker."""
     if settings.ai_mode != "local":
         return None
-    room = partial(release_models, ai.voice, ai.lipsync)
-    return PreviewSpeller(store, ai.transliterator, "devanagari", room)
-
-
-def build_voices_first(
-    settings: Settings, ai: AiAdapters, storage: Storage, store: WaitingSpeakerStore
-) -> VoicesFirst | None:
-    """Speak a batch's names before lip syncing them; off unless the setting asks for it."""
-    if settings.ai_mode != "local" or not settings.voices_first:
-        return None
-    return VoicesFirst(
-        storage=storage,
-        store=store,
-        voice=ai.voice,
-        suffix=settings.spoken_suffix,
-        before=partial(release_models, ai.lipsync),
-        after=partial(release_models, ai.voice),
-    )
+    return PreviewSpeller(store, ai.transliterator, "devanagari", spelling_room(ai))

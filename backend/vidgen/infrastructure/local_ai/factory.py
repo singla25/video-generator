@@ -21,6 +21,7 @@ from vidgen.infrastructure.local_ai.guard import SingleRenderGuard
 from vidgen.infrastructure.local_ai.latentsync import LatentSyncLipSyncer
 from vidgen.infrastructure.local_ai.lipsync import MuseTalkLipSyncer
 from vidgen.infrastructure.local_ai.stt import FasterWhisperSpeechToText
+from vidgen.infrastructure.local_ai.takes import BestOfTakes
 from vidgen.infrastructure.local_ai.transliterate import QwenTransliterator
 from vidgen.infrastructure.local_ai.tts import ChatterboxVoiceCloner
 from vidgen.ports import LipSyncer, SpeechToText, Transliterator, VoiceCloner
@@ -97,7 +98,15 @@ def build_ai_adapters(settings: Settings) -> AiAdapters:
     root = settings.local_ai_weights_dir
     guard = SingleRenderGuard()
     stt = FasterWhisperSpeechToText(whisper_weights_dir(root, settings.whisper_size))
-    voice = ChatterboxVoiceCloner(root / CHATTERBOX_DIR)
+    voice: ChatterboxVoiceCloner | BestOfTakes = ChatterboxVoiceCloner(root / CHATTERBOX_DIR)
+    if settings.voice_takes > 1:
+        voice = BestOfTakes(
+            voice,
+            stt,
+            takes=settings.voice_takes,
+            suffix=settings.spoken_suffix,
+            tidy=partial(release_models, stt),
+        )
     lipsync = MuseTalkLipSyncer(root / MUSETALK_DIR, guard=guard)
     high = None
     if settings.latentsync_dir is not None:

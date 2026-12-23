@@ -280,6 +280,10 @@ class JobQueue(Protocol):
         """Queue one job that suggests the spoken spelling of the batch's rows."""
         ...
 
+    def enqueue_voices(self, batch_id: UUID, row_ids: list[UUID]) -> None:
+        """Queue one job that speaks these rows' names, so a person can listen to them."""
+        ...
+
     def depth(self, queue_name: str | None = None) -> int:
         """Messages waiting in the queue (None = the default queue)."""
         ...

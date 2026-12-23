@@ -25,9 +25,14 @@ class Waiting:
         self.rows = [WaitingSpeaker(uuid4(), name, None) for name in names]
         self.limits: list[int] = []
 
-    def waiting_speakers(self, batch_id: UUID, limit: int) -> list[WaitingSpeaker]:
+    def waiting_speakers(
+        self, batch_id: UUID, limit: int, only: object = None
+    ) -> list[WaitingSpeaker]:
         self.limits.append(limit)
         return self.rows[:limit]
+
+    def preview_job(self, batch_id: UUID, row_id: UUID) -> None:
+        return None
 
 
 def build(storage: InMemoryStorage, waiting: Waiting, voice: FakeVoice, events: list[str]):

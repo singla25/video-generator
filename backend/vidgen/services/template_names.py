@@ -21,6 +21,8 @@ from vidgen.services.errors import (
     TemplateNotFoundError,
 )
 
+MAX_WORD_CHARS = 200  # the word to replace: size of its database column
+
 
 @dataclass(frozen=True)
 class NameCheck:
@@ -28,6 +30,14 @@ class NameCheck:
 
     available: bool
     suggestions: list[str]
+
+
+def checked_word(raw: str) -> str:
+    """The trimmed word to replace, or InvalidInputError if it is missing or too long."""
+    word = raw.strip()
+    if not 0 < len(word) <= MAX_WORD_CHARS:
+        raise InvalidInputError("original_name is missing or too long")
+    return word
 
 
 def checked_display_name(raw: str) -> str:

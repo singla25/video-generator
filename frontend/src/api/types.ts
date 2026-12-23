@@ -76,6 +76,8 @@ export interface Preview {
   status: PreviewState;
   approved: boolean;
   stage?: PreviewStage | null;
+  /** Why a failed preview failed, in plain words. Absent from older servers. */
+  message?: string;
   suggested_spoken_name?: string | null;
   spoken_name?: string | null;
   spoken_name_confirmed?: boolean;
@@ -171,6 +173,11 @@ export interface BatchRow {
   has_video: boolean;
 }
 
+/** Which waiting names can be listened to; the preview row is left out. */
+export interface RowVoices {
+  voices: { row_number: number; ready: boolean }[];
+}
+
 export interface RowsPage {
   rows: BatchRow[];
   page: number;
@@ -206,6 +213,18 @@ export interface SystemStatus {
   schema?: SchemaStatus;
   /** Spoken suffix applied to every template; "" when off. Absent from older servers. */
   spoken_suffix?: string;
+  /** Absent from older servers. */
+  limits?: SystemLimits;
+}
+
+/** What an upload may hold and how long batches are kept. */
+export interface SystemLimits {
+  min_video_seconds: number;
+  max_video_seconds: number;
+  max_video_mb: number;
+  max_sheet_rows: number;
+  max_name_characters: number;
+  retention_days: number;
 }
 
 /** Whether the database matches the code (BL-8). */

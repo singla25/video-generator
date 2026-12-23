@@ -20,7 +20,6 @@ from vidgen.domain.slot_match import Slot, padded_end, validate_slot, validate_s
 from vidgen.ports import Clock, SpeechToText, Storage, TemplateRecord, UnitOfWork, VideoProbe
 from vidgen.services.audit import ACTOR_ADMIN, UowFactory
 from vidgen.services.errors import (
-    InvalidInputError,
     PreconditionError,
     TemplateBusyError,
     TemplateInUseError,
@@ -31,6 +30,7 @@ from vidgen.services.template_names import (
     NameCheck,
     check_name,
     checked_display_name,
+    checked_word,
     rename_template,
     require_free,
 )
@@ -110,9 +110,7 @@ class TemplateService:
         self, video: Path, original_name: str, display_name: str | None = None
     ) -> TemplateRecord:
         """Check, store and register a template video (AC1, D-13)."""
-        name = original_name.strip()
-        if not name:
-            raise InvalidInputError("original_name is required")
+        name = checked_word(original_name)
         shown = None
         if display_name is not None:
             shown = checked_display_name(display_name)

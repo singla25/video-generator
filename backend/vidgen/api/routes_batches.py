@@ -27,7 +27,7 @@ from vidgen.api.schemas_batches import (
 from vidgen.api.schemas_providers import ApproveBody
 from vidgen.api.uploads import PAYLOAD_TOO_LARGE, UploadTooLargeError, read_upload
 from vidgen.api.video_response import video_response
-from vidgen.domain.codes import FailureCode, plain_message
+from vidgen.domain.codes import FailureCode
 from vidgen.domain.status import BatchListView, RowStatus
 from vidgen.services.batch_create import MappingRequest
 from vidgen.services.batch_rules import page_count
@@ -35,6 +35,7 @@ from vidgen.services.batch_rules import page_count
 router = APIRouter(prefix="/batches", tags=["batches"], dependencies=[Depends(require_csrf)])
 stats_router = APIRouter(prefix="/stats", tags=["stats"], dependencies=[Depends(require_csrf)])
 
+SHEET_TOO_LARGE = "The sheet file is too large."
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 200
 MAX_SEARCH_CHARS = 200
@@ -79,7 +80,7 @@ async def create_batch(request: Request) -> dict[str, Any]:
             )
     except UploadTooLargeError:
         code = FailureCode.UNSUPPORTED_SHEET
-        raise ApiError(PAYLOAD_TOO_LARGE, code.value, plain_message(code)) from None
+        raise ApiError(PAYLOAD_TOO_LARGE, code.value, SHEET_TOO_LARGE) from None
     return batch_json(view)
 
 
@@ -95,7 +96,7 @@ async def inspect_sheet(request: Request) -> dict[str, Any]:
             result = await run_in_threadpool(app.batches.inspect_sheet, sheet)
     except UploadTooLargeError:
         code = FailureCode.UNSUPPORTED_SHEET
-        raise ApiError(PAYLOAD_TOO_LARGE, code.value, plain_message(code)) from None
+        raise ApiError(PAYLOAD_TOO_LARGE, code.value, SHEET_TOO_LARGE) from None
     return {
         "sheet_name": result.sheet_name,
         "headers": result.headers,

@@ -22,13 +22,22 @@ logger = logging.getLogger(__name__)
 DEFAULT_FFPROBE = "ffprobe"
 DEFAULT_TIMEOUT_S = 30.0
 ACCEPTED_VIDEO_CODECS = frozenset({"h264", "hevc"})
+TOO_LARGE = "The video file is too large."
+NO_PICTURE = "This file has sound but no picture. Choose a video."
+NO_SOUND = "This video has no sound, so there is no spoken name to replace."
+WRONG_CODEC = "This video uses a format that is not supported. Save it as H.264 or HEVC."
 _QUICKTIME_BRAND = "qt"
 _MOV_FORMAT = "mov"
 
 
-def _fail(code: FailureCode) -> DomainError:
-    """Build the coded error for a rejected video."""
-    return DomainError(code)
+def _fail(code: FailureCode, message: str | None = None) -> DomainError:
+    """Build the coded error for a rejected video; ``message`` replaces the general wording."""
+    return DomainError(code, message)
+
+
+def _length_message(limits: VideoLimits) -> str:
+    """Which lengths are accepted."""
+    return f"The video must be {limits.min_seconds:g} to {limits.max_seconds:g} seconds long."
 
 
 def _parse_rate(text: str) -> float:
@@ -76,11 +85,11 @@ class FfprobeVideoProbe:
         """Return facts about ``path`` or raise a coded DomainError."""
         size = self._size_of(path)
         if size > self._limits.max_bytes:
-            raise _fail(FailureCode.UNSUPPORTED_VIDEO)
+            raise _fail(FailureCode.UNSUPPORTED_VIDEO, TOO_LARGE)
         data = self._run_ffprobe(path)
         info = self._describe(data, size)
         if not self._limits.min_seconds <= info.duration_s <= self._limits.max_seconds:
-            raise _fail(FailureCode.UNSUPPORTED_VIDEO)
+            raise _fail(FailureCode.UNSUPPORTED_VIDEO, _length_message(self._limits))
         return info
 
     @staticmethod
@@ -123,10 +132,14 @@ class FfprobeVideoProbe:
         container = _container(fmt)
         video = _first_stream(streams, "video")
         audio = _first_stream(streams, "audio")
-        if container not in {"mp4", _MOV_FORMAT} or video is None or audio is None:
+        if container not in {"mp4", _MOV_FORMAT}:
             raise _fail(FailureCode.UNSUPPORTED_VIDEO)
+        if video is None:
+            raise _fail(FailureCode.UNSUPPORTED_VIDEO, NO_PICTURE)
+        if audio is None:
+            raise _fail(FailureCode.UNSUPPORTED_VIDEO, NO_SOUND)
         if video.get("codec_name") not in ACCEPTED_VIDEO_CODECS:
-            raise _fail(FailureCode.UNSUPPORTED_VIDEO)
+            raise _fail(FailureCode.UNSUPPORTED_VIDEO, WRONG_CODEC)
         try:
             duration = float(fmt["duration"])
         except (KeyError, ValueError) as exc:

@@ -86,6 +86,7 @@ class RowRenderer:
         preview_sink: PreviewSink,
         stage_reporter: StageReporter | None = None,
         provider_guard: ProviderGuard | None = None,
+        preview_speller: Callable[[RowJob], RowJob] | None = None,
     ) -> None:
         self._store = row_store_factory()
         self._storage = storage
@@ -101,6 +102,7 @@ class RowRenderer:
         self._preview_sink = preview_sink
         self._stage_reporter = stage_reporter
         self._guard = provider_guard
+        self._preview_speller = preview_speller
 
     # ---- rows --------------------------------------------------------------------------
 
@@ -196,6 +198,8 @@ class RowRenderer:
         run = Run(job, self._stage_reporter)
         try:
             self._ensure_allowed(job)
+            if self._preview_speller is not None:
+                run.job = self._preview_speller(job)
             key = PREVIEW_KEY.format(batch_id=batch_id)
             with self._video(run) as video, run.stage(STAGE_PUBLISH), video.open("rb") as handle:
                 self._storage.delete(key)  # a new preview replaces the old one

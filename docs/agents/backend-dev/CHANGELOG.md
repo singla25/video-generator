@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - G8 step 2: MediaPipe finds the face for MuseTalk (approved by the Admin)
+- `local_ai/face_points.py` replaces MuseTalk's `preprocessing` (S3FD/FAN) with MediaPipe's face landmarker, mapped to the same 68 points. `face-alignment` removed, `mediapipe` added (contrib OpenCV never installed). Cached boxes are recomputed (`CACHE_VERSION` v2). Run `backend/scripts/setup_musetalk.py` again to fetch the model.
+- Not tried with MuseTalk on the Mac. LatentSync still uses its non-commercial InsightFace models.
+
 ## 2026-12-22 - G8 step 1: the face parser is no longer used
 - Real renders already blend with `composite_mouth`; MuseTalk's face parser (BiSeNet, not cleared for commercial use) was loaded but never used on real frames. It is no longer imported, loaded or downloaded. The S3FD/FAN face detector is still to be replaced.
 

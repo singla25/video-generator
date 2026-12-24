@@ -17,10 +17,12 @@ from vidgen.infrastructure.fakes import (
     FakeTransliterator,
     FakeVoiceCloner,
 )
+from vidgen.infrastructure.local_ai import face_points, mouth_paste
 from vidgen.infrastructure.local_ai.careful_spelling import CarefulTransliterator
 from vidgen.infrastructure.local_ai.guard import SingleRenderGuard
 from vidgen.infrastructure.local_ai.latentsync import LatentSyncLipSyncer
 from vidgen.infrastructure.local_ai.lipsync import MuseTalkLipSyncer
+from vidgen.infrastructure.local_ai.loaders import MUSETALK_REPO_DIR
 from vidgen.infrastructure.local_ai.stt import FasterWhisperSpeechToText
 from vidgen.infrastructure.local_ai.takes import BestOfTakes
 from vidgen.infrastructure.local_ai.transliterate import QwenTransliterator
@@ -115,6 +117,7 @@ def build_ai_adapters(settings: Settings) -> AiAdapters:
             settings.latentsync_dir,
             guard=guard,
             free_memory=partial(release_models, stt, voice, lipsync),
+            paste=partial(_paste_mouths, _musetalk_models(root) / face_points.MODEL_FILE),
         )
     return AiAdapters(
         stt=stt,
@@ -123,6 +126,16 @@ def build_ai_adapters(settings: Settings) -> AiAdapters:
         lipsync=lipsync,
         lipsync_high=high,
     )
+
+
+def _musetalk_models(root: Path) -> Path:
+    """MuseTalk reads ``./models`` from inside its clone."""
+    return root / MUSETALK_DIR / MUSETALK_REPO_DIR / "models"
+
+
+def _paste_mouths(face_model: Path, originals: Path, made: Path) -> None:
+    """The mouth-only paste, with the face model that MuseTalk's setup downloads."""
+    mouth_paste.paste_mouths(originals, made, face_points.FaceFinder(face_model))
 
 
 def warmable_adapters(adapters: AiAdapters) -> list[Warmable]:

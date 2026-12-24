@@ -3,6 +3,9 @@
 Updated: 2026-12-24. Versions are defined in `docs/GOAL.md` and ordered in `docs/ROADMAP.md`. This is the project's one to-do list; finished steps move to `docs/PROGRESS.md`.
 Model rule: decisions, audits and reviews by Opus or Fable; building and testing by Sonnet at medium effort (DD-58). On 2026-12-23 the Admin asked for the Mac test and competitor threads to use Opus 5.6 at high effort.
 
+## Version 2: first step
+The Admin closed Version 1 on 2026-12-24 and moved better lip sync to Version 2: test a stronger online lip sync model on an AI-made demo video (V2.0 in `docs/ROADMAP.md`), with made-up names only. No real person's data goes to an online service without a new decision by the Admin. The Kaggle work (V2.1 onwards) stays. The Version 1 lists below are kept as open items, not a to-do for now.
+
 ## Version 1: where things stand
 Findings from the [Mac test report](https://claude.ai/artifact/KpucU8pEDEBS9QbNhEk4zQ) and the [competitor report](https://claude.ai/artifact/JMGkmhnHJipn2SknVpNr1Z) are fixed by #88 to #96, and later faults by #99 to #105 and #98 (all merged).
 A full run of 20 made-up names on the Mac, at `main` 0d641e4 (before #102), passed with the output check enforced. It was judged by tools, not by ear. See `docs/STATE.md`.

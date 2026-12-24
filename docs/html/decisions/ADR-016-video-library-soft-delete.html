@@ -1,0 +1,28 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>ADR-016 — Finished videos are kept until deleted</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#6b6a65;--line:#e4e2dc;--accent:#2f5d8a;--code:#f1efe9}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--fg:#ecebe6;--muted:#a09e97;--line:#2e2d2a;--accent:#8db6e0;--code:#22211f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 64px}
+nav{font-size:14px;margin-bottom:24px}nav a{color:var(--accent)}
+h1{font-size:28px;margin:8px 0 16px}h2{font-size:21px;margin-top:32px;border-bottom:1px solid var(--line);padding-bottom:4px}h3{font-size:17px}
+a{color:var(--accent)}code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto}pre code{padding:0;background:none}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+.meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
+</style></head><body><div class='wrap'><nav><a href='../index.html'>← All docs</a></nav><h1>ADR-016 — Finished videos are kept until deleted</h1>
+<h2>Status</h2>
+<p>Accepted (Admin, 2026-12-24). Replaces the 30-day removal of finished batches (A8, B12) and the rule that a template in use by any batch cannot be deleted (DD-37).</p>
+<h2>Context</h2>
+<p>Finished videos disappeared 30 days after their batch ended, and a template could not be deleted without first deleting its batches and therefore their videos.</p>
+<h2>Options</h2>
+<table><tr><th>Option</th><th>Pros</th><th>Cons</th></tr><tr><td>Keep videos until the user deletes them (soft delete, 30 days in Deleted)</td><td>Matches how the videos are used</td><td>Names and IDs, and disk use, stay longer</td></tr><tr><td>Keep the 30-day auto-removal, via Deleted</td><td>Less data held</td><td>Old videos still vanish</td></tr></table>
+<h2>Decision</h2>
+<p>The first. <code>templates</code>, <code>batches</code> and <code>batch_rows</code> gain a nullable deletion time (migration 0006).</p>
+<ul><li>A deleted template is hidden. Its files stay while a batch refers to it, so rows can still be</li></ul>
+<p>  corrected and remade; they go with the last such batch.</p>
+<ul><li>A deleted batch with videos is hidden and its videos move to Deleted. It goes for good with the</li></ul>
+<p>  last of them.</p>
+<ul><li>A video left in Deleted for <code>retention_days</code> (30) loses its file for good.</li><li>Drafts and finished batches without videos still expire. An overdue paused batch with videos is</li></ul>
+<p>  cancelled, not deleted.</p>
+<h2>Consequences</h2>
+<p>Personal data is held as long as the videos are. Disk use grows until the user deletes videos.</p></div></body></html>

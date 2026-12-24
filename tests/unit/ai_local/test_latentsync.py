@@ -112,3 +112,22 @@ def test_high_quality_is_never_silently_replaced_by_standard() -> None:
     assert lipsync_for("high", standard, high) is high  # type: ignore[arg-type]
     with pytest.raises(DomainError):
         lipsync_for("high", standard, None)  # type: ignore[arg-type]
+
+
+def test_the_mouth_paste_gets_the_real_and_the_made_frames(tmp_path: Path) -> None:
+    seen: list[tuple[int, int]] = []
+
+    class WithOriginals(Child):
+        def __call__(self, command: list[str], env: dict[str, str]) -> str:
+            real = Path(command[-1]) / "frames_in"
+            real.mkdir()
+            (real / "00000000.png").write_bytes(b"x")
+            return super().__call__(command, env)
+
+    def paste(real: Path, made: Path) -> None:
+        seen.append((len(list(real.glob("*.png"))), len(list(made.glob("*.png")))))
+
+    LatentSyncLipSyncer(home_folder(tmp_path), runner=WithOriginals(frames=13), paste=paste).sync(
+        template(tmp_path), speech(tmp_path, 0.55), tmp_path / "out.mp4"
+    )
+    assert seen == [(1, 13)]

@@ -14,4 +14,10 @@ HOST = "127.0.0.1"
 PORT = 8000
 
 if __name__ == "__main__":
-    uvicorn.run(create_server_app(get_settings()), host=HOST, port=PORT, log_level="warning")
+    uvicorn.run(
+        create_server_app(get_settings()),
+        host=HOST,
+        port=PORT,
+        log_level="warning",
+        proxy_headers=False,
+    )

@@ -73,7 +73,7 @@ start() {  # start <name> <command...>
   echo $! >"$STATE_DIR/$name.pid"
 }
 start api .venv/bin/uvicorn vidgen.api.server:create_server_app --factory \
-  --host 127.0.0.1 --port "$API_PORT"
+  --host 127.0.0.1 --port "$API_PORT" --no-proxy-headers
 start worker .venv/bin/python -m vidgen.worker
 ( cd frontend && start web ./node_modules/.bin/vite --host 127.0.0.1 --port "$WEB_PORT" --strictPort )
 

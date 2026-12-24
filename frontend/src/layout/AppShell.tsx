@@ -20,6 +20,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import logo from '../assets/logo-mark.svg';
 import { useReducedMotion } from '../hooks';
 import { AiModeBadge } from './AiModeBadge';
+import { LogoutButton } from './LogoutButton';
 import { SchemaBanner } from './SchemaBanner';
 import { SecurityBanner } from './SecurityBanner';
 import { WorkerBanner } from './WorkerBanner';
@@ -168,6 +169,7 @@ export function AppShell() {
           >
             <User aria-hidden="true" strokeWidth={1.5} className="size-5" />
           </div>
+          <LogoutButton />
         </header>
         <main id="main" className="p-4 md:p-6">
           <SchemaBanner />

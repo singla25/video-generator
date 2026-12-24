@@ -1,6 +1,7 @@
 """The deployable ASGI app: the API served under ``/api`` (DD-21).
 
-Run it with ``uvicorn vidgen.api.server:create_server_app --factory``. The existing
+Run it with ``uvicorn vidgen.api.server:create_server_app --factory --no-proxy-headers``.
+The existing
 ``create_app`` is unchanged; this module only mounts it below ``/api``, so nothing of the API
 answers at the root and a browser can load single-page-app routes (``/batches/...``) there.
 """

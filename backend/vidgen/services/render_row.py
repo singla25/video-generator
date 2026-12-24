@@ -92,6 +92,7 @@ class RowRenderer:
         preview_speller: Callable[[RowJob], RowJob] | None = None,
         speech: VoicesFirst | None = None,
         leases: RowLeases | None = None,
+        interrupts: tuple[type[BaseException], ...] = (),
     ) -> None:
         self._store = row_store_factory()
         self._storage = storage
@@ -110,6 +111,7 @@ class RowRenderer:
         self._preview_speller = preview_speller
         self._speech = speech
         self._leases = leases
+        self._caught: tuple[type[BaseException], ...] = (Exception, *interrupts)
 
     @property
     def speech(self) -> VoicesFirst | None:
@@ -139,7 +141,7 @@ class RowRenderer:
         run = Run(job)
         try:
             key = self._produce_output(run)
-        except Exception as exc:
+        except self._caught as exc:
             kind, code = classify_failure(exc, publishing=run.stage_name == STAGE_PUBLISH)
             log_event(
                 logger,
@@ -233,7 +235,7 @@ class RowRenderer:
             ):
                 self._storage.delete(key)  # a new preview replaces the old one
                 stored = self._storage.write(key, handle)
-        except Exception as exc:
+        except self._caught as exc:
             kind, code = classify_failure(exc, publishing=run.stage_name == STAGE_PUBLISH)
             if self._config.retry.should_retry(kind, attempt):
                 return RowOutcome(RowOutcomeKind.RETRY, code, self._config.retry.delay_seconds)

@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_FFPROBE = "ffprobe"
 DEFAULT_TIMEOUT_S = 30.0
+MIN_PACKETS_SHARE = 0.98  # below this, the data stops before the index says it should
 ACCEPTED_VIDEO_CODECS = frozenset({"h264", "hevc"})
 TOO_LARGE = "The video file is too large."
 NO_PICTURE = "This file has sound but no picture. Choose a video."
@@ -67,6 +68,19 @@ def _first_stream(streams: list[dict[str, Any]], kind: str) -> dict[str, Any] | 
     return None
 
 
+def _cut_short(stream: dict[str, Any] | None) -> bool:
+    """True if the file holds clearly fewer packets than its index lists (a half-copied file).
+
+    Fragmented files list no count, so nothing is said about them.
+    """
+    if stream is None:
+        return False
+    listed, read = stream.get("nb_frames"), stream.get("nb_read_packets")
+    if listed is None or read is None:
+        return False
+    return int(read) < int(listed) * MIN_PACKETS_SHARE
+
+
 class FfprobeVideoProbe:
     """Validates an uploaded video against ``VideoLimits`` using ``ffprobe``."""
 
@@ -107,7 +121,7 @@ class FfprobeVideoProbe:
         """Run ffprobe and return its parsed JSON; tool problems are INTERNAL_ERROR."""
         command = [
             self._ffprobe, "-v", "error", "-print_format", "json",
-            "-show_format", "-show_streams", "-i", str(path),
+            "-show_format", "-show_streams", "-count_packets", "-i", str(path),
         ]  # fmt: skip
         try:
             result = subprocess.run(  # noqa: S603 - argument list, no shell
@@ -134,6 +148,8 @@ class FfprobeVideoProbe:
         audio = _first_stream(streams, "audio")
         if container not in {"mp4", _MOV_FORMAT}:
             raise _fail(FailureCode.UNSUPPORTED_VIDEO)
+        if _cut_short(video) or _cut_short(audio):
+            raise _fail(FailureCode.CORRUPT_VIDEO)
         if video is None:
             raise _fail(FailureCode.UNSUPPORTED_VIDEO, NO_PICTURE)
         if audio is None:

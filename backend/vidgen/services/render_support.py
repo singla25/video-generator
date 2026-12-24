@@ -178,8 +178,13 @@ def band_height(frame_height: int, share: float) -> int:
     return math.ceil(frame_height * share - BAND_ROUNDING_TOLERANCE)
 
 
-def classify_failure(exc: Exception, *, publishing: bool) -> tuple[FailureKind, FailureCode]:
-    """Failure kind and stored code for an exception (B8, A4)."""
+def classify_failure(exc: BaseException, *, publishing: bool) -> tuple[FailureKind, FailureCode]:
+    """Failure kind and stored code for an exception (B8, A4).
+
+    Anything that is not an ``Exception`` here is the queue's time-limit interrupt.
+    """
+    if not isinstance(exc, Exception):
+        return FailureKind.TIMEOUT, failure_code_for(FailureKind.TIMEOUT)
     if isinstance(exc, DomainError):
         return KIND_BY_DOMAIN_CODE.get(exc.code, FailureKind.QUALITY), exc.code
     kind = classify_exception(exc, during_output_write=publishing)

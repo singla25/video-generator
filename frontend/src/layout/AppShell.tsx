@@ -2,6 +2,7 @@ import {
   CircleCheck,
   CircleHelp,
   CircleX,
+  Clapperboard,
   FileClock,
   Film,
   LayoutDashboard,
@@ -37,6 +38,7 @@ const BATCHES: NavItem[] = [
   { label: 'Failed', to: '/batches/failed', icon: CircleX },
 ];
 const MENU_AFTER: NavItem[] = [
+  { label: 'Videos', to: '/videos', icon: Clapperboard },
   { label: 'Templates', to: '/templates', icon: Film },
   { label: 'History', to: '/history', icon: FileClock },
   { label: 'Security', to: '/security', icon: ShieldCheck },
@@ -52,6 +54,7 @@ const TITLES: Record<string, string> = {
   '/batches/completed': 'Completed batches',
   '/batches/failed': 'Failed batches',
   '/batches/new': 'New batch',
+  '/videos': 'Videos',
   '/templates': 'Templates',
   '/history': 'History',
   '/security': 'Security',

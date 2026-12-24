@@ -11,6 +11,7 @@ import { HistoryPage } from './pages/HistoryPage';
 import { LoginPage } from './pages/LoginPage';
 import { SecurityPage } from './pages/SecurityPage';
 import { TemplatesPage } from './pages/TemplatesPage';
+import { VideosPage } from './pages/VideosPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { WizardPage } from './pages/WizardPage';
@@ -55,6 +56,7 @@ export function App() {
         <Route path="/batches/failed" element={<BatchListPage key="failed" view="failed" />} />
         <Route path="/batches/new" element={<WizardPage />} />
         <Route path="/batches/:id" element={<BatchDetailPage />} />
+        <Route path="/videos" element={<VideosPage />} />
         <Route path="/templates" element={<TemplatesPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/security" element={<SecurityPage />} />

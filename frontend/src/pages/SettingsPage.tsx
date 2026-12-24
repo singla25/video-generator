@@ -35,7 +35,7 @@ function limitRows(limits: SystemLimits): Row[] {
     ],
     ['Rows in one sheet', `Up to ${formatNumber(limits.max_sheet_rows)}`],
     ['Length of a name', `Up to ${limits.max_name_characters} characters`],
-    ['Batches are deleted after', `${limits.retention_days} days`],
+    ['Deleted videos and unused drafts are removed after', `${limits.retention_days} days`],
   ];
 }
 

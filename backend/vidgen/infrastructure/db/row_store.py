@@ -70,6 +70,8 @@ class SqlRowStore:
                 return ClaimResult(row, None)
             batch = session.get(Batch, batch_id)
             assert batch is not None  # noqa: S101 - the row's foreign key guarantees it
+            if batch.deleted_at is not None:
+                return ClaimResult(RowOutcomeKind.NOOP, None)
             if gate is not None and self._refused(session, gate, batch, row):
                 session.commit()
                 return ClaimResult(RowOutcomeKind.DEFERRED, None)
@@ -92,7 +94,7 @@ class SqlRowStore:
                 select(BatchRow).where(BatchRow.id == row_id, BatchRow.batch_id == batch_id)
             ).scalar_one_or_none()
             batch = session.get(Batch, batch_id)
-            if row is None or batch is None:
+            if row is None or batch is None or batch.deleted_at is not None:
                 return None
             return self._job(session, batch, row)
 
@@ -110,7 +112,7 @@ class SqlRowStore:
                 select(Batch).where(Batch.id == batch_id).with_for_update()
             ).scalar_one_or_none()
             row = session.get(BatchRow, row_id)
-            if batch is None or row is None:
+            if batch is None or row is None or batch.deleted_at is not None:
                 raise RowGoneError  # the batch was deleted while the row was rendering
             row.status = update.status
             row.failure_code = update.failure_code

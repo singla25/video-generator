@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import io
 import logging
 from datetime import timedelta
 
@@ -13,7 +12,6 @@ from tests.fixtures.doubles import CANARY_ID, CANARY_NAME
 from tests.integration.api.batch_helpers import (
     approve_preview,
     create_batch,
-    finish_row,
     get_batch,
     new_batch,
     people,
@@ -46,14 +44,12 @@ def audit_actions(env: Env) -> list[str]:
 
 
 def test_deleting_a_batch_removes_rows_and_stored_files(env: Env, db: Engine) -> None:
-    """TT-AC17-P5: rows, sheet, preview and outputs go; the template's files stay."""
+    """TT-AC17-P5: with no finished video, rows, sheet and preview go; the template stays."""
     template_id = usable_template(env)
     template_files = set(env.storage.files)
     batch_id = create_batch(env, template_id, [CANARY_ROW, ["Asha", "A2"]]).json()["id"]
     approve_preview(env, batch_id)
     start(env, batch_id)
-    key = env.storage.write("2026-10-18-2/A2.mp4", io.BytesIO(b"OUT"))
-    finish_row(db, batch_id, 3, at=env.clock.now(), output_key=key)
     assert set(env.storage.files) > template_files
     response = env.client.delete(f"/batches/{batch_id}", headers=env.csrf)
     assert response.status_code == 204

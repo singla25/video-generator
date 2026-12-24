@@ -84,7 +84,11 @@ class BatchStatsMixin:
             .where(
                 BatchRow.status == "QUEUED",
                 BatchRow.batch_id.in_(
-                    select(Batch.id).where(Batch.status == "RUNNING", Batch.started_at < cutoff)
+                    select(Batch.id).where(
+                        Batch.status == "RUNNING",
+                        Batch.started_at < cutoff,
+                        Batch.deleted_at.is_(None),
+                    )
                 ),
             )
         )
@@ -102,7 +106,7 @@ class BatchStatsMixin:
 
     def _pending_previews(self, cutoff: datetime, after: UUID | None) -> list[StuckRow]:
         query = select(Batch.id, Batch.column_mapping, Batch.provider_id).where(
-            Batch.status == "DRAFT", Batch.created_at < cutoff
+            Batch.deleted_at.is_(None), Batch.status == "DRAFT", Batch.created_at < cutoff
         )
         found: list[StuckRow] = []
         for batch_id, document, provider_id in self._session.execute(query):

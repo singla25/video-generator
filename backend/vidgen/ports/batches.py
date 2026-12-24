@@ -14,6 +14,7 @@ from uuid import UUID
 from vidgen.domain.providers import MeasuredRun
 from vidgen.domain.status import ApprovalFingerprint, BatchListView
 from vidgen.ports.row_edits import RowEditStore
+from vidgen.ports.videos import VideoStore
 
 PREVIEW_NONE = "NONE"
 PREVIEW_PENDING = "PENDING"
@@ -100,6 +101,7 @@ class RowView:
     failure_code: str | None
     render_seconds: float | None
     output_key: str | None
+    video_deleted: bool = False  # its video is in Deleted, or was removed for good
 
 
 @dataclass(frozen=True)
@@ -120,7 +122,7 @@ class StuckRow:
     provider_id: str | None = None  # the batch's provider; None = default provider
 
 
-class BatchStore(RowEditStore, Protocol):
+class BatchStore(RowEditStore, VideoStore, Protocol):
     """Persistence for batches and rows. Mutating methods run in the caller's transaction."""
 
     def add(self, campaign_id: UUID, batch: BatchRecord) -> None:

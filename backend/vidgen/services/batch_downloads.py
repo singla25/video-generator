@@ -119,7 +119,7 @@ class BatchDownloads:
     def video(self, batch_id: UUID, row_number: int) -> tuple[str, BinaryIO]:
         """(file name, open stream) of one rendered video."""
         row = self._queries.row(batch_id, row_number)
-        if row.status != "COMPLETED" or row.output_key is None:
+        if row.status != "COMPLETED" or row.output_key is None or row.video_deleted:
             raise StateConflictError(StateConflictError.INVALID_STATE)
         try:
             return output_file_name(row.voter_id), self._ctx.storage.open(row.output_key)

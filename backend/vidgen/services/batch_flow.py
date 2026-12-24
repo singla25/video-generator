@@ -32,10 +32,12 @@ from vidgen.services.batch_support import (
     enqueue_rows,
     load_batch,
     load_template,
+    offered_fingerprint,
     pick_folder,
     preview_gate,
     queue_spellings,
     reopened,
+    require_offered,
     require_previewed_template,
     transition,
 )
@@ -63,7 +65,7 @@ class BatchFlow:
             row_id = uow.batches.first_live_row_id(batch_id)
             if batch.status != BatchState.DRAFT.value or row_id is None:
                 raise StateConflictError(StateConflictError.INVALID_STATE)
-            template = load_template(uow, batch.template_id)
+            template = require_offered(load_template(uow, batch.template_id))
             old_key = batch.preview.key
             # DD-38: the confirmed spelling outlives a regenerate; nothing else is carried over.
             batch = replace(
@@ -86,7 +88,6 @@ class BatchFlow:
 
     def approve_preview(self, batch_id: UUID, provider_id: str | None = None) -> BatchView:
         """Approve the rendered preview; with ``provider_id`` also choose the render provider.
-
         A refused provider changes nothing (the check runs before any save).
         """
         ctx = self._ctx
@@ -96,7 +97,7 @@ class BatchFlow:
                 if batch.status != BatchState.DRAFT.value:
                     raise StateConflictError(StateConflictError.INVALID_STATE)
                 self._chooser.require_selectable(uow, batch, provider_id)
-            current = fingerprint_for(load_template(uow, batch.template_id), batch.mapping)
+            current = offered_fingerprint(uow, batch)
             gate = preview_gate(batch)
             if not can_start(gate, current):
                 if ctx.require_spelling and batch.preview.spoken_name is None:
@@ -193,7 +194,7 @@ class BatchFlow:
             if batch.status != BatchState.DRAFT.value:
                 transition(batch, BatchAction.START)  # raises for finished batches
                 return describe(ctx, uow, batch, queued_rows=live_rows)
-            current = fingerprint_for(load_template(uow, batch.template_id), batch.mapping)
+            current = offered_fingerprint(uow, batch)
             if not can_start(preview_gate(batch), current):
                 raise StateConflictError(StateConflictError.PREVIEW_NOT_APPROVED)
             self._chooser.require_runnable(uow, batch)  # provider still ready and allowed (C5)

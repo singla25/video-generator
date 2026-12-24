@@ -20,7 +20,7 @@ export function DeleteTemplateDialog({ templateId, onClose }: Props) {
   return (
     <ConfirmDialog
       title="Delete this template?"
-      body="This cannot be undone."
+      body="Videos already made from it are kept. This cannot be undone."
       confirmLabel="Delete"
       cancelLabel="Cancel"
       pending={remove.isPending}

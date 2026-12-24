@@ -42,7 +42,7 @@ class ManifestRow:
 
 def manifest_row(row: RowView) -> ManifestRow:
     """The manifest line for a stored row."""
-    done = row.status == COMPLETED and row.output_key is not None
+    done = row.status == COMPLETED and row.output_key is not None and not row.video_deleted
     return ManifestRow(
         row_number=row.row_number,
         name=row.name,

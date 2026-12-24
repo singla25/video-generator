@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -54,6 +54,7 @@ def _to_record(row: Template) -> TemplateRecord:
         id=row.id,
         created_at=row.created_at,
         extra_slots=slots_from_json(row.extra_slots),
+        deleted=row.deleted_at is not None,
         **{f: getattr(row, f) for f in _TEMPLATE_FIELDS},
     )
 
@@ -74,8 +75,9 @@ class SqlTemplateRepository:
         return None if row is None else _to_record(row)
 
     def list(self) -> list[TemplateRecord]:
-        """Return all templates, oldest first."""
-        rows = self._session.scalars(select(Template).order_by(Template.created_at, Template.id))
+        """Every template that was not deleted, oldest first."""
+        query = select(Template).where(Template.deleted_at.is_(None))
+        rows = self._session.scalars(query.order_by(Template.created_at, Template.id))
         return [_to_record(r) for r in rows]
 
     def add(self, campaign_id: UUID, template: TemplateRecord) -> None:
@@ -130,7 +132,11 @@ class SqlTemplateRepository:
         query = (
             select(func.count())
             .select_from(Batch)
-            .where(Batch.template_id == template_id, Batch.status.in_(("RUNNING", "PAUSED")))
+            .where(
+                Batch.template_id == template_id,
+                Batch.status.in_(("RUNNING", "PAUSED")),
+                Batch.deleted_at.is_(None),
+            )
         )
         return int(self._session.execute(query).scalar_one())
 
@@ -138,6 +144,12 @@ class SqlTemplateRepository:
         """Storage keys of every consent file recorded for the template."""
         query = select(ConsentRecord.file_key).where(ConsentRecord.template_id == template_id)
         return list(self._session.scalars(query))
+
+    def hide(self, template_id: UUID, at: datetime) -> None:
+        """Mark the template deleted; its row stays for the batches that refer to it."""
+        self._session.execute(
+            update(Template).where(Template.id == template_id).values(deleted_at=at)
+        )
 
     def delete(self, template_id: UUID) -> None:
         """Delete the template; the database cascades to its consent records."""

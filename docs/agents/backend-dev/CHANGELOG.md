@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-24 - HIGH-QUALITY-PASTE (soft beard and skin in the higher-quality option)
+- LatentSync redraws the whole lower face at 256 px. Each made frame is now the real frame with only the mouth pasted on, using the paste of the standard quality (`local_ai/mouth_paste.py`). The lips themselves stay as soft as the model draws them.
+- Tests: `tests/unit/ai_local/test_mouth_paste.py`, `test_latentsync.py`. Open: Mac check of this code.
+
 ## 2026-12-24 - SHORT-NAME-LOUDNESS (found on a 0.32 s name part)
 - A name part under 0.4 s gave no loudness reading for the template, so the new name got no gain and stayed quiet. Both sides are now padded to one measuring block (`graph.BLOCK_PAD`).
 - Files: `graph.py`, `encoder.py`. Tests: `tests/integration/ffmpeg/test_short_name_loudness.py`.

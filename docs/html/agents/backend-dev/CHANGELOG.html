@@ -11,6 +11,8 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 .meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
 </style></head><body><div class='wrap'><nav><a href='../../index.html'>← All docs</a></nav><h1>Backend developer — Changelog</h1>
 <p>Newest first. One entry per task.</p>
+<h2>2026-12-24 - HIGH-QUALITY-PASTE (soft beard and skin in the higher-quality option)</h2>
+<ul><li>LatentSync redraws the whole lower face at 256 px. Each made frame is now the real frame with only the mouth pasted on, using the paste of the standard quality (<code>local_ai/mouth_paste.py</code>). The lips themselves stay as soft as the model draws them.</li><li>Tests: <code>tests/unit/ai_local/test_mouth_paste.py</code>, <code>test_latentsync.py</code>. Open: Mac check of this code.</li></ul>
 <h2>2026-12-24 - SHORT-NAME-LOUDNESS (found on a 0.32 s name part)</h2>
 <ul><li>A name part under 0.4 s gave no loudness reading for the template, so the new name got no gain and stayed quiet. Both sides are now padded to one measuring block (<code>graph.BLOCK_PAD</code>).</li><li>Files: <code>graph.py</code>, <code>encoder.py</code>. Tests: <code>tests/integration/ffmpeg/test_short_name_loudness.py</code>.</li><li>Open: the output check still skips loudness for stretches under 0.4 s.</li></ul>
 <h2>2026-12-23 - G8: LatentSync no longer uses InsightFace</h2>

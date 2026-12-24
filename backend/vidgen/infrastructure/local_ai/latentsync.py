@@ -29,6 +29,7 @@ CHILD_ENV = {
 }
 
 Runner = Callable[[list[str], dict[str, str]], str]
+Paste = Callable[[Path, Path], None]  # (original frames, made frames), rewritten in place
 
 
 def _run(command: list[str], env: dict[str, str]) -> str:
@@ -44,11 +45,13 @@ class LatentSyncLipSyncer:
         guard: SingleRenderGuard | None = None,
         free_memory: Callable[[], None] | None = None,
         runner: Runner = _run,
+        paste: Paste | None = None,
     ) -> None:
         self._home = home.resolve()
         self._guard = guard or SingleRenderGuard()
         self._free_memory = free_memory or (lambda: None)
         self._runner = runner
+        self._paste = paste
 
     def sync(
         self,
@@ -80,6 +83,9 @@ class LatentSyncLipSyncer:
             with support.timed("lipsync.latentsync"):
                 self._runner(command, env)
             frames = _first_frames(work / "frames_out", work / "blended", count)
+            if self._paste:
+                with support.timed("lipsync.paste"):
+                    self._paste(work / "frames_in", frames)
             with atomic_output(out) as tmp:
                 support.assemble_video(frames, count, video, tmp, start_s=start_s)
 

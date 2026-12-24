@@ -58,6 +58,14 @@ Captured on 2026-11-11 from a running instance in local AI mode on a MacBook Pro
 
 ![History](docs/assets/screenshots/history.png)
 
+## Demo videos
+
+The presenter is AI-generated, the voices and lip movements are made with AI, and all names are made up.
+
+- [Full demo](docs/assets/videos/vidgen-demo.mp4) (1 min 42 s): from one template video and a sheet of names to six finished videos
+- [Pause after a name, before and after](docs/assets/videos/before-after-pause.mp4) (24 s)
+- [Very long name, before and after](docs/assets/videos/before-after-long-name.mp4) (9 s)
+
 ## How it works
 
 ```mermaid

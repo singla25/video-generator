@@ -9,6 +9,8 @@ __pycache__/
 htmlcov/
 *.mp4
 *.mov
+# The demo videos in the docs (AI-made presenter, made-up names) are the one exception.
+!docs/assets/videos/*.mp4
 media/
 output/
 .venv/

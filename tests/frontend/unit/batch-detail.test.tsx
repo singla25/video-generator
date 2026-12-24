@@ -13,7 +13,7 @@
 //                       "Export failures CSV" -> /batches/<id>/failures.csv (aria-disabled when 0 failed)
 //     buttons           Pause | Resume (no confirmation), Retry failed (no confirmation),
 //                       "Cancel batch" -> dialog "Cancel this batch?" [Yes, cancel batch | Keep running],
-//                       "Delete batch" -> dialog "Delete this batch and its videos?" [Delete | Keep]
+//                       "Delete batch" -> dialog "Delete this batch?" [Delete | Keep]
 //                       -> DELETE /batches/<id> then navigate to /history
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -296,7 +296,7 @@ describe('batch actions', () => {
     );
     renderApp(PATH);
     await userEvent.click(await screen.findByRole('button', { name: 'Delete batch' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Delete this batch and its videos?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Delete this batch?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(hit).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole('heading', { level: 1, name: 'History' })).toBeInTheDocument();

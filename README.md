@@ -31,7 +31,7 @@ Upload a video and a sheet of names. VidGen Studio replaces the spoken name, re-
 | **Preview gate** | Row 1 is rendered first; the batch starts only after you approve it. |
 | **Reliable queue** | Each row is an independent job with one automatic retry. Pause, resume, cancel and retry-failed at any time. |
 | **Clear results** | Live progress and ETA, failure breakdown by reason, batch history, per-video download, ZIP of all outputs and a failures CSV. |
-| **Privacy** | Names and IDs are encrypted at rest, logs contain no personal data, batches can be deleted, and old data is removed automatically (default 30 days). |
+| **Privacy** | Names and IDs are encrypted at rest, logs contain no personal data, finished videos are kept until you delete them, and deleted videos and unused drafts are removed after 30 days. |
 | **Built to scale** | Large sheets (100,000 rows) and downloads are streamed, never loaded fully into memory. |
 
 ## Screenshots

@@ -57,7 +57,7 @@ export function BatchActions({ batch }: { batch: Batch }) {
       )}
       {batch.status === 'PAUSED' && (
         <p className="text-sm text-muted">
-          A batch left paused for 30 days is deleted, with its videos.
+          A batch left paused for 30 days is cancelled. Videos already made are kept.
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -116,8 +116,8 @@ export function BatchActions({ batch }: { batch: Batch }) {
       )}
       {asking === 'delete' && (
         <ConfirmDialog
-          title="Delete this batch and its videos?"
-          body="This cannot be undone."
+          title="Delete this batch?"
+          body="Its videos move to Deleted on the Videos page and can be restored for 30 days."
           confirmLabel="Delete"
           cancelLabel="Keep"
           onConfirm={confirm}

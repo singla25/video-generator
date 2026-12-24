@@ -178,7 +178,7 @@ def row_json(row: RowView) -> dict[str, Any]:
         "message": failure_message(row.failure_code) if row.failure_code else None,
         "render_seconds": row.render_seconds,
         "video_deleted": row.video_deleted,
-        "has_video": row.output_key is not None,
+        "has_video": row.output_key is not None and not row.video_deleted,
     }
 
 

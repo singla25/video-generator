@@ -234,3 +234,27 @@ export interface SchemaStatus {
   expected: string;
   message: string;
 }
+
+export type VideoView = 'current' | 'deleted';
+
+/** One finished video in the library. */
+export interface Video {
+  id: string;
+  batch_id: string;
+  batch_name: string | null;
+  batch_available: boolean;
+  row_number: number;
+  name: string;
+  voter_id: string;
+  created_at: string | null;
+  deleted_at: string | null;
+  purge_at: string | null;
+}
+
+export interface VideoList {
+  videos: Video[];
+  page: number;
+  total: number;
+  total_pages: number;
+  retention_days: number;
+}

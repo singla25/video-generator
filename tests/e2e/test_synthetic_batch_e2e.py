@@ -214,12 +214,17 @@ def test_a_worker_crash_is_retried_once_and_the_batch_still_completes(stack: Sta
 
 
 def test_deleting_the_batch_leaves_no_rows_files_or_personal_data(stack: Stack, db: Engine) -> None:
-    """TT-E2E-E2: DB and storage are clean; the audit log stays, free of personal data."""
+    """TT-E2E-E2: videos wait in Deleted; after 30 days DB and storage are clean."""
     batch_id = run_batch(stack)
     start_and_wait(stack, batch_id)
     assert len(mp4_files(stack)) == 8
     response = stack.client.delete(f"/batches/{batch_id}", headers=stack.csrf)
     assert response.status_code == 204
+    assert len(mp4_files(stack)) == 8  # still restorable from Deleted
+    assert stack.client.get("/videos", params={"view": "deleted"}).json()["total"] == 8
+    with db.begin() as conn:  # thirty-one days pass
+        conn.execute(text("UPDATE batch_rows SET video_deleted_at = '2000-01-01T00:00:00+00'"))
+    stack.client.app.state.container.batches.run_retention()  # type: ignore[attr-defined]
 
     with db.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM batch_rows")).scalar_one() == 0

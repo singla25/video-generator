@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-24 — Version 1 closed, Version 2 starts with better lip sync
+- STATE, ROADMAP and PLAN: Version 1 closed by the Admin with lip sync quality as a known limit; Version 2 starts with an online lip sync test on an AI-made video; Kaggle stays. Docs only, no tests.
+- Open: online model not tried; open Version 1 items are still listed in PLAN.
+
 ## 2026-12-24 — Status docs after #104, #105 and #98
 - STATE, PLAN, CHECKPOINTS, PROGRESS and ROADMAP updated to `main` f384338. Docs only, no tests.
 - Open: no one has watched a higher-quality video made after #98.

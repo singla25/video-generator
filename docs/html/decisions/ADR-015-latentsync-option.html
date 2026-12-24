@@ -22,6 +22,8 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-siz
 <h2>Consequences</h2>
 <p>InsightFace face models are non-commercial research only: this option is for learning use until they are replaced or licensed. A batch asking for <code>high</code> where it is not set up fails with <code>LIPSYNC_UNAVAILABLE</code>, never with a silently lower quality.</p>
 <p>Undo: unset the setting. Stored <code>high</code> batches that still have rows to render then fail.</p>
+<h2>Added 2026-12-23 (face finder)</h2>
+<p>InsightFace is replaced by MediaPipe (<code>backend/scripts/latentsync_face.py</code>), so the consequence above about its face models no longer applies. The demo and learning limit below stays until the Admin lifts it.</p>
 <h2>Added 2026-12-23</h2>
 <ul><li>The higher quality option is accepted only for demo or learning batches, because the face</li></ul>
 <p>  models are licensed for non-commercial research only.</p>

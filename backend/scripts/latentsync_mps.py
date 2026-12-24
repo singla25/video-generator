@@ -19,6 +19,8 @@ import types
 from pathlib import Path
 from typing import Any
 
+import latentsync_face  # beside this file, which Python puts on the path
+
 FPS = 25
 STEPS, GUIDANCE, SEED = 20, 1.5, 1247  # the values of the repo's inference.sh
 
@@ -29,6 +31,8 @@ def main(argv: list[str]) -> None:
     home_dir, out = Path(home).resolve(), Path(out_dir).resolve()
     weights, repo = home_dir / "weights", home_dir / "repo"
     sys.path.insert(0, str(repo))
+    # before anything from LatentSync: its face finder is replaced, InsightFace never loads
+    latentsync_face.install(weights / latentsync_face.MODEL_FILE)
     os.chdir(repo)  # the repo's configs are relative paths
 
     # decord has no Apple Silicon build; video and audio are read below without it.
@@ -41,10 +45,9 @@ def main(argv: list[str]) -> None:
     import numpy as np
     import torch
     from diffusers import AutoencoderKL, DDIMScheduler
-    from insightface.app import FaceAnalysis
     from latentsync.models.unet import UNet3DConditionModel
     from latentsync.pipelines import lipsync_pipeline as lp
-    from latentsync.utils import face_detector
+    from latentsync.utils.face_detector import FaceDetector
     from latentsync.utils.affine_transform import AlignRestore
     from latentsync.utils.image_processor import ImageProcessor
     from latentsync.whisper.audio2feature import Audio2Feature
@@ -63,19 +66,11 @@ def main(argv: list[str]) -> None:
         [cv2.cvtColor(cv2.imread(str(p)), cv2.COLOR_BGR2RGB) for p in sorted(frames_in.glob("*"))]
     )
 
-    def cpu_face_init(self: Any, device: str = "cpu") -> None:
-        self.app = FaceAnalysis(
-            allowed_modules=["detection", "landmark_2d_106"],
-            root=str(weights / "insightface"),
-            providers=["CPUExecutionProvider"],
-        )
-        self.app.prepare(ctx_id=-1, det_size=(512, 512))
-
     def cpu_image_processor(resolution: int, device: str, mask_image: Any) -> Any:
         # warping stays on the CPU in float32; only the neural networks run on MPS
         processor = ImageProcessor(resolution, device="cpu", mask_image=mask_image)
         processor.restorer = AlignRestore(resolution=resolution, device="cpu", dtype=torch.float32)
-        processor.face_detector = face_detector.FaceDetector()
+        processor.face_detector = FaceDetector()
         return processor
 
     real_write = lp.write_video
@@ -91,7 +86,6 @@ def main(argv: list[str]) -> None:
     def restore(self: Any, faces: Any, *rest: Any) -> Any:
         return real_restore(self, faces.cpu(), *rest)
 
-    face_detector.FaceDetector.__init__ = cpu_face_init
     lp.ImageProcessor = cpu_image_processor
     lp.read_video = lambda path, use_decord=False: frames
     lp.read_audio = lambda path: torch.from_numpy(librosa.load(path, sr=16000, mono=True)[0])

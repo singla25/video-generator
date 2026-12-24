@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-23 - G8: LatentSync no longer uses InsightFace
+- `backend/scripts/latentsync_face.py` gives LatentSync its three alignment points from MediaPipe; InsightFace is never imported and left its requirements. The demo-only limit stays.
+- Tests: `tests/unit/ai_local/test_latentsync_face.py`. Open: not run on the Mac yet; the points may need tuning.
+
 ## 2026-12-24 - LONG-NAME-LIPS (found by the picture check on a very long name)
 - The lips were made on the original timeline and then slowed with the picture, so in a name that needs a longer video they fell behind the voice and went on after it. The slot is now slowed first (`slow_slots`, `FfmpegVideoEncoder.slow_slot`), then the lips are made. Names that fit are not affected.
 - The last slowed picture stood still for 2 frames. It now moves towards the frame after the slot.

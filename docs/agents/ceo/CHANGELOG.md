@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-24 — Status docs after #104, #105 and #98
+- STATE, PLAN, CHECKPOINTS, PROGRESS and ROADMAP updated to `main` f384338. Docs only, no tests.
+- Open: no one has watched a higher-quality video made after #98.
+
 ## 2026-12-22 — Control files brought up to date, PROGRESS.md added (docs only)
 - Built from the history of the eight old chats, checked against GitHub. Updated GOAL, PLAN, ROADMAP, CHECKPOINTS and STATE: PRs #56 to #70 are merged; C-10, C-11 and C-33 are now PROVEN.
 - New: `docs/PROGRESS.md` (timeline, measured numbers, lessons). The Planner TODO is closed and points to `docs/PLAN.md`.

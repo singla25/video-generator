@@ -1,6 +1,6 @@
 # STATE: where the project is today
 
-Updated: 2026-12-23, late evening UTC, from GitHub (`main` at 3e796b9, #102) and the Mac test work. Update after every merged PR and every real run.
+Updated: 2026-12-24, from GitHub (`main` at f384338, #98) and the Mac test work. Update after every merged PR and every real run.
 The story so far is in `docs/PROGRESS.md`. Proof for each line is in `docs/CHECKPOINTS.md`. What is left is in `docs/PLAN.md`.
 
 ## Is Version 1 complete?
@@ -18,14 +18,14 @@ The story so far is in `docs/PROGRESS.md`. Proof for each line is in `docs/CHECK
 | 8. Findings fixed or listed | Most fixed; the rest are in `docs/PLAN.md` |
 
 ## Known faults
-- The pause after a name is complete silence, while the template has faint room noise (being worked on).
 - "Stuti" is suggested as "स्टूति" instead of "स्तुति". "Fatima" and "S. K." start slightly wrong.
 - The mouth stays weak on very short names, also in the higher-quality option.
-- Until #98 is merged, the higher-quality option uses face models for non-commercial research only.
+- The higher-quality option finds faces with MediaPipe since #98. Nobody has watched a video made with it in the app; it stays limited to demo and learning batches (ADR-015).
 
 ## Main branch
-- `main` is at 3e796b9 (#102). The full Mac run was on 0d641e4, before #102; #102 was tried with five names, all with the right first sound.
-- Open: #98, waiting for the Admin.
+- `main` is at f384338 (#98). The full Mac run was on 0d641e4, before #102; later fixes were tried with a few names each.
+- #104 plays the template's room noise in the pause after a name; #105 keeps lips with the voice in very long names.
+- On 2026-12-24 the Mac was updated to f384338 and restarted with the demo database; one higher-quality render completed (about 19.6 GB memory peak).
 - Branch protection on `main` is **off** (checked 2026-12-23).
 
 ## Other versions

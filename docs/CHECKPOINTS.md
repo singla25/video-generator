@@ -45,7 +45,7 @@ Versions (`docs/GOAL.md`): V1 uses the G1 list below plus C-31. V2 uses the G2 l
 
 | # | Checkpoint | Status | Proof / what is missing |
 |---|---|---|---|
-| C-30 | Licence gate G8: no weight without a commercial licence | PARTLY | MuseTalk now finds faces with MediaPipe (#85); the MediaPipe model licence is unconfirmed, ADR-012 is not updated, and the higher-quality option still uses non-commercial InsightFace models |
+| C-30 | Licence gate G8: no weight without a commercial licence | PARTLY | MuseTalk now finds faces with MediaPipe (#85); the MediaPipe model licence is unconfirmed, ADR-012 is not updated; the higher-quality option no longer uses InsightFace (#98) |
 | C-31 | Quality gate: the new name is heard in the output (Q1), the rest is unchanged (Q2), lip-sync score (Q3), picture unchanged outside the slot (Q4), no seam (Q5) | OPEN | design for Q1, Q2, Q4 and Q5 written (`docs/research/quality-gate-design.md`), none built; `LIPSYNC_LOW_QUALITY` is defined but never raised |
 | C-32 | Template analysis runs in the worker, not in the web request (ADR-014) | OPEN (Admin decision) | `services/templates.py:157-267` runs speech-to-text inside the request |
 | C-33 | The template is streamed per row, not read whole into memory | PROVEN | #58: `test_render_row_streams_template.py` |

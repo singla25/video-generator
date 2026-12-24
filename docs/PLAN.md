@@ -1,16 +1,15 @@
 # PLAN: the next steps
 
-Updated: 2026-12-23. Versions are defined in `docs/GOAL.md` and ordered in `docs/ROADMAP.md`. This is the project's one to-do list; finished steps move to `docs/PROGRESS.md`.
+Updated: 2026-12-24. Versions are defined in `docs/GOAL.md` and ordered in `docs/ROADMAP.md`. This is the project's one to-do list; finished steps move to `docs/PROGRESS.md`.
 Model rule: decisions, audits and reviews by Opus or Fable; building and testing by Sonnet at medium effort (DD-58). On 2026-12-23 the Admin asked for the Mac test and competitor threads to use Opus 5.6 at high effort.
 
 ## Version 1: where things stand
-Findings from the [Mac test report](https://claude.ai/artifact/KpucU8pEDEBS9QbNhEk4zQ) and the [competitor report](https://claude.ai/artifact/JMGkmhnHJipn2SknVpNr1Z) are fixed by #88 to #96, and later faults by #99 to #102 (all merged).
+Findings from the [Mac test report](https://claude.ai/artifact/KpucU8pEDEBS9QbNhEk4zQ) and the [competitor report](https://claude.ai/artifact/JMGkmhnHJipn2SknVpNr1Z) are fixed by #88 to #96, and later faults by #99 to #105 and #98 (all merged).
 A full run of 20 made-up names on the Mac, at `main` 0d641e4 (before #102), passed with the output check enforced. It was judged by tools, not by ear. See `docs/STATE.md`.
 
 ## Version 1: left to do without the Admin
 | # | Step | Done when |
 |---|---|---|
-| W1 | Fill the pause after a name with the template's own room noise instead of complete silence (in progress) | before and after clips, PR ready |
 | W2 | Spelling: "Stuti" is suggested as "स्टूति" instead of "स्तुति" | fixed, test first |
 | W3 | "Fatima" and "S. K." still start slightly wrong | fixed, or the limit written down |
 | W4 | Write up the 20-name run in `docs/reports/`, with time, memory and swap (C-03, C-06) | report merged |
@@ -26,7 +25,7 @@ A full run of 20 made-up names on the Mac, at `main` 0d641e4 (before #102), pass
 | # | What | Why |
 |---|---|---|
 | A1 | Watch the demo video (1 min 42 s) and listen to the result clips | only the Admin can accept quality |
-| A2 | Say when to merge #98 (MediaPipe in the higher-quality lip sync). It passed its Mac comparison, but the Mac's LatentSync folder must be updated at the same time | otherwise that option stops working |
+| A2 | Watch one higher-quality video made after #98 (MediaPipe face finder) | only checked in still frames so far |
 | A3 | Sign off the dashboard design (C-08) | |
 | A4 | Turn on branch protection for `main` (`python`, `frontend`, `e2e`) | stops a red change reaching `main` |
 | A5 | Decide whether the GitHub repository stays public | visitors can read the internal notes and plans |

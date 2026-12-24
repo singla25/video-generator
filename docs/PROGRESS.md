@@ -46,6 +46,7 @@ Add one row to the timeline after every merged PR or real run that matters. Toda
 | 2026-12-23 | Faster renders, AI mark moved to file metadata, lip sync fix and higher-quality option. The Admin set the three versions | #80 to #83, DD-60 |
 | 2026-12-23 | Whole-app test on the Mac and competitor comparison. Voices first, three tries per name, MediaPipe faces, fixes for rejected videos, mouth freeze, stuck batch, slow preview and dashboard problems. Not yet run together on the Mac | #84 to #93 |
 | 2026-12-23 | Fixes for short names, spellings, beard, first sounds, the extra "जी", batch page status and long-name stutter. 20 of 20 made-up names passed on the Mac with the output check enforced. Demo video made. Real database backed up and updated to 0005 | #94 to #102 |
+| 2026-12-24 | Room noise in the pause after a name, lips in time on very long names, MediaPipe in the higher-quality lip sync. Mac restarted on the latest `main` | #104, #105, #98 |
 
 ## Measured numbers
 | What | Result | Source |

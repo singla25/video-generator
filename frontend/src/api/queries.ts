@@ -16,14 +16,17 @@ import type {
   Template,
 } from './types';
 
-/** One batch; polled while its preview is being generated. */
+/** One batch; polled while its preview is being generated and while it runs, until it ends. */
 export function useBatch(batchId: string | undefined) {
   return useQuery({
     queryKey: ['batches', 'detail', batchId],
     queryFn: () => apiFetch<Batch>(`/batches/${batchId}`),
     enabled: Boolean(batchId),
-    refetchInterval: (query) =>
-      query.state.data?.preview?.status === 'PENDING' ? POLL_INTERVAL_MS : false,
+    refetchInterval: (query) => {
+      const batch = query.state.data;
+      const changing = batch?.preview?.status === 'PENDING' || batch?.status === 'RUNNING';
+      return changing ? POLL_INTERVAL_MS : false;
+    },
   });
 }
 

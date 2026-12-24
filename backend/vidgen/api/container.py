@@ -179,6 +179,7 @@ def build_container(settings: Settings, deps: AppDeps) -> Container:
         clock=clock,
         confidence_threshold=settings.stt_confidence_threshold,
         name_match_threshold=settings.name_match_threshold,
+        spoken_suffix=settings.spoken_suffix,
         sniff_consent=detect_consent_type,
     )
     rules = LoginRules(

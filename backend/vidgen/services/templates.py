@@ -15,8 +15,8 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from vidgen.domain.codes import DomainError, FailureCode
-from vidgen.domain.name_match import NameMatch, ScoredWord, select_name_slot
-from vidgen.domain.slot_match import Slot, padded_end, validate_slot, validate_slots
+from vidgen.domain.name_match import ScoredWord
+from vidgen.domain.slot_match import Slot, validate_slot, validate_slots
 from vidgen.ports import Clock, SpeechToText, Storage, TemplateRecord, UnitOfWork, VideoProbe
 from vidgen.services.audit import ACTOR_ADMIN, UowFactory
 from vidgen.services.errors import (
@@ -25,6 +25,7 @@ from vidgen.services.errors import (
     TemplateInUseError,
     TemplateNotFoundError,
 )
+from vidgen.services.slot_search import SlotSearch, store_match
 from vidgen.services.storage_cleanup import delete_stored
 from vidgen.services.template_names import (
     NameCheck,
@@ -37,7 +38,6 @@ from vidgen.services.template_names import (
 
 logger = logging.getLogger(__name__)
 
-SLOT_AUTO = "AUTO"
 SLOT_MANUAL = "MANUAL"
 VIDEO_KEY = "templates/{id}/video.mp4"
 CONSENT_KEY = "templates/{id}/consent-{token}.{ext}"
@@ -58,6 +58,7 @@ class TemplateService:
         clock: Clock,
         confidence_threshold: float,
         name_match_threshold: float = 0.8,
+        spoken_suffix: str = "",
         sniff_consent: ConsentSniffer,
     ) -> None:
         self._uow = uow
@@ -65,8 +66,7 @@ class TemplateService:
         self._probe = probe
         self._stt = stt
         self._clock = clock
-        self._threshold = confidence_threshold
-        self._name_match_threshold = name_match_threshold
+        self._search = SlotSearch(confidence_threshold, name_match_threshold, spoken_suffix)
         self._sniff_consent = sniff_consent
 
     # reads
@@ -190,24 +190,14 @@ class TemplateService:
                 return template, ()
             self._ensure_slot_editable(uow, template_id)
             words = self._transcribe(template)
-            match = self._select(words, template.original_name)
-            found = match.found
+            match = self._search.find(words, template.original_name, template.duration_s)
             template.analysed_at = self._clock.now()
             template.slot_confirmed = False
             template.extra_slots = ()  # automatic detection replaces the whole slot set
-            if found is None:
-                template.slot_start_s = template.slot_end_s = None
-                template.slot_source = template.slot_confidence = None
-                template.slot_error = FailureCode.SLOT_NOT_FOUND.value
-            else:
-                template.slot_start_s = found.start_s
-                template.slot_end_s = padded_end(found, words, template.duration_s)
-                template.slot_source = SLOT_AUTO
-                template.slot_confidence = found.confidence
-                template.slot_error = None
+            store_match(template, match)
             uow.templates.save(template)
             self._audit(
-                uow, "TEMPLATE_ANALYSED", template_id=str(template_id), found=found is not None
+                uow, "TEMPLATE_ANALYSED", template_id=str(template_id), found=bool(match.found)
             )
             uow.commit()
             return template, match.candidates
@@ -273,15 +263,6 @@ class TemplateService:
             action=action,
             at=self._clock.now(),
             details=details,
-        )
-
-    def _select(self, words: list[Any], name: str) -> NameMatch:
-        """Sound-alike choice of the name word with the configured thresholds."""
-        return select_name_slot(
-            words,
-            name,
-            confidence_threshold=self._threshold,
-            closeness_threshold=self._name_match_threshold,
         )
 
     def _transcribe(self, template: TemplateRecord) -> list[Any]:

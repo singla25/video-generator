@@ -20,6 +20,11 @@ PCM_MAX = 32767
 WINDOW_S = 0.02  # analysis window for the speech/silence decision
 ACTIVE_SHARE = 0.10  # a window is speech when its level is >= 10 % of the loudest window
 END_GAP_S = 0.35  # a silence this long ends the utterance
+SOFT_START_SHARE = 0.02  # just before the speech a window this loud is still its first consonant
+MAX_SOFT_START_S = 0.2  # a longer soft sound is noise, not a consonant
+MAX_SOFT_GAP_S = (
+    0.1  # the voice pauses this long at most inside a start such as the "Sn" of "Sneha"
+)
 EDGE_MARGIN_S = 0.03  # kept around the speech so consonants are not clipped
 
 
@@ -38,9 +43,23 @@ def _window_levels(pcm: array.array[int], size: int) -> list[float]:
     ]
 
 
+def _soft_start(levels: list[float], first: int, soft: float) -> int:
+    """The window where the sound before the speech window ``first`` begins, short gaps included."""
+    earliest = max(0, first - round(MAX_SOFT_START_S / WINDOW_S))
+    start = first
+    for index in range(first - 1, earliest - 1, -1):
+        if levels[index] >= soft:
+            start = index
+        elif start - index > round(MAX_SOFT_GAP_S / WINDOW_S):
+            break
+    return start
+
+
 def trim_to_first_utterance(pcm: array.array[int], rate: int) -> array.array[int]:
     """Cut leading silence and everything after the first utterance.
 
+    A soft first consonant (the "s" of "Satish") is far quieter than the vowels, so the start
+    reaches back over sound that would not count as speech by itself; the end stays strict.
     Chatterbox sometimes keeps babbling quietly after a short text (a name), which would make the
     clip far longer than its slot. Silent input is returned unchanged.
     """
@@ -60,6 +79,7 @@ def trim_to_first_utterance(pcm: array.array[int], rate: int) -> array.array[int
             quiet += 1
             if quiet >= gap_windows:
                 break
+    first = _soft_start(levels, first, peak * SOFT_START_SHARE)
     margin = int(rate * EDGE_MARGIN_S)
     return pcm[max(0, first * size - margin) : min(len(pcm), (last + 1) * size + margin)]
 

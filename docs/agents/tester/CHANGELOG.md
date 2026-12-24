@@ -2,6 +2,25 @@
 
 Newest first. One entry per task.
 
+## 2026-12-24 - LONG-NAME-LIPS
+- New: tests/unit/services/test_slow_slots.py, tests/integration/ffmpeg/test_long_name_lips.py, three noise cases in test_gate_audio.py, two search cases in test_ffmpeg_room_tone.py and one render for the room noise after a very long name. test_long_name_motion.py no longer allows still frames at the end. The lips, still frame and speech-at-a-joint cases fail on the old code. Changed one expected filter in test_ffmpeg_graph_gap.py (one frame more).
+- Mac test: two very long and two normal names, no findings in the log, no still mouth during speech.
+
+## 2026-12-24 - ROOM-TONE
+- New: tests/unit/infra/test_ffmpeg_room_tone.py, tests/integration/ffmpeg/test_room_tone_output.py; `room_noise` option in tests/fixtures/templates.py; tree name-sounds.md.
+
+## 2026-12-24 - SOFT-START-GAP
+- Second 20-name test on the Mac, main with pull requests 96, 99, 100 and 101: 20 of 20 passed, about 28 s per video, worker peak about 16 GB, no still mouth during loud speech in any video. "Sneha" lost its "S".
+- New: three trim cases (gaps of 40 and 80 ms, a sound well before the name) and one log case. The gap cases and the log case fail on the old code. `docs/test-tree/name-sounds.md` updated.
+
+## 2026-12-24 - BATCH-PAGE-STATUS
+- New in `batch-detail.test.tsx`: a running batch that becomes COMPLETED or PAUSED says so without a reload. Both fail on the old code. Dashboard: 747 tests pass.
+
+## 2026-12-24 - NAME-SOUNDS
+- New: `test_suffix_in_slot.py`, `docs/test-tree/name-sounds.md`, and cases in the trim, joint, gate, template and candidate tests. Six of them fail on the old code.
+- Changed: the "ji stays outside the slot" test now runs with the suffix switched off, and the click test puts its click at the new place of the joint.
+- Mac test: 12 of 12 names finished. Whisper hears the first sound of Satish, Vikram and Priyanka right (all three were wrong before); no template "जी" is left after Om, Kabir, Meera and Raj. Fatima is still heard with a "p" and S. K. as "Sake". One run, judged by Whisper and sound levels, not by ear.
+
 ## 2026-12-23 - V1-POLISH
 - Test tree: `docs/test-tree/v1-polish.md`.
 - Changed for new, agreed behaviour: `spoken-suffix-note`, `batch-list-pages`, `new-template-form`, `test_system_status`, the two slot-message tests, and the CSV helpers (files now start with the UTF-8 mark).

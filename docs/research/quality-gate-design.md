@@ -145,7 +145,10 @@ that the mouth rectangle exceeds 20 % (close-ups — calibrate per template if n
    sides are above -45 dBFS (a silent side is a pause, which is fine) and |Δ| >
    `gate_seam_level_jump_db`. Note `LOUDNESS_MISMATCH` (BL-14) compares whole-slot integrated
    loudness; this catches a short jump that integrated loudness hides.
-3. **Noise floor:** 10th percentile of 20 ms RMS frames over 0.4 s each side. Report
+3. **Noise floor** (changed 2026-12-24: 0.4 s on each side of a joint often holds only speech,
+   which was taken for noise): the background is the 10th percentile of 20 ms RMS frames of the
+   whole template. The new part has a hole if 0.1 s of it lies more than 10 dB below that, and
+   noise of its own if all of it lies more than 10 dB above. The first version was: report
    `AUDIO_NOISE_FLOOR_JUMP` if they differ by > `gate_seam_noise_floor_db` (clean TTS inside a
    noisy room recording is audible as a "hole"). **Log-only by default** even in enforce mode until
    measured: it will be common on noisy templates and the fix (adding room tone) is a feature.

@@ -20,6 +20,7 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
+import { POLL_INTERVAL_MS } from '../../../frontend/src/config';
 import { CSRF, renderApp } from '../helpers';
 import { COUNTS, IDS, ROWS_BY_STATUS, batch, row, rowsPage, status } from '../mocks/data';
 import { apiError } from '../mocks/handlers';
@@ -72,6 +73,22 @@ describe('header and progress', () => {
       '75',
     );
     expect(screen.getByText(/ETA 1 min 30 s/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['COMPLETED', 'Completed'],
+    ['PAUSED', 'Paused'],
+  ] as const)('a running batch that becomes %s says so without a reload', async (next, label) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let current: 'RUNNING' | typeof next = 'RUNNING';
+    server.use(http.get('*/batches/:id', () => HttpResponse.json(batch({ status: current }))));
+    renderApp(PATH);
+    const stats = await screen.findByTestId('batch-stats');
+    expect(within(stats).getByText('Running')).toBeInTheDocument();
+    current = next;
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 2);
+    expect(await within(stats).findByText(label, { selector: 'p' })).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it('TT-UI-AC6-N1 an unknown batch shows the not-found message', async () => {

@@ -78,7 +78,7 @@ def test_a_quieter_tail_is_noticed(ffmpeg_path: str, tmp_path: Path) -> None:
 
 def test_a_click_at_a_joint_is_noticed(ffmpeg_path: str, tmp_path: Path) -> None:
     def out(t: float) -> float:
-        return 0.9 if abs(t - 1.515) < 0.0005 else speech_like(t)
+        return 0.9 if abs(t - 1.485) < 0.0005 else speech_like(t)
 
     assert "AUDIO_CLICK" in issues(ffmpeg_path, tmp_path, out)
 
@@ -103,6 +103,43 @@ def test_a_clean_name_inside_room_noise_is_a_noise_floor_jump(
     assert "AUDIO_NOISE_FLOOR_JUMP" in issues(ffmpeg_path, tmp_path, out)
 
 
+def in_a_room(ffmpeg: str, tmp_path: Path, own: float, pause: float, bed: float) -> list[str]:
+    """A template with pauses and room noise; the slot is speech, then a pause of ``pause`` s.
+
+    ``bed`` is the noise under the new part and ``own`` is noise the new voice brings along.
+    """
+    noise = random.Random(1)  # noqa: S311 - test signal only
+
+    def template(t: float) -> float:
+        return noise.uniform(-0.004, 0.004) + (speech_like(t) if t % 1.0 < 0.7 else 0.0)
+
+    def out(t: float) -> float:
+        if not 1.485 <= t < 1.985:
+            return template(t)
+        level = own if own else bed
+        return noise.uniform(-level, level) + (speech_like(t) if t < 2.0 - pause else 0.0)
+
+    before = write(tmp_path / "template.wav", template)
+    after = write(tmp_path / "output.wav", out)
+    return audio_issues(ffmpeg, before, after, SAME_LENGTH, CF, 60.0)
+
+
+def test_speech_up_to_the_joint_is_not_taken_for_noise(ffmpeg_path: str, tmp_path: Path) -> None:
+    """The last 0.4 s before a joint may hold only speech and a very short pause."""
+    found = in_a_room(ffmpeg_path, tmp_path, own=0.0, pause=0.08, bed=0.004)
+    assert "AUDIO_NOISE_FLOOR_JUMP" not in found
+
+
+def test_a_silent_pause_in_a_room_is_still_noticed(ffmpeg_path: str, tmp_path: Path) -> None:
+    found = in_a_room(ffmpeg_path, tmp_path, own=0.0, pause=0.2, bed=0.0)
+    assert "AUDIO_NOISE_FLOOR_JUMP" in found
+
+
+def test_a_noisy_new_voice_is_still_noticed(ffmpeg_path: str, tmp_path: Path) -> None:
+    found = in_a_room(ffmpeg_path, tmp_path, own=0.04, pause=0.2, bed=0.0)
+    assert "AUDIO_NOISE_FLOOR_JUMP" in found
+
+
 def test_kept_segments_leave_out_the_slot_and_follow_the_shift() -> None:
     regions = [SlotRegion((1.0, 2.0), (1.0, 2.5))]
     assert kept_segments(regions, 0.05, 4.0) == [
@@ -113,3 +150,10 @@ def test_kept_segments_leave_out_the_slot_and_follow_the_shift() -> None:
 
 def test_a_slot_at_the_file_edges_has_no_seam_there() -> None:
     assert seam_times([SlotRegion((0.0, 2.0), (0.0, 2.0))], CF, 2.0) == []
+
+
+def test_the_first_seam_lies_before_the_slot_and_the_last_one_inside() -> None:
+    assert seam_times([SlotRegion((1.0, 2.0), (1.0, 2.5))], 0.03, 4.0) == [
+        pytest.approx(0.985),
+        pytest.approx(2.485),
+    ]

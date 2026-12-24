@@ -6,6 +6,28 @@ Newest first. One entry per task.
 - `backend/scripts/latentsync_face.py` gives LatentSync its three alignment points from MediaPipe; InsightFace is never imported and left its requirements. The demo-only limit stays.
 - Tests: `tests/unit/ai_local/test_latentsync_face.py`. Open: not run on the Mac yet; the points may need tuning.
 
+## 2026-12-24 - LONG-NAME-LIPS (found by the picture check on a very long name)
+- The lips were made on the original timeline and then slowed with the picture, so in a name that needs a longer video they fell behind the voice and went on after it. The slot is now slowed first (`slow_slots`, `FfmpegVideoEncoder.slow_slot`), then the lips are made. Names that fit are not affected.
+- The last slowed picture stood still for 2 frames. It now moves towards the frame after the slot.
+- The room noise is searched without the slot and without silence. The silence added for a very long name hid it, so the pause went silent again (found by the check with LatentSync).
+- `AUDIO_NOISE_FLOOR_JUMP` compares the whole new part with the whole template. Before, 0.4 s of speech at a joint was taken for noise.
+- Open: a very long name gets one more encode and its own face search (Mac: 56 s against 50 s before, one name). With a name gap of 0 and a name that fills its slot without any pause, the noise check can still be wrong.
+
+## 2026-12-24 - ROOM-TONE
+- The pause after a new name was complete silence, which can sound cut. The template's own steady room noise now plays under the new part (new `room_tone.py`; `graph.py`, `encoder.py`). A template without a clean quiet part keeps silence. Tests: test_ffmpeg_room_tone.py, test_room_tone_output.py. Open: templates with music or traffic keep silence.
+
+## 2026-12-24 - SOFT-START-GAP (found by the second 20-name test on the Mac)
+- "Sneha" was spoken as "Neha": the voice leaves 40 to 80 ms of silence after the "S", and the trim from NAME-SOUNDS stopped there. It now looks past a gap of up to 0.1 s, still within 0.2 s before the speech. Of 12 real recordings only the two of "Sneha" change.
+- The log now prints the codes the output checks found (`issues`) and `error_type`. They were passed but dropped. Every other extra field stays out of the log, because it could be personal.
+- Files: `local_ai/tts.py`, `logging.py`. Open: the complete silence after a name (`AUDIO_NOISE_FLOOR_JUMP`).
+
+## 2026-12-24 - NAME-SOUNDS (found by the 20-name test on the Mac)
+- Lost first sound ("Satish" heard as "Ratish"): the trim now reaches back up to 0.2 s over sound of at least 2 % of the loudest part; the end cut is unchanged. The joint before the name now lies in the 30 ms before the slot, so the start of the old name is no longer heard. Timing and length do not change.
+- Extra "जी" after short names: when the spoken suffix directly follows the name in the template, the slot covers it too, because the voice says its own. Without a suffix, in the template or in the settings, the slot is as before.
+- Templates added earlier keep their slot: upload again, or move the slot's end to after the "जी".
+- Files: `local_ai/tts.py`, `ffmpeg/graph.py`, `domain/gate.py`, `domain/slot_match.py`, new `services/slot_search.py`, `services/templates.py`, `api/container.py`, Help page, README.
+- Open: the pause after a short name is complete silence, while the template has faint room noise.
+
 ## 2026-12-23 - SPELLING-RULES (item 6 of the Mac test report)
 - "S. K. Iyer" was suggested as "एस एक्स आयर". Initials are now read letter by letter and about 810 English spellings of common names, surnames and titles come from a hand-written list (`domain/common_names.py`). Qwen is asked only for the other words, one at a time, and is not loaded at all when there are none; the voice and lip sync models then stay loaded too.
 - An answer that does not have the consonants of the name, or is not pure Devanagari, is dropped: the box stays empty instead of holding a wrong spelling. A wrong vowel in a name outside the list is not detected.
@@ -433,3 +455,6 @@ Newest first. One entry per task.
 
 ## 2026-12-23 (beard and mouth timing)
 - Original texture stays inside the mouth area where the face did not move (compositing.py). Lip sync now uses the sped-up speech when the plan speeds the name up (slot_passes.py, AudioStretcher). Tests: test_beard_texture.py, test_lip_sync_timing.py. Not checked: names long enough to slow the video.
+
+## 2026-12-23 (long name stutter)
+- The slowed name part is now filled with in-between pictures (minterpolate) instead of repeated frames. Test: tests/integration/ffmpeg/test_long_name_motion.py (20 repeats before, 0 after). Adds about 1 s per long name on the Mac.

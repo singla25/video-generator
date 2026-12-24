@@ -10,13 +10,14 @@ writes the final output; every other pass gets a transparent label.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.domain.lipsync_quality import LipSyncQuality
 from vidgen.domain.slot_match import Slot
 from vidgen.domain.timing import TimingPlan, plan_timing
-from vidgen.ports import AudioStretcher, LipSyncer, VideoEncoder
+from vidgen.ports import AudioStretcher, LipSyncer, SlotSlower, VideoEncoder
 from vidgen.services.render_support import SECONDS_DIGITS, TRANSPARENT_PNG, RenderConfig
 
 NO_LABEL_NAME = "no-label.png"
@@ -53,6 +54,44 @@ def _heard_speech(speech: Path, plan: TimingPlan | None, stretcher: object, out:
     return out
 
 
+@dataclass(frozen=True)
+class SlowedTemplate:
+    """A video whose slots may be slowed already: its slot times and what is left to do."""
+
+    video: Path
+    slots: Sequence[Slot]
+    plans: Sequence[TimingPlan]
+
+
+def slow_slots(
+    slower: object,
+    template: Path,
+    slots: Sequence[Slot],
+    plans: Sequence[TimingPlan],
+    folder: Path,
+) -> SlowedTemplate:
+    """Slow the picture under every name that needs it, before the lips are made.
+
+    Lips made first would be slowed with the picture and fall behind the voice. The returned
+    plans have no extension left, because the returned slots already contain it. A template
+    whose names all fit is returned as it is.
+    """
+    if not any(plan.extension_s for plan in plans) or not isinstance(slower, SlotSlower):
+        return SlowedTemplate(template, slots, plans)
+    current = template
+    for index in reversed(range(len(slots))):  # last first, so the earlier times still match
+        if plans[index].extension_s:
+            out = folder / f"slowed{index}.mp4"
+            slower.slow_slot(current, slots[index], plans[index].extension_s, out)
+            current = out
+    moved: list[Slot] = []
+    shift_s = 0.0
+    for (start, end), plan in zip(slots, plans, strict=True):
+        moved.append((start + shift_s, end + shift_s + plan.extension_s))
+        shift_s += plan.extension_s
+    return SlowedTemplate(current, moved, [replace(plan, extension_s=0.0) for plan in plans])
+
+
 def lip_sync_slots(
     lipsync: LipSyncer,
     template: Path,
@@ -79,12 +118,27 @@ def lip_sync_slots(
     return current
 
 
-def encode_slots(
-    encoder: VideoEncoder,
-    lip_synced: Path,
+def lip_sync_names(
+    lipsync: LipSyncer,
+    template: Path,
     speech: Path,
     slots: Sequence[Slot],
+    folder: Path,
     plans: Sequence[TimingPlan],
+    encoder: object,
+) -> SlowedTemplate:
+    """Slow the picture where a name needs it, then make the lips; ready for ``encode_slots``."""
+    slowed = slow_slots(encoder, template, slots, plans, folder)
+    video = lip_sync_slots(
+        lipsync, slowed.video, speech, slowed.slots, folder, slowed.plans, encoder
+    )
+    return replace(slowed, video=video)
+
+
+def encode_slots(
+    encoder: VideoEncoder,
+    made: SlowedTemplate,
+    speech: Path,
     label: Path,
     metadata: Mapping[str, str],
     folder: Path,
@@ -92,11 +146,12 @@ def encode_slots(
 ) -> None:
     """Encode the video once per slot, last slot first; the first slot's pass writes ``output``.
 
-    Pass ``i`` takes the result of the pass before it (the first one takes ``lip_synced``). Only
+    Pass ``i`` takes the result of the pass before it (the first one takes ``made.video``). Only
     the first slot's pass draws ``label``; the other passes draw a transparent label.
     """
+    slots, plans = made.slots, made.plans
     blank = _write_blank_label(folder) if len(slots) > 1 else label
-    current = lip_synced
+    current = made.video
     for index in reversed(range(len(slots))):
         pass_label, out = (label, output) if index == 0 else (blank, folder / f"encode{index}.mp4")
         encoder.render(current, speech, slots[index], plans[index], pass_label, metadata, out)

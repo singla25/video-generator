@@ -26,8 +26,9 @@ DEVANAGARI_NAME = "\u0915\u0943\u0937\u094d\u0923"  # a name written in Devanaga
 # ---- analysis: positive ---------------------------------------------------------------
 
 
-def test_analysis_locates_the_original_name_with_its_timestamps(env: Env) -> None:
-    """TT-AC6-P1: the slot is the spoken voter name, not the word 'ji'."""
+def test_analysis_locates_the_original_name_with_its_timestamps(make_env: EnvFactory) -> None:
+    """TT-AC6-P1: without a spoken suffix the slot is the name only, and 'ji' stays."""
+    env = make_env(spoken_suffix="")
     env.stt.words = [word("namaste", 0.0), krishan_at(1.0), word("ji", 1.5)]
     template_id = new_template(env)
     response = analyse(env, template_id)
@@ -39,6 +40,18 @@ def test_analysis_locates_the_original_name_with_its_timestamps(env: Env) -> Non
     assert body["slot_confirmed"] is False
     assert body["needs_manual_slot"] is False
     assert env.stt.calls == 1
+
+
+def test_the_slot_includes_the_ji_that_the_voice_says_itself(env: Env) -> None:
+    """DD-39: the slot replaces "<name> ji"; else the template's own "ji" is heard as well."""
+    env.stt.words = [word("namaste", 0.0), krishan_at(1.0), word("जी,", 1.4), word("aaj", 3.0)]
+    body = analyse(env, new_template(env)).json()
+    assert body["slot"] == {"start_s": 1.0, "end_s": pytest.approx(1.9)}
+
+
+def test_another_word_after_the_name_stays_outside_the_slot(env: Env) -> None:
+    env.stt.words = [krishan_at(1.0), word("जा", 1.4)]
+    assert analyse(env, new_template(env)).json()["slot"] == {"start_s": 1.0, "end_s": 1.4}
 
 
 def test_matching_ignores_case_and_surrounding_punctuation(env: Env) -> None:

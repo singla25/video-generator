@@ -1,4 +1,4 @@
-<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Tester — Coverage (M1 verification, 2026-10-19)</title><style>
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Tester — Coverage</title><style>
 :root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#6b6a65;--line:#e4e2dc;--accent:#2f5d8a;--code:#f1efe9}
 @media (prefers-color-scheme:dark){:root{--bg:#161615;--fg:#ecebe6;--muted:#a09e97;--line:#2e2d2a;--accent:#8db6e0;--code:#22211f}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -9,7 +9,10 @@ a{color:var(--accent)}code{background:var(--code);padding:1px 5px;border-radius:
 pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto}pre code{padding:0;background:none}
 table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
 .meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
-</style></head><body><div class='wrap'><nav><a href='../../index.html'>← All docs</a></nav><h1>Tester — Coverage (M1 verification, 2026-10-19)</h1>
+</style></head><body><div class='wrap'><nav><a href='../../index.html'>← All docs</a></nav><h1>Tester — Coverage</h1>
+<h2>2026-12-24, main a546b74</h2>
+<p>Backend 96.1 % combined (lines 96.7 %, branches 92.3 %, domain lines 100 %). Dashboard lines 95.6 %, branches 89.4 %. Details: <code>docs/reports/TEST-REPORT-2026-12-24.md</code>.</p>
+<h2>Historical: M1 verification, 2026-10-19</h2>
 <p>&gt; <strong>Note (2026-12-07, Planner, from the audit "Doc drift" items 12-13):</strong> this file is the M1 verification of 2026-10-19 and is historical. &gt; Numbers are from before BL-11, BL-14 and parallel tests; "all AI is fake" and "lip sync does not exist yet" no longer hold (real local AI since PR #5). &gt; Auto-delete after 30 days (AC17) is tested but <strong>not scheduled</strong> in the running app (C-10). "AC9" in the last section means the render-providers AC, not M1 AC9. &gt; Current proof status: <code>docs/CHECKPOINTS.md</code>. The tester should refresh the numbers in the next verify round.</p>
 <p>Command: <code>uv run pytest tests -q -m "slow or not slow" --cov=vidgen --cov-branch</code> Result: <strong>1611 passed, 1 xfailed</strong> (148 s, after the file split). Also clean: <code>ruff check</code>, <code>ruff format --check</code>, <code>mypy --strict backend</code> (86 files).</p>
 <h2>Coverage</h2>

@@ -1,6 +1,6 @@
 # PROGRESS: what has been done so far
 
-Updated: 2026-12-23. This is the story of the project: what was built, what was decided, and what we learned.
+Updated: 2026-12-24. This is the story of the project: what was built, what was decided, and what we learned.
 Add one row to the timeline after every merged PR or real run that matters. Today's status is in `docs/STATE.md`, the to-do list in `docs/PLAN.md`.
 
 ## In one minute
@@ -47,6 +47,7 @@ Add one row to the timeline after every merged PR or real run that matters. Toda
 | 2026-12-23 | Whole-app test on the Mac and competitor comparison. Voices first, three tries per name, MediaPipe faces, fixes for rejected videos, mouth freeze, stuck batch, slow preview and dashboard problems. Not yet run together on the Mac | #84 to #93 |
 | 2026-12-23 | Fixes for short names, spellings, beard, first sounds, the extra "जी", batch page status and long-name stutter. 20 of 20 made-up names passed on the Mac with the output check enforced. Demo video made. Real database backed up and updated to 0005 | #94 to #102 |
 | 2026-12-24 | Room noise in the pause after a name, lips in time on very long names, MediaPipe in the higher-quality lip sync. Mac restarted on the latest `main` | #104, #105, #98 |
+| 2026-12-24 | Full test round, 25 kinds: 20 of 20 names on the Mac, 14 defects listed, README rebuilt with measured numbers | `docs/reports/TEST-REPORT-2026-12-24.md` |
 
 ## Measured numbers
 | What | Result | Source |

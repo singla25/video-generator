@@ -26,6 +26,7 @@ Judged by the Admin on the shopkeeper template (AI-made, so its own lips are AI 
 PR #110 helps but does not remove the limit: it keeps the real beard and skin in the higher-quality option and stops very short names being quiet.
 
 ## Known faults
+- Full test round on 2026-12-24 (`docs/reports/TEST-REPORT-2026-12-24.md`): 14 defects. The first four: the row time limit does nothing, the login lock can be bypassed with a header, a half-cut video is accepted, there is no log out button.
 - "Stuti" is suggested as "स्टूति" instead of "स्तुति". "Fatima" and "S. K." start slightly wrong.
 - The mouth stays weak on very short names, also in the higher-quality option.
 - The higher-quality option finds faces with MediaPipe since #98. Nobody has watched a video made with it in the app; it stays limited to demo and learning batches (ADR-015).

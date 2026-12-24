@@ -1,0 +1,19 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Plan — Videos page, and templates that can be deleted</title><style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#6b6a65;--line:#e4e2dc;--accent:#2f5d8a;--code:#f1efe9}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--fg:#ecebe6;--muted:#a09e97;--line:#2e2d2a;--accent:#8db6e0;--code:#22211f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 64px}
+nav{font-size:14px;margin-bottom:24px}nav a{color:var(--accent)}
+h1{font-size:28px;margin:8px 0 16px}h2{font-size:21px;margin-top:32px;border-bottom:1px solid var(--line);padding-bottom:4px}h3{font-size:17px}
+a{color:var(--accent)}code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto}pre code{padding:0;background:none}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-size:14px}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+.meta{color:var(--muted);font-size:13px}.group{margin:24px 0}.group h2{border:none}ul.files{padding-left:18px}
+</style></head><body><div class='wrap'><nav><a href='../index.html'>← All docs</a></nav><h1>Plan — Videos page, and templates that can be deleted</h1>
+<p>Status: Approved by the Admin on 2026-12-24. Decision: <code>docs/decisions/ADR-016-video-library-soft-delete.md</code>.</p>
+<h2>Acceptance criteria</h2>
+<ol><li>A template can be deleted unless a RUNNING or PAUSED batch uses it; videos made from it stay.</li><li>The Videos page has a Current and a Deleted list of finished videos.</li><li>Deleting a video moves it to Deleted; it can be restored for 30 days, then it is removed for good.</li><li>Deleting a batch moves its videos to Deleted.</li><li>Finished videos are never removed by age.</li></ol>
+<h2>Test cases</h2>
+<p><code>tests/integration/api/test_video_library.py</code>, <code>tests/frontend/unit/videos.test.tsx</code> and the last case of <code>tests/frontend/e2e/full-flow.spec.ts</code>.</p>
+<h2>Migration (needs its own approval to run)</h2>
+<p>0006, three new nullable columns and a changed unique index on template names. Back up first.</p></div></body></html>

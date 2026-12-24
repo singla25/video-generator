@@ -2,6 +2,11 @@
 
 Newest first. One entry per task.
 
+## 2026-12-24 - SHORT-NAME-LOUDNESS (found on a 0.32 s name part)
+- A name part under 0.4 s gave no loudness reading for the template, so the new name got no gain and stayed quiet. Both sides are now padded to one measuring block (`graph.BLOCK_PAD`).
+- Files: `graph.py`, `encoder.py`. Tests: `tests/integration/ffmpeg/test_short_name_loudness.py`.
+- Open: the output check still skips loudness for stretches under 0.4 s.
+
 ## 2026-12-23 - G8: LatentSync no longer uses InsightFace
 - `backend/scripts/latentsync_face.py` gives LatentSync its three alignment points from MediaPipe; InsightFace is never imported and left its requirements. The demo-only limit stays.
 - Tests: `tests/unit/ai_local/test_latentsync_face.py`. Open: not run on the Mac yet; the points may need tuning.

@@ -24,6 +24,10 @@ from vidgen.domain.timing import TimingPlan
 from vidgen.infrastructure.ffmpeg.facts import TemplateFacts
 
 EPSILON_S = 1e-6
+# ebur128 reads nothing from less than one 400 ms block. Both sides of a loudness comparison are
+# padded to it, so a very short name is still matched and the added silence cancels out.
+LOUDNESS_BLOCK_S = 0.4
+BLOCK_PAD = f"apad=whole_dur={LOUDNESS_BLOCK_S}"
 H264 = "h264"
 HEVC = "hevc"
 VIDEO_PRESET = "veryfast"
@@ -82,10 +86,10 @@ def region_chain(
 def measure_chain(facts: TemplateFacts, slot: tuple[float, float], plan: TimingPlan) -> str:
     """The region audio before any gain, so its loudness is measured as the output check does.
 
-    Speech shorter than one 400 ms measuring block has no loudness of its own; padded to the
-    region's length it does.
+    Speech shorter than the region is padded to it, and a region shorter than one measuring
+    block is padded to a block, as the template side is.
     """
-    return f"{stretch_chain(facts, plan)},{_fill_region(slot, plan)}"
+    return f"{stretch_chain(facts, plan)},{_fill_region(slot, plan)},{BLOCK_PAD}"
 
 
 def _fill_region(slot: tuple[float, float], plan: TimingPlan) -> str:

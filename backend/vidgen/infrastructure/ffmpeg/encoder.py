@@ -114,7 +114,7 @@ class FfmpegVideoEncoder:
         template_lufs = loudness.measure_lufs(
             self._ffmpeg,
             ["-ss", graph.seconds(start), "-t", graph.seconds(end - start), "-i", str(template)],
-            "anull",
+            graph.BLOCK_PAD,
             self._timeout,
         )
         new_lufs = loudness.measure_lufs(

@@ -15,7 +15,7 @@ Upload a video and a sheet of names. VidGen Studio replaces the spoken name, re-
 ![PostgreSQL 16](https://img.shields.io/badge/database-PostgreSQL_16-4169E1?logo=postgresql&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-Apple_silicon_%7C_Intel-000000?logo=apple&logoColor=white)
 
-[Features](#features) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Performance](#performance) · [Install on macOS](#install-on-macos) · [Troubleshooting](#troubleshooting)
+[Features](#features) · [Demo](#demo) · [How it works](#how-it-works) · [Performance](#performance) · [Install on macOS](#install-on-macos) · [Troubleshooting](#troubleshooting)
 
 </div>
 
@@ -34,37 +34,13 @@ Upload a video and a sheet of names. VidGen Studio replaces the spoken name, re-
 | **Privacy** | Names and IDs are encrypted at rest, logs contain no personal data, finished videos are kept until you delete them, and deleted videos and unused drafts are removed after 30 days. |
 | **Built to scale** | Large sheets (100,000 rows) and downloads are streamed, never loaded fully into memory. |
 
-## Screenshots
+## Demo
 
-Captured on 2026-11-11 from a running instance in local AI mode on a MacBook Pro (M4 Pro, 24 GB), using a separate demo database, a synthetic demo template and a sheet of made-up names. No real personal data is shown. The template card's "Add another name slot" button comes from the several-name-slots work (DD-40, merged in PR #17).
+[![Preview of the demo: upload a video and a sheet of names, check a preview, get one video per name](docs/assets/videos/vidgen-demo-preview.webp)](docs/assets/videos/vidgen-demo.mp4)
 
-**Overview**: KPI cards, videos per week, the current batch and its rows.
+**[Watch the full demo with sound](docs/assets/videos/vidgen-demo.mp4)** (1 min 42 s). The presenter is AI-generated, the voices and lip movements are made with AI, and all names are made up.
 
-![Overview](docs/assets/screenshots/overview.png)
-
-**Templates**: a template card with consent confirmed and the name slot found automatically, waiting for confirmation.
-
-![Templates](docs/assets/screenshots/templates.png)
-
-**New batch wizard**: step 2, mapping the sheet's Name and ID columns.
-
-![New batch wizard](docs/assets/screenshots/wizard.png)
-
-**A batch in progress**: progress, ETA, controls and per-row render times.
-
-![Batch in progress](docs/assets/screenshots/batch-detail.png)
-
-**History**: past batches with their success rate.
-
-![History](docs/assets/screenshots/history.png)
-
-## Demo videos
-
-The presenter is AI-generated, the voices and lip movements are made with AI, and all names are made up.
-
-- [Full demo](docs/assets/videos/vidgen-demo.mp4) (1 min 42 s): from one template video and a sheet of names to six finished videos
-- [Pause after a name, before and after](docs/assets/videos/before-after-pause.mp4) (24 s)
-- [Very long name, before and after](docs/assets/videos/before-after-long-name.mp4) (9 s)
+Before and after comparisons: [pause after a name](docs/assets/videos/before-after-pause.mp4) (24 s) · [very long name](docs/assets/videos/before-after-long-name.mp4) (9 s)
 
 ## How it works
 

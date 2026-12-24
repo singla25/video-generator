@@ -14,6 +14,8 @@ from vidgen.services.batch_support import BatchContext, audit
 from vidgen.services.errors import BatchNotFoundError
 from vidgen.services.speech_cache import drop_speech
 from vidgen.services.storage_cleanup import delete_stored
+from vidgen.services.unused_templates import drop_unused_template
+from vidgen.services.video_library import VideoLibrary
 
 REASON_RETENTION = "retention"
 PAUSED = BatchState.PAUSED.value
@@ -34,9 +36,11 @@ class BatchRetention:
         reason: str | None = None,
         only_if: Callable[[BatchRecord], bool] | None = None,
     ) -> bool:
-        """Delete a batch: database rows first, then every stored file (sheet, preview, outputs).
+        """Delete a batch: database rows first, then its stored files (sheet, preview, list).
 
-        ``only_if`` is asked under the row lock; when it says no, nothing happens (False).
+        A batch with videos is only hidden: its videos move to Deleted and it goes for good with
+        the last of them. ``only_if`` is asked under the row lock; when it says no, nothing
+        happens (False).
         """
         ctx = self._ctx
         with ctx.uow() as uow:
@@ -46,13 +50,16 @@ class BatchRetention:
             if only_if is not None and not only_if(batch):
                 return False
             manifest = f"{batch.folder_name}/{MANIFEST_NAME}" if batch.folder_name else None
-            keys = [
-                batch.sheet_key,
-                batch.preview.key,
-                manifest,
-                *uow.batches.output_keys(batch_id),
-            ]
-            uow.batches.delete(batch_id)
+            keys = [batch.sheet_key, batch.preview.key, manifest]
+            if uow.batches.has_videos(batch_id):
+                now = ctx.clock.now()
+                uow.batches.cancel_queued(batch_id, now)
+                uow.batches.delete_batch_videos(batch_id, now)
+                uow.batches.hide(batch_id, now)
+            else:
+                keys += uow.batches.output_keys(batch_id)
+                uow.batches.delete(batch_id)
+                keys += drop_unused_template(uow, batch.template_id)
             details = {"batch_id": str(batch_id)} | ({"reason": reason} if reason else {})
             audit(ctx, uow, "BATCH_DELETED", actor=actor, **details)
             uow.commit()
@@ -61,7 +68,10 @@ class BatchRetention:
         return True
 
     def run_retention(self) -> int:
-        """Delete everything past the retention period; returns how many batches went."""
+        """Delete what is past the retention period; returns how many batches went.
+
+        Finished videos never expire by age: only those left in Deleted are removed.
+        """
         ctx = self._ctx
         cutoff = ctx.clock.now() - timedelta(days=ctx.retention_days)
         with ctx.uow() as uow:
@@ -73,7 +83,9 @@ class BatchRetention:
             except BatchNotFoundError:
                 continue  # removed by someone else in the meantime
             deleted += 1
-        return deleted + self._expire_paused(cutoff)
+        deleted += self._expire_paused(cutoff)
+        VideoLibrary(ctx).purge(cutoff)
+        return deleted
 
     def _expire_paused(self, cutoff: datetime) -> int:
         """Delete batches left paused since before ``cutoff``; start the clock where unknown."""
@@ -93,6 +105,9 @@ class BatchRetention:
                 since = current.paused_at  # checked again: it may have been resumed just now
                 return current.status == PAUSED and since is not None and since < cutoff
 
+            if self._cancel_to_keep_videos(batch_id, overdue):
+                continue
+
             try:
                 deleted += self.delete(
                     batch_id, actor=ACTOR_SYSTEM, reason=REASON_RETENTION, only_if=overdue
@@ -100,3 +115,21 @@ class BatchRetention:
             except BatchNotFoundError:
                 continue
         return deleted
+
+    def _cancel_to_keep_videos(
+        self, batch_id: UUID, overdue: Callable[[BatchRecord], bool]
+    ) -> bool:
+        """An overdue paused batch with videos is cancelled instead of deleted."""
+        ctx = self._ctx
+        with ctx.uow() as uow:
+            batch = uow.batches.get(batch_id, lock=True)
+            if batch is None or not overdue(batch) or not uow.batches.has_videos(batch_id):
+                return False
+            now = ctx.clock.now()
+            uow.batches.cancel_queued(batch_id, now)
+            uow.batches.save(replace(batch, status=BatchState.CANCELLED.value, finished_at=now))
+            details = {"batch_id": str(batch_id), "reason": REASON_RETENTION}
+            audit(ctx, uow, "BATCH_CANCELLED", actor=ACTOR_SYSTEM, **details)
+            uow.commit()
+        drop_speech(ctx.storage, batch_id)
+        return True

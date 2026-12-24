@@ -83,6 +83,7 @@ class TemplateRecord:
     created_at: datetime | None = None
     extra_slots: tuple[Slot, ...] = ()
     display_name: str | None = None  # unique name shown in the dropdown
+    deleted: bool = False  # hidden from the user, kept for batches that refer to it
 
     @property
     def label(self) -> str:

@@ -21,7 +21,6 @@ from vidgen.ports.interfaces import (
     SheetReader,
     SpeechToText,
     Storage,
-    TemplateRepository,
     TextDetector,
     TextRenderer,
     Transliterator,
@@ -42,6 +41,7 @@ from vidgen.ports.models import (
 )
 from vidgen.ports.progress import StageReporter
 from vidgen.ports.rows import PreviewSink, RowStore
+from vidgen.ports.template_repository import TemplateRepository
 from vidgen.ports.warmup import Warmable
 
 __all__ = [

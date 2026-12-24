@@ -16,6 +16,7 @@ from vidgen.api import (
     routes_providers,
     routes_system,
     routes_templates,
+    routes_videos,
 )
 from vidgen.api.container import AppDeps, build_container
 from vidgen.api.errors import install_error_handlers
@@ -52,6 +53,7 @@ def create_app(settings: Settings, *, deps: AppDeps | None = None) -> FastAPI:
         routes_batch_edits.router,
         routes_batch_files.router,
         routes_batch_voices.router,
+        routes_videos.router,
         routes_batches.stats_router,
     ):
         # Mounted flat (not via include_router) so ``app.routes`` lists every endpoint and the

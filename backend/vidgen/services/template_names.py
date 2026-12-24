@@ -73,7 +73,7 @@ def rename_template(
     name = checked_display_name(raw)
     with uow_of() as uow:
         template = uow.templates.get(template_id, lock=True)
-        if template is None:
+        if template is None or template.deleted:
             raise TemplateNotFoundError
         require_free(name, uow.templates.list(), template_id)
         template.display_name = name

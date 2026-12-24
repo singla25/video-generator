@@ -22,19 +22,26 @@ class PreconditionError(DomainError):
 
 
 class TemplateInUseError(Exception):
-    """The template is used by batches, so it cannot be deleted (maps to HTTP 409)."""
+    """A batch is still making videos from the template (maps to HTTP 409)."""
 
     CODE = "TEMPLATE_IN_USE"
 
     def __init__(self, batches: int) -> None:
         self.code = self.CODE
         noun = "batch" if batches == 1 else "batches"
-        self.message = f"This template is used by {batches} {noun}. Delete those batches first."
+        self.message = (
+            f"This template is making videos for {batches} {noun}. "
+            "Wait for them to finish, or cancel them first."
+        )
         super().__init__(self.message)
 
 
 class BatchNotFoundError(TemplateNotFoundError):
     """The requested batch (or row, or file) does not exist."""
+
+
+class VideoNotFoundError(TemplateNotFoundError):
+    """The requested video does not exist or was removed for good."""
 
 
 class ProviderChoiceError(Exception):
@@ -87,4 +94,5 @@ __all__ = [
     "TemplateInUseError",
     "TemplateNameTakenError",
     "TemplateNotFoundError",
+    "VideoNotFoundError",
 ]

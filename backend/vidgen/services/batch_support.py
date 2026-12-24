@@ -19,6 +19,7 @@ from vidgen.domain.providers import (
 )
 from vidgen.domain.stats import StatusCounts
 from vidgen.domain.status import (
+    ApprovalFingerprint,
     BatchAction,
     BatchState,
     IllegalTransitionError,
@@ -152,8 +153,21 @@ def load_template(uow: UnitOfWork, template_id: UUID) -> TemplateRecord:
     return template
 
 
+def require_offered(template: TemplateRecord) -> TemplateRecord:
+    """A deleted template starts no new work; batches it already made keep using it."""
+    if template.deleted:
+        raise TemplateNotFoundError
+    return template
+
+
+def offered_fingerprint(uow: UnitOfWork, batch: BatchRecord) -> ApprovalFingerprint:
+    """What a preview must cover; refused once the draft's template was deleted."""
+    return fingerprint_for(require_offered(load_template(uow, batch.template_id)), batch.mapping)
+
+
 def ensure_usable(template: TemplateRecord) -> None:
     """A template needs consent and a confirmed slot before a batch can use it (D-16)."""
+    require_offered(template)
     if not template.consent_confirmed:
         raise PreconditionError(FailureCode.CONSENT_MISSING)
     if not template.slot_confirmed:

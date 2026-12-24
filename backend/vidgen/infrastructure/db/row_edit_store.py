@@ -55,6 +55,7 @@ class RowEditMixin:
                 failure_code=change.failure_code,
                 attempts=0,
                 output_key=None,
+                video_deleted_at=None,
                 render_seconds=None,
                 started_at=None,
                 finished_at=None,

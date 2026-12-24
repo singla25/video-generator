@@ -35,6 +35,7 @@ from vidgen.services.template_names import (
     rename_template,
     require_free,
 )
+from vidgen.services.unused_templates import template_file_keys
 
 logger = logging.getLogger(__name__)
 
@@ -82,18 +83,23 @@ class TemplateService:
 
     # commands
     def delete(self, template_id: UUID) -> None:
-        """Delete an unused template with its consent records and stored files (DD-37).
+        """Delete a template; videos already made from it stay (approved 2026-12-24).
 
-        The in-use check runs under the template's row lock, before any row or file is removed.
-        Files are removed only after the commit, so a refused delete never touches storage.
+        Refused while a batch is still making videos from it. If a batch refers to it, the
+        template is only hidden and keeps its files (rows can be corrected and made again); the
+        files go with the last such batch. Files are removed only after the commit.
         """
         with self._uow() as uow:
             template = self._load(uow, template_id, lock=True)
-            in_use = uow.templates.batch_count(template_id)
-            if in_use:
-                raise TemplateInUseError(in_use)
-            file_keys = [template.video_key, *uow.templates.consent_file_keys(template_id)]
-            uow.templates.delete(template_id)
+            busy = uow.templates.active_batch_count(template_id)
+            if busy:
+                raise TemplateInUseError(busy)
+            file_keys: list[str] = []
+            if uow.templates.batch_count(template_id):
+                uow.templates.hide(template_id, self._clock.now())
+            else:
+                file_keys = template_file_keys(uow, template_id, template.video_key)
+                uow.templates.delete(template_id)
             self._audit(uow, "TEMPLATE_DELETED", template_id=str(template_id))
             uow.commit()
         delete_stored(self._storage, file_keys)
@@ -252,7 +258,7 @@ class TemplateService:
     @staticmethod
     def _load(uow: UnitOfWork, template_id: UUID, *, lock: bool = False) -> TemplateRecord:
         template = uow.templates.get(template_id, lock=lock)
-        if template is None:
+        if template is None or template.deleted:
             raise TemplateNotFoundError
         return template
 

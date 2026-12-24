@@ -22,7 +22,6 @@ from sqlalchemy.orm import Session
 from tests.integration.api.batch_helpers import (
     approve_preview,
     create_batch,
-    finish_row,
     people,
     set_batch,
     start,
@@ -51,7 +50,7 @@ class Made:
 
 
 def make_batch(env: Env, db: Engine, template_id: str, *, age: timedelta, folder: str) -> Made:
-    """A started batch that finished ``age`` ago, with sheet, preview, manifest and one output."""
+    """A started batch that finished ``age`` ago with no video: sheet, preview and manifest."""
     before = set(env.storage.files)
     batch_id = create_batch(env, template_id, people(1)).json()["id"]
     approve_preview(env, batch_id)
@@ -60,9 +59,7 @@ def make_batch(env: Env, db: Engine, template_id: str, *, age: timedelta, folder
         stored = session.scalar(select(Batch.folder_name).where(Batch.id == UUID(batch_id)))
     assert stored
     env.storage.write(f"{stored}/manifest.csv", io.BytesIO(b"Canary,CANARY1"))
-    out = env.storage.write(f"{stored}/out.mp4", io.BytesIO(b"OUT"))
     finished = datetime.now(UTC) - age
-    finish_row(db, batch_id, 2, at=finished, output_key=out)
     set_batch(db, batch_id, status="COMPLETED", finished_at=finished)
     return Made(batch_id, set(env.storage.files) - before)
 

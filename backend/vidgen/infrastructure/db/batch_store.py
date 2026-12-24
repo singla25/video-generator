@@ -21,12 +21,14 @@ from sqlalchemy.orm import Session
 from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.domain.status import BatchListView
 from vidgen.infrastructure.db.batch_documents import apply_to_row, to_record
+from vidgen.infrastructure.db.batch_expiry_store import BatchExpiryMixin
 from vidgen.infrastructure.db.batch_limit_store import BatchLimitMixin
 from vidgen.infrastructure.db.batch_list_filter import view_condition
 from vidgen.infrastructure.db.batch_stats_store import BatchStatsMixin
 from vidgen.infrastructure.db.models import Batch, BatchRow
 from vidgen.infrastructure.db.provider_queries import BatchProviderMixin
 from vidgen.infrastructure.db.row_edit_store import RowEditMixin
+from vidgen.infrastructure.db.video_store import VideoMixin
 from vidgen.ports.batches import (
     BatchRecord,
     NewBatchRow,
@@ -38,11 +40,17 @@ if TYPE_CHECKING:
 
 INSERT_CHUNK = 1000
 FETCH_CHUNK = 1000
-FINISHED_STATUSES = ("COMPLETED", "CANCELLED")
 FALLBACK_FAILURE_CODE = FailureCode.INTERNAL_ERROR.value
 
 
-class SqlBatchStore(BatchStatsMixin, BatchLimitMixin, BatchProviderMixin, RowEditMixin):
+class SqlBatchStore(
+    BatchStatsMixin,
+    BatchLimitMixin,
+    BatchProviderMixin,
+    BatchExpiryMixin,
+    RowEditMixin,
+    VideoMixin,
+):
     """Batches and rows in Postgres."""
 
     def __init__(self, session: Session, cipher: AesGcmCipher) -> None:
@@ -59,8 +67,8 @@ class SqlBatchStore(BatchStatsMixin, BatchLimitMixin, BatchProviderMixin, RowEdi
         self._session.flush()
 
     def get(self, batch_id: UUID, *, lock: bool = False) -> BatchRecord | None:
-        """Return a batch, optionally locking its row."""
-        query = select(Batch).where(Batch.id == batch_id)
+        """Return a batch that was not deleted, optionally locking its row."""
+        query = select(Batch).where(Batch.id == batch_id, Batch.deleted_at.is_(None))
         if lock:
             query = query.with_for_update()
         row = self._session.execute(query).scalar_one_or_none()
@@ -83,8 +91,9 @@ class SqlBatchStore(BatchStatsMixin, BatchLimitMixin, BatchProviderMixin, RowEdi
     ) -> tuple[list[BatchRecord], int]:
         """Newest-first page of the batches in ``view`` and the total of that view."""
         condition = view_condition(view)
-        query = select(Batch).order_by(Batch.created_at.desc(), Batch.id.desc())
-        count = select(func.count()).select_from(Batch)
+        query = select(Batch).where(Batch.deleted_at.is_(None))
+        query = query.order_by(Batch.created_at.desc(), Batch.id.desc())
+        count = select(func.count()).select_from(Batch).where(Batch.deleted_at.is_(None))
         if condition is not None:
             query = query.where(condition)
             count = count.where(condition)
@@ -103,16 +112,6 @@ class SqlBatchStore(BatchStatsMixin, BatchLimitMixin, BatchProviderMixin, RowEdi
             select(Batch.folder_name).where(Batch.folder_name.is_not(None))
         )
         return {name for name in names if name}
-
-    def expired(self, cutoff: datetime) -> list[UUID]:
-        """Finished batches past ``cutoff`` and drafts created before it (A8, B12)."""
-        finished = Batch.status.in_(FINISHED_STATUSES) & (Batch.finished_at < cutoff)
-        draft = (Batch.status == "DRAFT") & (Batch.created_at < cutoff)
-        return list(self._session.scalars(select(Batch.id).where(finished | draft)))
-
-    def paused_ids(self) -> list[UUID]:
-        """Every paused batch, for the retention job."""
-        return list(self._session.scalars(select(Batch.id).where(Batch.status == "PAUSED")))
 
     # rows: writing
 
@@ -294,6 +293,7 @@ class SqlBatchStore(BatchStatsMixin, BatchLimitMixin, BatchProviderMixin, RowEdi
             failure_code=row.failure_code,
             render_seconds=row.render_seconds,
             output_key=row.output_key,
+            video_deleted=row.video_deleted_at is not None,
         )
 
     # statistics

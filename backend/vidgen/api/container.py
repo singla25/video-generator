@@ -49,6 +49,7 @@ from vidgen.services.login_guard import LoginGuard, LoginRules
 from vidgen.services.login_memory import InMemoryLoginStateStore
 from vidgen.services.schema_check import SchemaCheck
 from vidgen.services.templates import TemplateService
+from vidgen.services.video_library import VideoLibrary
 from vidgen.settings import Settings
 
 
@@ -88,6 +89,7 @@ class Container:
     audit: AuditTrail
     templates: TemplateService
     batches: BatchService
+    videos: VideoLibrary
     storage: Storage
     queue: JobQueue
     heartbeat: WorkerHeartbeat
@@ -202,27 +204,26 @@ def build_container(settings: Settings, deps: AppDeps) -> Container:
         modal_spend_cap_usd=settings.modal_spend_cap_usd,
         modal_rate_per_second=settings.modal_rate_per_second,
     )
-    batches = BatchService(
-        BatchContext(
-            uow=open_uow,
-            storage=storage,
-            clock=clock,
-            queue=queue,
-            reader=FileSheetReader(),
-            max_sheet_rows=settings.max_sheet_rows,
-            max_name_graphemes=settings.max_name_graphemes,
-            retention_days=settings.retention_days,
-            transliterator=ReleasingTransliterator(ai.transliterator),
-            require_spelling=settings.ai_mode == "local",
-            spoken_suffix=settings.spoken_suffix,
-            voice_preview=settings.ai_mode != "modal",
-            stage_reporter=deps.stage_reporter or default_stage_reporter(settings),
-            providers=registry,
-            queue_heartbeats=deps.queue_heartbeats or default_queue_heartbeats(settings),
-            provider_env=os.environ,  # live view: requires_env is read at request time
-            row_timeout_seconds=settings.row_timeout_seconds,
-        )
+    batch_context = BatchContext(
+        uow=open_uow,
+        storage=storage,
+        clock=clock,
+        queue=queue,
+        reader=FileSheetReader(),
+        max_sheet_rows=settings.max_sheet_rows,
+        max_name_graphemes=settings.max_name_graphemes,
+        retention_days=settings.retention_days,
+        transliterator=ReleasingTransliterator(ai.transliterator),
+        require_spelling=settings.ai_mode == "local",
+        spoken_suffix=settings.spoken_suffix,
+        voice_preview=settings.ai_mode != "modal",
+        stage_reporter=deps.stage_reporter or default_stage_reporter(settings),
+        providers=registry,
+        queue_heartbeats=deps.queue_heartbeats or default_queue_heartbeats(settings),
+        provider_env=os.environ,  # live view: requires_env is read at request time
+        row_timeout_seconds=settings.row_timeout_seconds,
     )
+    batches = BatchService(batch_context)
     return Container(
         settings=settings,
         clock=clock,
@@ -238,6 +239,7 @@ def build_container(settings: Settings, deps: AppDeps) -> Container:
         audit=AuditTrail(open_uow, clock),
         templates=templates,
         batches=batches,
+        videos=VideoLibrary(batch_context),
         storage=storage,
         queue=queue,
         heartbeat=deps.worker_heartbeat or default_heartbeat(settings),

@@ -115,98 +115,37 @@ def test_delete_writes_one_audit_entry_with_the_id_and_no_names(env: Env) -> Non
     assert CANARY_ID not in serialised
 
 
-def test_template_is_deletable_after_its_only_batch_was_deleted(env: Env) -> None:
-    """DD-37 P6: deleting the last batch that uses a template frees the template."""
-    template_id = usable_template(env)
-    batch_id = new_batch(env, people(2), template_id=template_id)
-    assert delete_template(env, template_id).status_code == 409
-    assert env.client.delete(f"/batches/{batch_id}", headers=env.csrf).status_code == 204
-    assert delete_template(env, template_id).status_code == 204
-
-
 # ---- negative -------------------------------------------------------------------------
 
 
-def test_template_used_by_a_draft_batch_is_409_and_kept(env: Env, db: Engine) -> None:
-    """DD-37 N1: a DRAFT batch counts as a use."""
+@pytest.mark.parametrize("status", ["RUNNING", "PAUSED"])
+def test_template_still_making_videos_is_409_and_kept(env: Env, db: Engine, status: str) -> None:
+    """DD-37 N1, changed 2026-12-24: only a batch that is still rendering blocks the delete."""
     template_id = usable_template(env)
-    new_batch(env, people(2), template_id=template_id)
+    batch_id = new_batch(env, people(2), template_id=template_id)
+    set_batch(db, batch_id, status=status)
     response = delete_template(env, template_id)
     assert response.status_code == 409
     assert response.json() == {
         "code": "TEMPLATE_IN_USE",
-        "message": "This template is used by 1 batch. Delete those batches first.",
+        "message": "This template is making videos for 1 batch. "
+        "Wait for them to finish, or cancel them first.",
     }
     assert env.client.get(f"/templates/{template_id}").status_code == 200
     assert len(stored_keys(db, template_id)[1]) == 1
     assert template_audit(env, "TEMPLATE_DELETED") == []
 
 
-def test_template_used_by_a_completed_batch_is_409_and_kept(env: Env, db: Engine) -> None:
-    """DD-37 N2: a COMPLETED batch counts as a use."""
-    template_id = usable_template(env)
-    batch_id = new_batch(env, people(2), template_id=template_id)
-    set_batch(db, batch_id, status="COMPLETED")
-    response = delete_template(env, template_id)
-    assert response.status_code == 409
-    assert response.json()["code"] == "TEMPLATE_IN_USE"
-    assert env.client.get(f"/templates/{template_id}").status_code == 200
-
-
-@pytest.mark.parametrize("status", ["RUNNING", "PAUSED", "CANCELLED"])
-def test_template_used_by_a_batch_in_any_other_status_is_409(
-    env: Env, db: Engine, status: str
-) -> None:
-    """DD-37 N3: every batch status blocks the delete."""
-    template_id = usable_template(env)
-    batch_id = new_batch(env, people(2), template_id=template_id)
-    set_batch(db, batch_id, status=status)
-    response = delete_template(env, template_id)
-    assert response.status_code == 409
-    assert response.json()["code"] == "TEMPLATE_IN_USE"
-    assert env.client.get(f"/templates/{template_id}").status_code == 200
-
-
-@pytest.mark.parametrize(
-    ("statuses", "wording"),
-    [
-        (["DRAFT"], "1 batch"),
-        (["DRAFT", "COMPLETED", "RUNNING"], "3 batches"),
-    ],
-)
-def test_conflict_message_counts_every_batch_with_the_right_plural(
-    env: Env, db: Engine, statuses: list[str], wording: str
-) -> None:
-    """DD-37 N4: N counts batches in any status; 'batch' for one, 'batches' otherwise."""
-    template_id = usable_template(env)
-    for status in statuses:
-        batch_id = new_batch(env, people(2), template_id=template_id)
-        set_batch(db, batch_id, status=status)
-    response = delete_template(env, template_id)
-    assert response.status_code == 409
-    assert response.json() == {
-        "code": "TEMPLATE_IN_USE",
-        "message": f"This template is used by {wording}. Delete those batches first.",
-    }
-
-
-def test_only_batches_of_this_template_are_counted(env: Env) -> None:
-    """DD-37 N5: batches that use another template do not count."""
+def test_only_running_batches_of_this_template_are_counted(env: Env, db: Engine) -> None:
+    """DD-37 N5: finished, draft and other templates' batches do not count."""
     busy = usable_template(env)
     idle = usable_template(env)
-    new_batch(env, people(2), template_id=busy)
-    new_batch(env, people(2), template_id=busy)
+    for status in ("RUNNING", "PAUSED", "COMPLETED", "DRAFT"):
+        set_batch(db, new_batch(env, people(2), template_id=busy), status=status)
     new_batch(env, people(2), template_id=idle)
-    busy_response = delete_template(env, busy)
-    assert busy_response.status_code == 409
-    assert busy_response.json()["message"] == (
-        "This template is used by 2 batches. Delete those batches first."
-    )
-    idle_response = delete_template(env, idle)
-    assert idle_response.status_code == 409
-    assert idle_response.json()["message"] == (
-        "This template is used by 1 batch. Delete those batches first."
-    )
+    response = delete_template(env, busy)
+    assert response.json()["message"].startswith("This template is making videos for 2 batches.")
+    assert delete_template(env, idle).status_code == 204
 
 
 def test_unknown_template_is_404(env: Env) -> None:

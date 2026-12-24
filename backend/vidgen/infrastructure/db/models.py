@@ -82,6 +82,7 @@ class Template(Base):
             "campaign_id",
             text("lower(display_name)"),
             unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
         ),
     )
 
@@ -109,6 +110,8 @@ class Template(Base):
     # Extra name slots as a JSON list of [start_s, end_s] pairs; NULL means none (DD-40).
     extra_slots: Mapped[list[list[float]] | None] = mapped_column(JsonDict)
     created_at: Mapped[datetime] = _created_at()
+    # Hidden from the user; kept while a batch still refers to it.
+    deleted_at: Mapped[datetime | None] = mapped_column(TIMESTAMP)
 
 
 class ConsentRecord(Base):
@@ -157,6 +160,8 @@ class Batch(Base):
     lipsync_quality: Mapped[str] = mapped_column(
         String(16), default="standard", server_default="standard"
     )
+    # A deleted batch that still has videos: hidden, and only its videos are reachable.
+    deleted_at: Mapped[datetime | None] = mapped_column(TIMESTAMP)
 
 
 class BatchRow(Base):
@@ -195,6 +200,7 @@ class BatchRow(Base):
     cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))  # measured cost of the row
     started_at: Mapped[datetime | None] = mapped_column(TIMESTAMP)
     finished_at: Mapped[datetime | None] = mapped_column(TIMESTAMP)
+    video_deleted_at: Mapped[datetime | None] = mapped_column(TIMESTAMP)  # in Deleted since
 
 
 class AuditLog(Base):

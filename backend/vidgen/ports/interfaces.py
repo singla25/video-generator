@@ -5,7 +5,7 @@ Signatures are sketches from the M1 plan; later slices may refine them.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping
 from datetime import datetime
 from pathlib import Path
 from typing import Any, BinaryIO, Protocol
@@ -18,9 +18,9 @@ from vidgen.ports.models import (
     AuditEntry,
     OutputExpectation,
     SheetRow,
-    TemplateRecord,
     VideoInfo,
 )
+from vidgen.ports.template_repository import TemplateRepository
 
 
 class SpeechToText(Protocol):
@@ -192,48 +192,6 @@ class Cipher(Protocol):
 
     def blind_index(self, value: str) -> str:
         """Return a keyed, deterministic index for ``value``."""
-        ...
-
-
-class TemplateRepository(Protocol):
-    """Persistence for template profiles and their consent records."""
-
-    def get(self, template_id: UUID, *, lock: bool = False) -> TemplateRecord | None:
-        """Return the template or None; ``lock`` takes a row lock for the transaction."""
-        ...
-
-    def list(self) -> list[TemplateRecord]:
-        """Return all templates, oldest first."""
-        ...
-
-    def add(self, campaign_id: UUID, template: TemplateRecord) -> None:
-        """Persist a new template."""
-        ...
-
-    def save(self, template: TemplateRecord) -> None:
-        """Persist changes to an existing template."""
-        ...
-
-    def add_consent(
-        self, campaign_id: UUID, template_id: UUID, file_key: str, content_type: str
-    ) -> None:
-        """Record a confirmed consent file for a template."""
-        ...
-
-    def batch_count(self, template_id: UUID) -> int:
-        """How many batches of any status use the template."""
-        ...
-
-    def active_batch_count(self, template_id: UUID) -> int:
-        """How many running or paused batches use the template."""
-        ...
-
-    def consent_file_keys(self, template_id: UUID) -> Sequence[str]:
-        """Storage keys of every consent file recorded for the template."""
-        ...
-
-    def delete(self, template_id: UUID) -> None:
-        """Delete the template; the database removes its consent records."""
         ...
 
 

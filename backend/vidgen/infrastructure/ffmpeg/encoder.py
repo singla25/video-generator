@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 from vidgen.domain.timing import TimingPlan, TimingRules
 from vidgen.infrastructure.ffmpeg import graph, loudness
 from vidgen.infrastructure.ffmpeg.facts import TemplateFacts, read_template_facts, sibling_ffprobe
+from vidgen.infrastructure.ffmpeg.onset import find_name_onset
 from vidgen.infrastructure.ffmpeg.room_tone import find_room_tone
 from vidgen.infrastructure.ffmpeg.runner import run_tool
 
@@ -68,6 +69,10 @@ class FfmpegVideoEncoder:
         with _temp_output(out) as temp:
             run_tool([*command, str(temp)], self._timeout)
             os.link(temp, out)  # raises FileExistsError instead of overwriting
+
+    def name_onset(self, template: Path, start_s: float, floor_s: float) -> float:
+        """Where the name of the slot at ``start_s`` begins, never before ``floor_s``."""
+        return find_name_onset(self._ffmpeg, template, start_s, floor_s, self._timeout)
 
     def stretch_audio(self, audio: Path, factor: float, out: Path) -> None:
         """Write ``audio`` sped up to ``factor`` times its length, as ``render`` does."""

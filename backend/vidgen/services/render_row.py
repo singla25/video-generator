@@ -62,7 +62,7 @@ from vidgen.services.render_support import (
     voice_for,
     write_manifest,
 )
-from vidgen.services.slot_passes import encode_slots, lip_sync_names, lipsync_for, slot_plan
+from vidgen.services.slot_passes import encode_slots, lip_sync_names, lipsync_for, timed_slots
 from vidgen.services.speech_cache import VoicesFirst, spoken_words
 from vidgen.services.storage_cleanup import delete_stored
 
@@ -273,7 +273,7 @@ class RowRenderer:
             voice = voice_for(self._speech, self._voice, job, fresh=fresh)
             words = spoken_words(job, self._config.spoken_suffix)
             seconds = synthesize(voice, words, template, speech)
-        plans = [slot_plan(slot, seconds, self._config) for slot in slots]
+        slots, plans = timed_slots(self._encoder, template, slots, seconds, self._config)
         with run.stage("lipsync"):
             lipsync = lipsync_for(job.lipsync_quality, self._lipsync, self._lipsync_high)
             made = lip_sync_names(lipsync, template, speech, slots, folder, plans, self._encoder)

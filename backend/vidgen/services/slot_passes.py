@@ -17,10 +17,25 @@ from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.domain.lipsync_quality import LipSyncQuality
 from vidgen.domain.slot_match import Slot
 from vidgen.domain.timing import TimingPlan, plan_timing
-from vidgen.ports import AudioStretcher, LipSyncer, SlotSlower, VideoEncoder
+from vidgen.ports import AudioStretcher, LipSyncer, NameOnsetFinder, SlotSlower, VideoEncoder
 from vidgen.services.render_support import SECONDS_DIGITS, TRANSPARENT_PNG, RenderConfig
 
 NO_LABEL_NAME = "no-label.png"
+
+
+def from_name_onsets(finder: object, template: Path, slots: Sequence[Slot]) -> Sequence[Slot]:
+    """The slots, each starting where its old name is first heard.
+
+    A slot that starts late would leave the first syllable of the old name before the new one.
+    """
+    if not isinstance(finder, NameOnsetFinder):
+        return slots
+    moved: list[Slot] = []
+    floor_s = 0.0
+    for start, end in slots:
+        moved.append((finder.name_onset(template, start, floor_s), end))
+        floor_s = end
+    return moved
 
 
 def slot_plan(slot: Slot, seconds: float, config: RenderConfig) -> TimingPlan:
@@ -32,6 +47,14 @@ def slot_plan(slot: Slot, seconds: float, config: RenderConfig) -> TimingPlan:
         config.timing,
         gap_s=config.name_gap_s,
     )
+
+
+def timed_slots(
+    finder: object, template: Path, slots: Sequence[Slot], seconds: float, config: RenderConfig
+) -> tuple[tuple[Slot, ...], list[TimingPlan]]:
+    """The slots to replace, moved to their name onsets, and the timing plan of each."""
+    moved = tuple(from_name_onsets(finder, template, slots))
+    return moved, [slot_plan(slot, seconds, config) for slot in moved]
 
 
 def lipsync_for(quality: str, standard: LipSyncer, high: LipSyncer | None) -> LipSyncer:

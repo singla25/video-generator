@@ -1,6 +1,6 @@
 """Port interfaces (Protocols) that services depend on."""
 
-from vidgen.ports.audio import AudioStretcher, SlotSlower
+from vidgen.ports.audio import AudioStretcher, NameOnsetFinder, SlotSlower
 from vidgen.ports.batches import (
     BatchRecord,
     BatchStore,
@@ -57,6 +57,7 @@ __all__ = [
     "LabelRenderer",
     "LipSyncer",
     "MappingRecord",
+    "NameOnsetFinder",
     "NewBatchRow",
     "OutputExpectation",
     "PreviewRecord",

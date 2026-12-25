@@ -2,6 +2,12 @@
 
 Newest first. One entry per task.
 
+## 2026-12-25 - LATE-SLOT-START ("Priya" heard as "Riya")
+- The slot started about 0.1 s after the old name did, so "ra" of the old name was played before the new one. At render time the start of each slot now moves back to the end of the nearest pause of at least 40 ms, at most 0.2 s (`ffmpeg/onset.py`). Without such a pause, or when the start is already in one, nothing changes. The stored slot is not changed.
+- This widens the replaced range by up to 0.2 s before the confirmed start.
+- Files: `ffmpeg/onset.py`, `ffmpeg/encoder.py`, `ports/audio.py`, `services/slot_passes.py`, `services/render_row.py`. Tests: `test_name_onset.py`, `test_name_onsets.py`, `test_audio_splice.py`.
+- Open: not run on the Mac. Words that run into the name without a pause are not helped. The take's own "P" is soft; not changed.
+
 ## 2026-12-24 - HIGH-QUALITY-PASTE (soft beard and skin in the higher-quality option)
 - LatentSync redraws the whole lower face at 256 px. Each made frame is now the real frame with only the mouth pasted on, using the paste of the standard quality (`local_ai/mouth_paste.py`). The lips themselves stay as soft as the model draws them.
 - Tests: `tests/unit/ai_local/test_mouth_paste.py`, `test_latentsync.py`, `test_paste_wiring.py` (the Mac check found the face model path wrong; fixed).

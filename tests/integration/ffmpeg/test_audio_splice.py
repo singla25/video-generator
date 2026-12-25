@@ -25,6 +25,7 @@ from tests.fixtures.templates import make_label_png, make_template, make_tone_wa
 from tests.integration.ffmpeg.conftest import Rendered, RenderFn
 from vidgen.domain.timing import TimingPlan, TimingRules, plan_timing
 from vidgen.infrastructure.ffmpeg.encoder import FfmpegVideoEncoder
+from vidgen.infrastructure.ffmpeg.runner import run_tool
 
 CROSSFADE_S = 0.030
 GUARD_S = CROSSFADE_S + 0.06  # crossfade zone + codec priming guard
@@ -252,3 +253,18 @@ def test_nothing_of_the_old_name_is_heard_at_the_start_of_the_slot(render_clip: 
     old = tone_level(window(decode_pcm(r.template), start, start + 0.02), OLD_NAME_HZ)
     left = tone_level(window(decode_pcm(r.out), start, start + 0.02), OLD_NAME_HZ)
     assert left < 0.15 * old
+
+
+@pytest.mark.parametrize("late_s", [0.0, 0.05, 0.11])
+def test_a_slot_that_starts_late_is_moved_to_where_the_old_name_begins(
+    ffmpeg_path: str, tmp_path: Path, late_s: float
+) -> None:
+    """Silence, then the "name" from 1.0 s: the start goes back there, and no further."""
+    template = tmp_path / "late.wav"
+    run_tool(
+        [ffmpeg_path, "-v", "error", "-f", "lavfi", "-i",
+         "aevalsrc='0.4*sin(2*PI*880*t)*gte(t,1)':s=16000:d=2", str(template)],
+        60,
+    )  # fmt: skip
+    encoder = FfmpegVideoEncoder(ffmpeg_path)
+    assert encoder.name_onset(template, 1.0 + late_s, 0.0) == pytest.approx(1.0, abs=0.011)

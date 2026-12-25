@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-25 - TRIMMED-VIDEO
+- The four test-round fixes passed on the Mac (4 of 4 names). Found there: a video trimmed without re-encoding could be refused as damaged. Fixed; two cases in `test_video_probe.py`.
+- Backend 5,042 tests, 1 fails only as root. The fix itself has not been run on the Mac.
+
 ## 2026-12-25 - TEST-ROUND-FIXES
 - Defects 1 to 4 of the 2026-12-24 report. New: `test_row_time_limit.py`, `test_server_start_flags.py`, `logout.test.tsx`, half-copied and trimmed cases in `test_video_probe.py`.
 - Backend 5,027 tests (1 fails only as root), dashboard 755, browser 50. Not run on the Mac.

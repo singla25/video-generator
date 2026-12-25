@@ -269,3 +269,22 @@ def test_a_video_trimmed_without_re_encoding_is_accepted(good_mp4: Path, tmp_pat
         check=True,
     )  # fmt: skip
     assert probe_with().probe(trimmed).video_codec == "h264"
+
+
+@pytest.mark.parametrize("start", ["2", "3"])
+def test_a_video_trimmed_far_from_a_key_frame_is_accepted(tmp_path: Path, start: str) -> None:
+    """The edit list hides the frames back to the last key frame; they are not missing data."""
+    whole = tmp_path / "whole.mp4"
+    subprocess.run(  # noqa: S603 - fixed arguments, synthetic media
+        [FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=320x240:r=25",
+         "-f", "lavfi", "-i", "sine", "-t", "8", "-c:v", "libx264", "-g", "100",
+         "-pix_fmt", "yuv420p", "-c:a", "aac", str(whole)],
+        check=True,
+    )  # fmt: skip
+    trimmed = tmp_path / "trimmed.mp4"
+    subprocess.run(  # noqa: S603 - fixed arguments, synthetic media
+        [FFMPEG, "-v", "error", "-y", "-ss", start, "-i", str(whole), "-c", "copy",
+         str(trimmed)],
+        check=True,
+    )  # fmt: skip
+    assert probe_with().probe(trimmed).video_codec == "h264"

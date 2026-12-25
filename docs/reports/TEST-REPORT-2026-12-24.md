@@ -89,6 +89,8 @@ Passed: all 51 routes (except login) refuse a visitor without a session; every c
 `pip-audit`: `pillow` 13.0.0 has CVE-2026-137940 (a crash through `ImageMath`, which the app does not use). The optional local-AI packages `filelock`, `setuptools` and `transformers` also have advisories.
 
 ## Defects
+Defects 1 to 4 were fixed after this round, with tests; the fixes have not been run on the Mac.
+
 | # | Severity | Defect | How to repeat |
 |---|---|---|---|
 | 1 | High | The time limit per row does nothing, so a stuck model can block the queue | Set `VIDGEN_ROW_TIMEOUT_SECONDS=5`; rows of 18 to 35 s still complete. The worker never starts Dramatiq's time-limit timer |

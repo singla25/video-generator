@@ -2,6 +2,10 @@
 
 Newest first. One entry per task.
 
+## 2026-12-25 - TEST-ROUND-FIXES
+- Defects 1 to 4 of the 2026-12-24 report. New: `test_row_time_limit.py`, `test_server_start_flags.py`, `logout.test.tsx`, half-copied and trimmed cases in `test_video_probe.py`.
+- Backend 5,027 tests (1 fails only as root), dashboard 755, browser 50. Not run on the Mac.
+
 ## 2026-12-24 - FULL-TEST-ROUND
 - All 25 kinds of testing on main a546b74: `docs/reports/TEST-REPORT-2026-12-24.md`. No code or tests changed.
 - Backend 5,019 passed (9 skipped), dashboard 753, browser 50 (28 skipped); Mac 20 of 20 names.

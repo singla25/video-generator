@@ -11,7 +11,7 @@ Findings from the [Mac test report](https://claude.ai/artifact/KpucU8pEDEBS9QbNh
 A full run of 20 made-up names on the Mac, at `main` 0d641e4 (before #102), passed with the output check enforced. It was judged by tools, not by ear. See `docs/STATE.md`.
 
 ## Fixes from the 2026-12-24 test round
-Not started. Numbers are from `docs/reports/TEST-REPORT-2026-12-24.md`: 1 (row time limit), 2 (login lock), 3 (half-cut video), 4 (log out button) first, then 5 to 14. Defect 8 (`pillow` upgrade) needs the Admin's yes.
+Numbers are from `docs/reports/TEST-REPORT-2026-12-24.md`. 1 to 4 are fixed; try them on the Mac. 5 to 14 are not started. Defect 8 (`pillow` upgrade) needs the Admin's yes.
 
 ## Version 1: left to do without the Admin
 | # | Step | Done when |

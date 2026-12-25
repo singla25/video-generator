@@ -120,10 +120,6 @@ Last full round: **2026-12-24**. Full results, method and every defect: [test re
 ## Known limits
 
 - **Lips still look AI-made**, in both options. Better lip sync is planned for Version 2.
-- **The row time limit does not work**, so a stuck model can hold the queue. Restart the worker if a row never finishes.
-- **There is no log out button.** A session ends after 120 minutes.
-- **The wrong-password lock can be bypassed** from the same machine. Do not expose the app to a network.
-- **A half-copied video is accepted** and fails later with a message about the voice. Upload the file again.
 - **Names with accents, digits or other scripts** (José, Tamil, Bengali, Urdu) are skipped.
 - **`bench_stats.py --json` crashes.** Use the table output.
 - **Not for real campaigns or client work yet:** some model licences and legal sign-off are open.

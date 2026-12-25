@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import stat
+import subprocess
 from pathlib import Path
 
 import pytest
 
-from tests.fixtures.media import make_audio_only_mp4, make_video, truncate_copy
+from tests.fixtures.media import FFMPEG, make_audio_only_mp4, make_video, truncate_copy
 from vidgen.domain.codes import DomainError, FailureCode
 from vidgen.infrastructure.ffmpeg.probe import FfprobeVideoProbe, VideoInfo, VideoLimits
 
@@ -235,3 +236,36 @@ def test_probe_does_not_modify_or_copy_the_file(good_mp4: Path, tmp_path: Path) 
     probe_with().probe(copy)
     assert copy.read_bytes() == before
     assert [p.name for p in tmp_path.iterdir()] == ["copy.mp4"]
+
+
+# ---- half-copied files (the index is at the front, the data is cut off) ----------------
+
+
+def faststart(source: Path, target: Path) -> Path:
+    """``source`` with its index moved to the front, as phones and editors often write it."""
+    subprocess.run(  # noqa: S603 - fixed arguments, synthetic media
+        [FFMPEG, "-v", "error", "-y", "-i", str(source), "-c", "copy",
+         "-movflags", "+faststart", str(target)],
+        check=True,
+    )  # fmt: skip
+    return target
+
+
+@pytest.mark.parametrize("keep", [0.5, 0.9])
+def test_a_half_copied_video_is_rejected(good_mp4: Path, tmp_path: Path, keep: float) -> None:
+    """A file whose picture or sound stops early is corrupt, although its header reads fine."""
+    whole = faststart(good_mp4, tmp_path / "whole.mp4")
+    cut = tmp_path / "cut.mp4"
+    cut.write_bytes(whole.read_bytes()[: int(whole.stat().st_size * keep)])
+    assert reject_code(cut) == FailureCode.CORRUPT_VIDEO
+
+
+def test_a_video_trimmed_without_re_encoding_is_accepted(good_mp4: Path, tmp_path: Path) -> None:
+    """A stream-copy trim leaves an edit list; no data is missing."""
+    trimmed = tmp_path / "trimmed.mp4"
+    subprocess.run(  # noqa: S603 - fixed arguments, synthetic media
+        [FFMPEG, "-v", "error", "-y", "-ss", "0.5", "-i", str(good_mp4), "-c", "copy",
+         str(trimmed)],
+        check=True,
+    )  # fmt: skip
+    assert probe_with().probe(trimmed).video_codec == "h264"

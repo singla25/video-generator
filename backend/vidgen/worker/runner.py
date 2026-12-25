@@ -12,8 +12,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 import dramatiq
-from dramatiq import Worker
 from dramatiq.brokers.redis import RedisBroker
+from dramatiq.middleware.time_limit import TimeLimitExceeded
 from redis import Redis
 from sqlalchemy.orm import sessionmaker
 
@@ -74,6 +74,7 @@ from vidgen.worker.quality_wiring import (
 )
 from vidgen.worker.retention_wiring import build_retention_job
 from vidgen.worker.schema_log import report_schema_at_start
+from vidgen.worker.threads import start_worker
 from vidgen.worker.voice_wiring import build_speech
 from vidgen.worker.warm_up import warm_up_if_enabled
 
@@ -156,6 +157,7 @@ def build_renderer(
         preview_sink=sink,
         preview_speller=build_preview_speller(settings, ai, SqlRowStore(factory, cipher)),
         stage_reporter=stage_reporter,
+        interrupts=(TimeLimitExceeded,),
         leases=RedisRowLeases(Redis.from_url(settings.redis_url)),
         provider_guard=ProviderGuard(
             load_registry(
@@ -277,7 +279,6 @@ def run() -> None:  # pragma: no cover
         voices=renderer.speech,
     )
     queue = settings.queue_name
-    worker = Worker(broker, worker_threads=effective_worker_threads(settings))
     stop = threading.Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: stop.set())
@@ -285,7 +286,7 @@ def run() -> None:  # pragma: no cover
         QueueBeat(default_heartbeat(settings), default_queue_heartbeats(settings), queue),
         settings.heartbeat_interval_seconds,
     )
-    worker.start()
+    worker = start_worker(broker, worker_threads=effective_worker_threads(settings))
     beat.start()
     tasks = build_periodic_tasks(settings, broker)
     for task in tasks:

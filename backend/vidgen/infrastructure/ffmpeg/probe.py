@@ -68,13 +68,11 @@ def _first_stream(streams: list[dict[str, Any]], kind: str) -> dict[str, Any] | 
     return None
 
 
-def _cut_short(stream: dict[str, Any] | None) -> bool:
+def _cut_short(stream: dict[str, Any]) -> bool:
     """True if the file holds clearly fewer packets than its index lists (a half-copied file).
 
     Fragmented files list no count, so nothing is said about them.
     """
-    if stream is None:
-        return False
     listed, read = stream.get("nb_frames"), stream.get("nb_read_packets")
     if listed is None or read is None:
         return False
@@ -101,6 +99,7 @@ class FfprobeVideoProbe:
         if size > self._limits.max_bytes:
             raise _fail(FailureCode.UNSUPPORTED_VIDEO, TOO_LARGE)
         data = self._run_ffprobe(path)
+        self._check_complete(path, data)
         info = self._describe(data, size)
         if not self._limits.min_seconds <= info.duration_s <= self._limits.max_seconds:
             raise _fail(FailureCode.UNSUPPORTED_VIDEO, _length_message(self._limits))
@@ -117,11 +116,24 @@ class FfprobeVideoProbe:
             raise _fail(FailureCode.CORRUPT_VIDEO)
         return size
 
-    def _run_ffprobe(self, path: Path) -> dict[str, Any]:
+    def _check_complete(self, path: Path, data: dict[str, Any]) -> None:
+        """Refuse a half-copied file.
+
+        A trim without re-encoding hides packets with an edit list, so a short count is
+        confirmed by counting again with edit lists ignored (MP4 and MOV only, which are the
+        only files that list a count).
+        """
+        if not any(_cut_short(s) for s in data.get("streams", [])):
+            return
+        whole = self._run_ffprobe(path, "-ignore_editlist", "1")
+        if any(_cut_short(s) for s in whole.get("streams", [])):
+            raise _fail(FailureCode.CORRUPT_VIDEO)
+
+    def _run_ffprobe(self, path: Path, *options: str) -> dict[str, Any]:
         """Run ffprobe and return its parsed JSON; tool problems are INTERNAL_ERROR."""
         command = [
             self._ffprobe, "-v", "error", "-print_format", "json",
-            "-show_format", "-show_streams", "-count_packets", "-i", str(path),
+            "-show_format", "-show_streams", "-count_packets", *options, "-i", str(path),
         ]  # fmt: skip
         try:
             result = subprocess.run(  # noqa: S603 - argument list, no shell
@@ -148,8 +160,6 @@ class FfprobeVideoProbe:
         audio = _first_stream(streams, "audio")
         if container not in {"mp4", _MOV_FORMAT}:
             raise _fail(FailureCode.UNSUPPORTED_VIDEO)
-        if _cut_short(video) or _cut_short(audio):
-            raise _fail(FailureCode.CORRUPT_VIDEO)
         if video is None:
             raise _fail(FailureCode.UNSUPPORTED_VIDEO, NO_PICTURE)
         if audio is None:

@@ -21,6 +21,16 @@ class SlotSlower(Protocol):
 
 
 @runtime_checkable
+class NameOnsetFinder(Protocol):
+    """Finds where the old name begins when a slot starts a little inside it."""
+
+    def name_onset(self, template: Path, start_s: float, floor_s: float) -> float:
+        """The start to use for the slot at ``start_s``: at most ``start_s``, not below
+        ``floor_s``."""
+        ...
+
+
+@runtime_checkable
 class AudioStretcher(Protocol):
     """Speeds speech up the same way the final encode does."""
 

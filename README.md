@@ -15,7 +15,7 @@ Upload a video and a sheet of names. VidGen Studio replaces the spoken name, re-
 ![PostgreSQL 16](https://img.shields.io/badge/database-PostgreSQL_16-4169E1?logo=postgresql&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-Apple_silicon_%7C_Intel-000000?logo=apple&logoColor=white)
 
-[Features](#features) · [Demo](#demo) · [How it works](#how-it-works) · [Performance](#performance) · [Install on macOS](#install-on-macos) · [Troubleshooting](#troubleshooting)
+[Features](#features) · [Demo](#demo) · [How it works](#how-it-works) · [Performance](#performance) · [Testing](#testing) · [Known limits](#known-limits) · [Install on macOS](#install-on-macos) · [Troubleshooting](#troubleshooting)
 
 </div>
 
@@ -26,11 +26,12 @@ Upload a video and a sheet of names. VidGen Studio replaces the spoken name, re-
 | | |
 |---|---|
 | **Batch personalisation** | Upload a template (MP4/MOV) and a `.xlsx`/`.csv` sheet. Only the name slot changes; the rest of the audio and video is untouched. |
-| **Hindi and Latin names** | Devanagari support with transliteration and a per-row *spoken name* override. |
+| **Hindi and Latin names** | Devanagari support with transliteration and a per-row *spoken name* override. You can play every name before rendering. |
 | **Safe by design** | Consent file required before a template can be used. The file metadata marks every video as AI-generated and records the creator, date and batch. A visible label is off by default (`VIDGEN_LABEL_STYLE=bubble` or `band` turns it on). |
 | **Preview gate** | Row 1 is rendered first; the batch starts only after you approve it. |
 | **Reliable queue** | Each row is an independent job with one automatic retry. Pause, resume, cancel and retry-failed at any time. |
-| **Clear results** | Live progress and ETA, failure breakdown by reason, batch history, per-video download, ZIP of all outputs and a failures CSV. |
+| **Clear results** | Live progress and ETA, failure breakdown by reason, batch history, a Videos page with restore for deleted videos, per-video download, ZIP of all outputs and a failures CSV. |
+| **Two lip sync options** | Standard (MuseTalk) is the fast default. Higher quality (LatentSync 1.5) is slower, needs its own setup and is for demo data only, because of its model licence ([ADR-015](docs/decisions/ADR-015-latentsync-option.md)). |
 | **Privacy** | Names and IDs are encrypted at rest, logs contain no personal data, finished videos are kept until you delete them, and deleted videos and unused drafts are removed after 30 days. |
 | **Built to scale** | Large sheets (100,000 rows) and downloads are streamed, never loaded fully into memory. |
 
@@ -75,79 +76,68 @@ AI models sit behind swappable interfaces. In the default **fake** mode no model
 | Video / audio | FFmpeg and ffprobe, Pillow (label rendering) |
 | Dashboard | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, Recharts |
 | Security | Argon2 password hashing, encrypted personal data (`cryptography`), CSRF protection |
-| Local AI (optional) | faster-whisper, Chatterbox TTS, MuseTalk, PyTorch |
+| Local AI (optional) | faster-whisper, Qwen (spelling), Chatterbox TTS, MuseTalk, LatentSync 1.5 (optional), MediaPipe, PyTorch |
 
 ## Performance
 
-The numbers below must come from your own data. Run the read-only report on the machine that holds your PostgreSQL database; it prints **counts and timings only** (no names, IDs, file paths or credentials). Load your `.env` into the shell first, then:
+Measured on **2026-12-24** on a MacBook with an Apple M4 Pro, 24 GB RAM, macOS 27.3.1, with the real models running locally. Template: an AI-made presenter, 768x1344, 10.1 s. Made-up names, one render at a time.
 
-```bash
-.venv/bin/python scripts/bench_stats.py          # add --json for JSON
-```
-
-It reports: total videos and batches, success rate, average / median / P95 / min / max render time per video, and throughput (videos per hour, from completed batches' wall-clock time).
-
-Measured with `bench_stats.py` on a **demo database**:
-- **Mode:** local AI (`VIDGEN_AI_MODE=local`).
-- **Machine:** Apple M4 Pro, 24 GB RAM.
-- **Data:** one batch of 4 made-up names.
-- **Template:** a 10.5 s, 1080×1300 demo clip.
-
-| Metric | Result |
-|---|---|
-| Videos rendered, batches | 4 videos, 1 batch |
-| Success rate | 100 % (4 of 4) |
-| Render time: average / median / P95 | 46.5 s / 46.5 s / 76.0 s (min 16.6 s, max 76.2 s) |
-| Throughput (videos/hour) | 77.1 (batch wall-clock time 186.7 s) |
-
-*This is a small sample, not a benchmark: one batch, four rows, one short template, on a 24 GB Mac that swaps under local AI (see [System requirements](#system-requirements)). Run the report on your own data for real figures. Fake mode has no AI cost, so its timings say nothing about real rendering.*
-
-Measured in the **dashboard** on 2026-11-22: a **demo run on 4 made-up names** (throwaway demo database, local AI, no real data), Apple M4 Pro with 24 GB RAM, the same 10.5 s, 1080×1300 demo template:
-
-| Step | Result |
-|---|---|
-| Template upload and analysis (name found automatically) | 4 s |
-| First preview (cold: models load, GPU compiles) | 109 s |
-| Warm preview (after confirming the spelling) | 45 s |
-| Render time per row | 14.7 s, 16.8 s, 16.1 s, and 85.4 s for the fourth row (the Mac was swapping) |
-| Batch of 4 videos | about 2 min 13 s |
-| Worker peak memory / API | 7.5 GB / about 1.0 GB |
-| Swap | 2.1 GB before, 15.3 GB at the peak (no freeze) |
-
-*One short demo run on a 24 GB Mac that swaps under local AI, not a benchmark. Close other apps for steady timings. Report: `docs/reports/FIRST-DASHBOARD-RUN-2026-11-22.md`.*
-
-Documented design figures (from the project's plans, **not measurements of a production run**):
-
-| Item | Figure | Source |
+| Measure | Standard lip sync | Higher quality |
 |---|---|---|
-| Local AI mode peak memory | 16–18 GB RAM, one render at a time (the measured worker peak is higher, 20–21 GB: see [System requirements](#system-requirements)) | `docs/plans/m2-local-real-ai.md` |
-| GPU throughput target | ≥ 100 videos/hour for a 30 s template | `docs/plans/m2-real-ai.md` (target) |
-| Sheet validation target | 1,000 rows in < 3 s | `docs/plans/m1-batch-pipeline.md` (acceptance criterion) |
+| Names rendered | 20 of 20 passed the output checks | 2 of 2 |
+| Seconds per video | mean 28.6 · median 27.4 · P95 47.4 · range 11.2 to 51.3 | 86.7 and 124.1 |
+| First preview | 23.5 s (38.6 s right after the worker starts) | 99.8 s |
+| Batch of 20 | 9 min 45 s | not measured |
+| Peak worker memory | 16.0 GB | 21.1 GB |
+
+Template analysis took 2.5 s. Each output was about 3 MB (H.264, yuv420p, AAC).
+
+The web app itself, in fake mode on a 4-core Linux machine:
+
+| Measure | Result |
+|---|---|
+| Checking a sheet | 1,000 rows 0.09 s · 10,000 rows 0.9 s · 100,000 rows 9.1 s |
+| 20 people using it at once | 95% of requests answered within 0.5 s |
+| 100 people at once | slows to 4.2 s, does not crash |
+
+To measure your own runs, load your `.env` into the shell and run `.venv/bin/python scripts/bench_stats.py`. It prints counts and timings only.
+
+## Testing
+
+Last full round: **2026-12-24**. Full results, method and every defect: [test report](docs/reports/TEST-REPORT-2026-12-24.md).
+
+| Area | Result |
+|---|---|
+| Backend tests | 5,019 passed, 9 skipped |
+| Dashboard tests | 753 passed |
+| Browser end-to-end tests | 50 passed, 28 skipped |
+| Coverage | backend 96.1% · dashboard 95.6% of lines |
+| Lint and types (`ruff`, `mypy --strict`, `eslint`, `tsc`) | clean |
+| Real-AI run | 20 of 20 names passed |
+| Recovery | a force-killed worker finished the batch with no duplicate videos |
+| Not yet done | user acceptance and beta testing with real users; Safari, Firefox, Windows |
+
+## Known limits
+
+- **Lips still look AI-made**, in both options. Better lip sync is planned for Version 2.
+- **The row time limit does not work**, so a stuck model can hold the queue. Restart the worker if a row never finishes.
+- **There is no log out button.** A session ends after 120 minutes.
+- **The wrong-password lock can be bypassed** from the same machine. Do not expose the app to a network.
+- **A half-copied video is accepted** and fails later with a message about the voice. Upload the file again.
+- **Names with accents, digits or other scripts** (José, Tamil, Bengali, Urdu) are skipped.
+- **`bench_stats.py --json` crashes.** Use the table output.
+- **Not for real campaigns or client work yet:** some model licences and legal sign-off are open.
 
 ## System requirements
 
 | | Fake mode (demo / development) | Local AI mode (pilot) |
 |---|---|---|
-| Mac | Apple silicon or Intel | Apple silicon only |
-| Memory | Not benchmarked | **20–21 GB peak for the worker** (measured, see below); 32 GB recommended *(estimate)* |
-| Disk | Space for videos and Docker volumes | Plus model weights (several GB, downloaded on first use) |
+| Mac | Apple silicon or Intel (Intel not tested) | Apple silicon only |
+| Memory | Not benchmarked | 24 GB works: 16 GB peak (standard), 21 GB (higher quality). The Mac swaps, so close other apps |
+| Disk | Space for videos and Docker volumes | About 25 GB for the project folder with models |
 | Network | Needed for installs | Also for the first model download |
 
-Intel Macs: PostgreSQL, Redis and the app use multi-architecture images and packages, so fake mode is expected to work, but it has not been tested on Intel here.
-
-**Verified on (2026-11-11):** MacBook Pro (Mac16,8), Apple M4 Pro (12 cores: 8 performance + 4 efficiency), 24 GB RAM, macOS 27.0.1, with uv 0.13.1, Node.js 26.12.0, FFmpeg 9.0.2 and Docker Compose v5.6.0. The install steps below were run on this machine.
-
-**Measured peak memory, local AI mode (same Mac, 2026-11-11).** These are the "Memory" column in Activity Monitor (`top -stats mem`), sampled every 2 s while the app rendered a 10.5 s, 1080x1300 demo template, one video at a time:
-
-| Process / phase | Peak |
-|---|---|
-| Worker, first preview (models loading) | 21.0 GB |
-| Worker, second preview | 20.0 GB |
-| Worker, batch of 4 videos | 20.0 GB |
-| API process, at the same time | 8.7 GB |
-| Building the demo template (one MuseTalk lip sync, outside the app; `/usr/bin/time -l` peak footprint) | 13.9 GB |
-
-**Does it fit in 24 GB?** It runs, and the 4-video demo batch completed, but only with heavy swapping: the system used about 17.8 GB of swap during the batch. The worker alone peaks above the 16–18 GB in the project's plans, and the worker and API together exceed 24 GB. That is why 32 GB is recommended, though that figure is an *estimate* and was not tested.
+The install steps below were last verified on 2026-11-11 (macOS 27.0.1, uv 0.13.1, Node.js 26.12.0, FFmpeg 9.0.2, Docker Compose v5.6.0).
 
 ### Dependencies
 
@@ -171,7 +161,7 @@ No paid or external online service is required.
 | Mode | Where the AI runs | You need | Status |
 |------|-------------------|----------|--------|
 | `fake` | Nowhere: test stand-ins, no models, no cost | Docker | Ready |
-| `local` | Natively on your Mac (Apple GPU) | Apple silicon; worker peak 20–21 GB measured, 32 GB recommended | Ready with `scripts/dev_up.sh` (pilot) |
+| `local` | Natively on your Mac (Apple GPU) | Apple silicon; 24 GB tested | Ready with `scripts/dev_up.sh` (pilot) |
 | `modal` | On Modal cloud GPUs. **Demo and learning data only, never real voter data** | A Modal account with credit and a token pair | **Parked (budget).** The code and the Modal app (`backend/modal_app/app.py`) are written and tested offline and stay in the project behind the `modal` mode flag. Not deployed, never run live, no payment planned. Lip sync on Modal is not available (licence decision pending). See [ADR-013](docs/decisions/ADR-013-cloud-gpu-modal.md) |
 
 Docker cannot use the Apple GPU, so `local` AI never runs inside a container.

@@ -1,4 +1,9 @@
-# Tester — Coverage (M1 verification, 2026-10-19)
+# Tester — Coverage
+
+## 2026-12-24, main a546b74
+Backend 96.1 % combined (lines 96.7 %, branches 92.3 %, domain lines 100 %). Dashboard lines 95.6 %, branches 89.4 %. Details: `docs/reports/TEST-REPORT-2026-12-24.md`.
+
+## Historical: M1 verification, 2026-10-19
 
 > **Note (2026-12-07, Planner, from the audit "Doc drift" items 12-13):** this file is the M1 verification of 2026-10-19 and is historical.
 > Numbers are from before BL-11, BL-14 and parallel tests; "all AI is fake" and "lip sync does not exist yet" no longer hold (real local AI since PR #5).
